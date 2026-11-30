@@ -123,7 +123,7 @@ async function loadBillableOrders(tx: Tx, companyId: string, merchantId: string,
   if (orders.length === 0) return [];
   const lines = await tx.orderLine.findMany({
     where: { companyId, orderId: { in: orders.map((order) => order.id) } },
-    select: { orderId: true, productId: true, quantityOrdered: true, quantityDelivered: true, unitPriceFrozenCents: true, promoQuantity: true, promoUnitPriceCents: true, sizeId: true },
+    select: { orderId: true, productId: true, quantityOrdered: true, quantityDelivered: true, unitPriceFrozenCents: true, vatRateFrozenBasisPoints: true, productNameFrozen: true, promoQuantity: true, promoUnitPriceCents: true, sizeId: true },
   });
   // Lot 2, demande 10 : un gros gâteau est facturé avec sa taille (« Castel · 10 personnes »), au prix restaurant figé.
   const sizeIds = [...new Set(lines.map((line) => line.sizeId).filter((id): id is string => Boolean(id)))];
@@ -143,16 +143,18 @@ async function loadBillableOrders(tx: Tx, companyId: string, merchantId: string,
       .filter((line) => line.orderId === order.id)
       .map((line) => {
         const product = productById.get(line.productId);
+        // AUDIT-MVP (I4) : nom et taux figés au verrouillage ; lignes plus anciennes : lecture du produit.
+        const name = line.productNameFrozen ?? product?.name ?? "";
         return {
           productId: line.productId,
-          name: line.sizeId ? `${product?.name ?? ""} · ${servingsOf.get(line.sizeId) ?? "?"} personnes` : product?.name ?? "",
+          name: line.sizeId ? `${name} · ${servingsOf.get(line.sizeId) ?? "?"} personnes` : name,
           unit: product?.unit ?? null,
           quantityOrdered: line.quantityOrdered,
           quantityDelivered: line.quantityDelivered,
           unitPriceFrozenCents: line.unitPriceFrozenCents,
           promoQuantity: line.promoQuantity,
           promoUnitPriceCents: line.promoUnitPriceCents,
-          vatRateBasisPoints: product?.vatRateBasisPoints ?? 0,
+          vatRateBasisPoints: line.vatRateFrozenBasisPoints ?? product?.vatRateBasisPoints ?? 0,
         };
       }),
   }));

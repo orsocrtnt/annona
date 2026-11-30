@@ -701,3 +701,18 @@ test("ENF-05 : Factur-X d'une facture de période (plusieurs taux, règlement pa
   const refused = mapInvoiceToFacturX({ ...source, seller: { ...SELLER, siren: null }, einvoicing: NONE });
   assert.equal(refused.ok, false);
 });
+
+test("AUDIT-MVP I4 (RG-05) : la facture du mois garde le taux de TVA et le nom figés au verrouillage", async () => {
+  const { tables, add } = fixture();
+  // Livraison du 3 octobre verrouillée à 5,5 % sous le nom « Baguette tradition » ; le gérant corrige ensuite le produit.
+  const early = add(order("A", "MM", "2026-10-03"), [["baguette", 10, 10, 110]]);
+  Object.assign(tables.orderLine!.find((l) => l.orderId === early.id)!, { vatRateFrozenBasisPoints: 550, productNameFrozen: "Baguette tradition" });
+  // Ligne verrouillée avant AUDIT-MVP (rien de figé) : lecture du produit, comme avant.
+  add(order("A", "MM", "2026-10-20"), [["croissant", 4, 4, 85]]);
+  Object.assign(tables.product!.find((p) => p.id === "baguette")!, { vatRateBasisPoints: 1000, name: "Baguette" });
+  const db = transactional(tables);
+  const result = await generateMerchantInvoice({ companyId: "A", now: MONDAY }, "MM", periodContaining("MONTHLY", "2026-10-03"), counterDeps(tables, db));
+  assert.equal(result.status, "CREATED");
+  const lines = tables.invoiceLine!.map((l) => [l.label, l.vatRateBasisPoints]);
+  assert.deepEqual(lines.sort(), [["Baguette tradition", 550], ["Croissant", 550]]);
+});

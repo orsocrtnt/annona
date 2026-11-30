@@ -121,7 +121,7 @@ test("LOT2-D10 vérification 3 : le castel figure sur la facture du restaurant, 
   const labels = built.lines.map((line) => [line.label, line.quantity, line.unitPriceCents]);
   assert.deepEqual(labels.sort(), [["Castel · 10 personnes", 1, 3500], ["Castel · 8 personnes", 1, 3500], ["Éclair", 20, 180]], "deux tailles restent deux lignes");
   const generation = readFileSync("src/domains/invoice/invoice-generation.service.ts", "utf8");
-  assert.match(generation, /personnes` : product\?\.name/);
+  assert.match(generation, /personnes` : name/);
   // Le prix d'une ligne de gâteau est figé dès la commande ; le verrouillage ne le recalcule pas (produit sans prix de base).
   assert.match(readFileSync("src/domains/order/merchant-order.service.ts", "utf8"), /unitPriceFrozenCents: sizes\.get\(line\.sizeId\)!\.restaurantPriceCents/);
 });

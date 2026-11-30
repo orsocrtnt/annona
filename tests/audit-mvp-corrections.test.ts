@@ -173,3 +173,16 @@ test("AUDIT-MVP S2 : limite de débit sur l'ouverture d'une démo et sur l'inscr
   assert.match(signup, /isOverRequestLimit\("signup-source"/);
   assert.match(signup, /isOverRequestLimit\("signup-email"/);
 });
+
+test("AUDIT-MVP I4 (RG-05) : le verrouillage fige le taux de TVA et le nom avec le prix", async () => {
+  const { db, tables } = fixture();
+  await lockDeliveryDate("A", J, { now: CUTOFF, db: db as unknown as LockDb, travelMatrix });
+  const generated = rows(tables, "order", { merchantId: "A2" })[0]!;
+  const line = rows(tables, "orderLine", { orderId: generated.id })[0]!;
+  assert.deepEqual([line.unitPriceFrozenCents, line.vatRateFrozenBasisPoints, line.productNameFrozen], [110, 550, "Baguette"]);
+  // Correction du taux après coup : la ligne verrouillée ne bouge pas.
+  rows(tables, "product", { id: "baguette" })[0]!.vatRateBasisPoints = 1000;
+  await lockDeliveryDate("A", J, { now: CUTOFF, db: db as unknown as LockDb, travelMatrix });
+  assert.equal(rows(tables, "orderLine", { orderId: generated.id })[0]!.vatRateFrozenBasisPoints, 550);
+  assert.match(read("src/domains/order/admin-order.service.ts"), /if \(frozen\) await freezeLineVatAndName\(tx, actor\.companyId, \[orderId\]\);/);
+});
