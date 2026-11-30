@@ -4,16 +4,16 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**26 tâches terminées sur 49 — 53 %**
+**26 tâches terminées sur 50 — 52 %**
 
-`███████████░░░░░░░░░` · 23 tâches restantes
+`██████████░░░░░░░░░░` · 24 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
 | Fait | **23** : DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **8** : DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **21** : UNIV-1, VIDEO-1, CARTE-1, DA-1, DEMO-1, SEP-1, ACCES-1, MOBILE-1, AUTH-GOOGLE, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, RETOURS-2, DISPATCH-OPTIM | **2** : RETOURS-1, RETOURS-3 |
+| À faire | **22** : AUDIT-MVP, UNIV-1, VIDEO-1, CARTE-1, DA-1, DEMO-1, SEP-1, ACCES-1, MOBILE-1, AUTH-GOOGLE, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, RETOURS-2, DISPATCH-OPTIM | **2** : RETOURS-1, RETOURS-3 |
 
 **À faire par Claude**
 
@@ -21,6 +21,7 @@
 
 **À faire par Orso**
 
+- AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (choisir les corrections à lancer (Claude peut faire B2, I1 à I4, S1, S2 et ajouter les crons à `vercel.json`), décider d'une base de production séparée et d'un planificateur fiable (Vercel Pro ou cron externe))
 - UNIV-1 — Annona universelle : vocabulaire neutre pour tous les métiers (glacier, boucherie, boissons…) (relire les nouveaux libellés, trancher avec Théo le vocabulaire « laboratoire » ajouté par RETOURS-3, et dire si les adresses de démo `…-boulanger@` doivent changer)
 - VIDEO-1 — Vidéo de présentation d'Annona pour les boulangeries, sur le modèle de la vidéo TutelLiv (regarder l'épreuve `annona-presentation-v6-epreuve.mp4` (course du livreur à la troisième personne, chapitre points de vente) et trancher le cadencier avec Théo (il n'existe pas dans l'app) ; Claude — dès que la base `annona-dev` répond normalement, capturer la tablette du point de vente (réception, clôture) et le stock, puis rendre la v6 définitive ; un matin, recapturer les écrans du livreur)
 - CARTE-1 — Une seule carte des tournées pour le gérant (page « Carte » et tableau de bord) (regarder la carte (page « Carte » et tableau de bord) et dire ce qui cloche)
@@ -51,7 +52,11 @@
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
 <!-- TODO_PROGRESS_END -->
 
-## Ce qu'il reste vraiment à faire (vue simple, à jour au 25 novembre 2026)
+## Ce qu'il reste vraiment à faire (vue simple, à jour au 30 novembre 2026)
+
+**Audit du MVP (30 novembre 2026, AUDIT-MVP)** : fonctionnellement bon (45/50 exigences V1, 963 tests verts, isolation entre entreprises solide), pas encore prêt pour un vrai client. Détail : `docs/rapports/2026-11-30-audit-mvp.md`.
+- Orso : décider quelles corrections lancer, une base de production séparée et un planificateur fiable pour les crons.
+- Claude, après accord : corriger B2 (récurrente jamais facturée), S1 (e-mails envoyés depuis la démo), S2 (limites de débit), puis I1 à I4.
 
 _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le met à jour à chaque fin de tâche (simples tirets ici : seules les cases des tâches comptent dans la jauge). Deux développeurs : Orso (propriétaire) et Théo ; règles du travail à deux dans `AGENTS.md`. Les tâches sont communes : « Qui » dit seulement qui doit agir ensuite._
 
@@ -180,6 +185,28 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 ## Tâches ouvertes
 
 _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
+
+- [ ] **AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026).**
+
+  **Qui : Orso — choisir les corrections à lancer (Claude peut faire B2, I1 à I4, S1, S2 et ajouter les crons à `vercel.json`), décider d'une base de production séparée et d'un planificateur fiable (Vercel Pro ou cron externe).**
+
+  - **Fait (Claude, lecture seule)** : rapport `docs/rapports/2026-11-30-audit-mvp.md`. Verdict : MVP fonctionnellement bon (45/50 exigences V1 faites, 4 partielles, 2 absentes : ENF-02, ENF-06), pas encore prêt pour un vrai client.
+  - **Bloquants** :
+    - B1 : aucun cron actif. Workflows GitHub désactivés ; `vercel.json` verrouille à 18h05 l'été ; rappels NOT-01 et relances jamais appelés.
+    - B2 : récurrente avec un produit sans prix restaurant, jamais facturée et sans alerte (`order-lock.service.ts:190`).
+    - Le site en ligne est branché sur `annona-dev`.
+    - DNS `mail.annona.fr` absents ; mentions légales des factures (ACCES-1).
+  - **Sécurité** :
+    - S1 : la démo envoie de vrais e-mails à une adresse choisie par le visiteur.
+    - S2 : pas de limite de débit sur `/api/demo/start` ni `/api/auth/signup`.
+    - Aucune faille entre entreprises ou entre rôles.
+  - **Règles métier** :
+    - I1 : course entre une modification à 16h59 et le verrouillage.
+    - I2 : récurrente modifiable après 17h.
+    - I3 : production vide sans alerte si le verrouillage échoue.
+    - I4 : TVA non figée sur la ligne.
+  - **Vérifications** : `npm run check` code 0 (963 tests, 0 échec) ; `npm run build` code 0 ; site en ligne 200 et en-têtes de sécurité présents ; `gh workflow list` (3 crons `disabled_manually`). Constats bloquants relus dans le code.
+  - **Non vérifié** : aucune recette navigateur, aucun test de charge ; conseillers Supabase en délai dépassé (base lente) ; erreurs Vercel non consultées (projet sur le compte de Théo).
 
 - [ ] **UNIV-1 — Annona universelle : vocabulaire neutre pour tous les métiers (glacier, boucherie, boissons…).**
 
