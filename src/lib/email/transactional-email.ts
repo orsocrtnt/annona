@@ -1,5 +1,5 @@
 import { renderTextEmailHtml, ANNONA_REPLY_TO } from "./email-template";
-import { isDemoEmailAddress } from "@/lib/demo/demo-constants";
+import { isDemoCompanyId, isDemoEmailAddress } from "@/lib/demo/demo-constants";
 
 const EMAIL_TIMEOUT_MS = 10_000;
 const EMAIL_IDEMPOTENCY_KEY_MAX = 256;
@@ -49,6 +49,11 @@ export type EmailContentFreezer = {
 
 export type TransactionalEmailInput = {
   to: string;
+  /**
+   * AUDIT-MVP (S1) : entreprise pour laquelle l'e-mail part. Une entreprise de démo n'envoie jamais rien :
+   * un visiteur pourrait sinon y saisir l'adresse d'un tiers et lui faire envoyer une facture.
+   */
+  companyId?: string | null;
   subject: string;
   text: string;
   /** MAIL-PONT : « répondre à » (boîte de commandes de l'entreprise) ; ignoré s'il n'est pas une adresse. */
@@ -200,7 +205,7 @@ export async function sendTransactionalEmail(
   const env = options.env ?? process.env;
   const configuration = getTransactionalEmailConfiguration(env);
   // DEMO-1 : aucune adresse de la démo ne reçoit d'e-mail, même en mode test (destinataire remplacé ensuite).
-  if (isDemoEmailAddress(input.to)) {
+  if (isDemoEmailAddress(input.to) || isDemoCompanyId(input.companyId)) {
     return { status: "disabled" as const, mode: configuration.mode, reason: "Adresse de démonstration : aucun envoi." };
   }
   if (!configuration.enabled) {

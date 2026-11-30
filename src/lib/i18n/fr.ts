@@ -291,6 +291,11 @@ export const fr = {
     extraRoundName: (slot: string) => `Tournée ${slot} · complément`,
     open: (deadline: string) => `Commandes ouvertes jusqu'au ${deadline}.`,
     closed: (deadline: string) => `Heure limite passée (${deadline}) : commandes verrouillées.`,
+    // AUDIT-MVP (I3, I2)
+    failedTitle: "Verrouillage de la journée en échec",
+    failed:
+      "Les commandes de cette journée n'ont pas pu être verrouillées : quantités, commandes récurrentes et tournées peuvent être incomplètes. Rechargez la page dans une minute ; si ce message reste, prévenez le support.",
+    failedRetry: "Enregistrement impossible pour le moment. Réessayez dans une minute.",
   },
 
   /** Journal d'une commande (RG-10, ADM-05, BOU-06). */

@@ -42,6 +42,16 @@ export async function GET(request: Request) {
       });
       return NextResponse.json({ data, success: false }, { status: 503 });
     }
+    // AUDIT-MVP (B2) : commande livrée laissée hors facture (prix non figé) : signalée à chaque passage tant qu'elle reste.
+    if (data.skippedOrders > 0) {
+      await reportOperationalIncident({
+        source: "cron.billing",
+        fingerprint: "billing-order-skipped",
+        summary: "Commandes livrées écartées de leur facture (prix non figé)",
+        severity: "error",
+        context: { skippedOrders: data.skippedOrders },
+      });
+    }
     // Lot non vidé : 503 avec hasMore, le workflow rappelle (idempotent).
     if (data.hasMore) return NextResponse.json({ data, success: false }, { status: 503 });
     return NextResponse.json({ data, success: true });

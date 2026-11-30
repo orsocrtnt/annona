@@ -107,6 +107,8 @@ export interface ProductionDay {
   closed: boolean;
   /** Total calculé sur des commandes encore modifiables (avant l'heure limite). */
   provisional: boolean;
+  /** AUDIT-MVP (I3) : heure limite passée mais verrouillage en échec : afficher une alerte bloquante. */
+  lockFailed: boolean;
   orderCount: number;
   itemCount: number;
   totals: ProductionTotalCategory[];

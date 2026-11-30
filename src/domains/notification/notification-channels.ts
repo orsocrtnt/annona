@@ -78,6 +78,7 @@ export const emailChannel: NotificationChannel = {
     if (!getTransactionalEmailConfiguration().enabled) return "disabled";
     const result = await sendTransactionalEmail({
       to: recipient.email,
+      companyId: recipient.companyId,
       subject: message.email.subject,
       text: message.email.text,
       senderName: message.senderName,

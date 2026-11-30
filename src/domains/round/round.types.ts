@@ -59,7 +59,9 @@ export interface AdminRoundsDay {
   date: string;
   cutoffAt: string;
   closed: boolean;
-  depot: { latitude: number; longitude: number } | null;
+  /** AUDIT-MVP (I3) : heure limite passée mais verrouillage en échec : afficher une alerte bloquante. */
+  lockFailed: boolean;
+  depot:{ latitude: number; longitude: number } | null;
   slots: Array<{ id: string; label: string; startTime: string }>;
   rounds: AdminRoundView[];
   drivers: Array<{ id: string; name: string }>;

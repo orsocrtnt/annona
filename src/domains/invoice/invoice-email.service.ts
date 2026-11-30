@@ -128,6 +128,7 @@ export async function deliverInvoiceEmailJob(
   const companyName = oneLine(invoice.company.legalName || invoice.company.name);
   const appUrl = (options.appUrl ?? process.env.NEXT_PUBLIC_APP_URL)?.replace(/\/+$/, "");
   const sent = await sendTransactionalEmail({
+    companyId,
     to,
     subject: t.emailSubject(oneLine(invoice.reference), companyName),
     text: invoiceEmailText({

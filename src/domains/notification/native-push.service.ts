@@ -10,6 +10,7 @@
  * (compte de service Firebase), le message part directement chez Apple ou Google ; seuls le titre,
  * le texte et la page à ouvrir sont transmis.
  */
+import { isDemoCompanyId } from "@/lib/demo/demo-constants";
 import { createPrivateKey, sign } from "node:crypto";
 import { MOBILE_APP_ID } from "@/lib/native/app-config";
 import type { NativePushPlatform, NativePushTokenInput } from "@/lib/validations/native-push";
@@ -301,6 +302,8 @@ export async function deliverToNativeDevices(
     send?: NativePushSender;
   } = {}
 ): Promise<{ sent: number; failed: number; removed: number; devices: number }> {
+  // AUDIT-MVP (S1) : une entreprise de démo n'envoie aucune notification réelle.
+  if (isDemoCompanyId(recipient.companyId)) return { sent: 0, failed: 0, removed: 0, devices: 0 };
   const config = deps.config ?? getNativePushConfig();
   const db = deps.db ?? prisma;
   const send = deps.send ?? sendNativePush;

@@ -378,7 +378,7 @@ test("ADM-10 : le cron facture les périodes terminées selon la périodicité d
   const db = transactional(tables);
   const deps = counterDeps(tables, db);
   const run = await generateDueInvoices({ now: MONDAY }, deps);
-  assert.deepEqual(run, { companies: 2, created: 6, failed: 0, hasMore: false });
+  assert.deepEqual(run, { companies: 2, created: 6, failed: 0, skippedOrders: 0, hasMore: false });
   const periods = tables.invoice!.map((i) => `${i.merchantId}:${(i.periodStart as Date).toISOString().slice(0, 10)}`).sort();
   assert.deepEqual(periods, ["MB:2026-10-01", "MD:2026-11-05", "MD:2026-11-06", "MM:2026-10-01", "MW:2026-10-26", "MW:2026-11-02"]);
   const week45 = tables.invoice!.find((i) => i.merchantId === "MW" && (i.periodStart as Date).toISOString().startsWith("2026-11-02"))!;
@@ -386,12 +386,12 @@ test("ADM-10 : le cron facture les périodes terminées selon la périodicité d
   assert.equal(tables.order!.find((o) => o.reference === "C-3")!.invoiceId, null);
   assert.equal(tables.order!.find((o) => o.reference === "C-8")!.invoiceId, null);
   // Deuxième passage : rien de plus.
-  assert.deepEqual(await generateDueInvoices({ now: MONDAY }, deps), { companies: 2, created: 0, failed: 0, hasMore: false });
+  assert.deepEqual(await generateDueInvoices({ now: MONDAY }, deps), { companies: 2, created: 0, failed: 0, skippedOrders: 0, hasMore: false });
   // Lot limité : le reste au passage suivant.
   const { tables: t2, add: add2 } = fixture();
   for (const date of ["2026-11-02", "2026-11-03", "2026-11-04"]) add2(order("A", "MD", date), [["baguette", 1, 1, 110]]);
   const db2 = transactional(t2);
-  assert.deepEqual(await generateDueInvoices({ now: MONDAY, limit: 2 }, counterDeps(t2, db2)), { companies: 2, created: 2, failed: 0, hasMore: true });
+  assert.deepEqual(await generateDueInvoices({ now: MONDAY, limit: 2 }, counterDeps(t2, db2)), { companies: 2, created: 2, failed: 0, skippedOrders: 0, hasMore: true });
 });
 
 // ---------------------------------------------------------------------------

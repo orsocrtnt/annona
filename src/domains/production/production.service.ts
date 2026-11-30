@@ -343,6 +343,7 @@ export async function getProductionDay(
     cutoffAt: day.cutoffAt.toISOString(),
     closed: day.closed,
     provisional: !day.closed,
+    lockFailed: day.lockFailed ?? false,
     orderCount: orders.length,
     itemCount: lines.reduce((sum, line) => sum + line.quantityOrdered, 0),
     totals,

@@ -56,8 +56,20 @@ export async function GET(request: Request) {
         ordersLocked: summary?.ordersLocked ?? 0,
         roundsCreated: summary?.roundsCreated ?? 0,
         stopsCreated: summary?.stopsCreated ?? 0,
+        linesWithoutPrice: summary?.linesWithoutPrice ?? 0,
       })),
     };
+    // AUDIT-MVP (B2) : une ligne sans prix figé laisse sa commande hors facture ; le gérant doit le savoir.
+    const linesWithoutPrice = data.results.reduce((sum, result) => sum + result.linesWithoutPrice, 0);
+    if (linesWithoutPrice > 0) {
+      await reportOperationalIncident({
+        source: "cron.lock-orders",
+        fingerprint: "lock-orders-line-without-price",
+        summary: "Lignes de commande verrouillées sans prix : commandes non facturables",
+        severity: "error",
+        context: { linesWithoutPrice },
+      });
+    }
     if (failed > 0) {
       await reportOperationalIncident({
         source: "cron.lock-orders",

@@ -21,7 +21,7 @@
 
 **À faire par Orso**
 
-- AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (choisir les corrections à lancer (Claude peut faire B2, I1 à I4, S1, S2 et ajouter les crons à `vercel.json`), décider d'une base de production séparée et d'un planificateur fiable (Vercel Pro ou cron externe))
+- AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun, puis I4 (TVA figée, changement de schéma))
 - UNIV-1 — Annona universelle : vocabulaire neutre pour tous les métiers (glacier, boucherie, boissons…) (relire les nouveaux libellés, trancher avec Théo le vocabulaire « laboratoire » ajouté par RETOURS-3, et dire si les adresses de démo `…-boulanger@` doivent changer)
 - VIDEO-1 — Vidéo de présentation d'Annona pour les boulangeries, sur le modèle de la vidéo TutelLiv (regarder l'épreuve `annona-presentation-v6-epreuve.mp4` (course du livreur à la troisième personne, chapitre points de vente) et trancher le cadencier avec Théo (il n'existe pas dans l'app) ; Claude — dès que la base `annona-dev` répond normalement, capturer la tablette du point de vente (réception, clôture) et le stock, puis rendre la v6 définitive ; un matin, recapturer les écrans du livreur)
 - CARTE-1 — Une seule carte des tournées pour le gérant (page « Carte » et tableau de bord) (regarder la carte (page « Carte » et tableau de bord) et dire ce qui cloche)
@@ -55,8 +55,10 @@ _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée
 ## Ce qu'il reste vraiment à faire (vue simple, à jour au 30 novembre 2026)
 
 **Audit du MVP (30 novembre 2026, AUDIT-MVP)** : fonctionnellement bon (45/50 exigences V1, 963 tests verts, isolation entre entreprises solide), pas encore prêt pour un vrai client. Détail : `docs/rapports/2026-11-30-audit-mvp.md`.
-- Orso : décider quelles corrections lancer, une base de production séparée et un planificateur fiable pour les crons.
-- Claude, après accord : corriger B2 (récurrente jamais facturée), S1 (e-mails envoyés depuis la démo), S2 (limites de débit), puis I1 à I4.
+- Corrigé le 30 novembre : B2, S1, S2, I1, I2, I3 et l'heure d'été des crons Vercel.
+- Orso : poser le secret `PREPROD_CRON_SECRET` dans l'environnement GitHub `preproduction` (pour réactiver les crons).
+- Claude : réactiver les crons dès que le secret est posé, puis I4 (TVA figée sur la ligne, changement de schéma).
+- Avant le premier client (visé sous deux semaines) : base de production séparée, DNS `mail.annona.fr`, mentions légales des factures.
 
 _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le met à jour à chaque fin de tâche (simples tirets ici : seules les cases des tâches comptent dans la jauge). Deux développeurs : Orso (propriétaire) et Théo ; règles du travail à deux dans `AGENTS.md`. Les tâches sont communes : « Qui » dit seulement qui doit agir ensuite._
 
@@ -188,8 +190,21 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026).**
 
-  **Qui : Orso — choisir les corrections à lancer (Claude peut faire B2, I1 à I4, S1, S2 et ajouter les crons à `vercel.json`), décider d'une base de production séparée et d'un planificateur fiable (Vercel Pro ou cron externe).**
+  **Qui : Orso — poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun, puis I4 (TVA figée, changement de schéma).**
 
+  **En cours : Orso.**
+
+  - **Décisions d'Orso (30 novembre)** : corriger B2, S1, S2, I1 à I4 ; crons portés par GitHub Actions (réactivés) ; base de production séparée avant le premier client ; premier client visé sous deux semaines.
+  - **Corrigé (30 novembre, branche `orso/audit-corrections`)** :
+    - B2 : la génération des récurrentes applique la règle du panier (prix restaurant, pas de gros gâteau) ; les lignes restées sans prix au verrouillage (`linesWithoutPrice`) et les commandes écartées de la facture (`skippedOrders`) déclenchent un incident dans `/api/cron/lock-orders` et `/api/cron/billing`.
+    - I1 : enregistrement et annulation du client prennent le verrou du jour (`src/domains/order/day-lock.ts`) et revérifient l'heure limite avec le temps réellement écoulé ; l'annulation est conditionnée au statut lu.
+    - I2 : les routes de la commande type appellent `ensureDueDatesLocked` (aujourd'hui et demain verrouillés d'abord si leur heure limite est passée ; échec → 409 « Réessayez dans une minute »).
+    - I3 : `ensureDateLocked` renvoie `lockFailed` ; alerte « Verrouillage de la journée en échec » sur la production, les commandes et les tournées.
+    - S1 : aucun e-mail ni notification native pour une entreprise de démo (`companyId` transmis par chaque envoi).
+    - S2 : limite de débit sur `/api/demo/start` (4 nouvelles démos par IP sur 15 min) et `/api/auth/signup` (5 par IP, 3 par adresse).
+    - Crons : `vercel.json` verrouille à 15h05 et 16h05 UTC (17h05 à Paris été comme hiver) ; workflows renommés, doc `docs/OPERATIONS.md` à jour ; secret `PREPROD_BASE_URL` posé (`https://annona-gray.vercel.app`). Workflows encore désactivés tant que `PREPROD_CRON_SECRET` manque (sinon un échec toutes les 5 minutes).
+    - Vérifications : `tests/audit-mvp-corrections.test.ts` (8 tests) ; `npm run check` code 0 (971 tests, 969 réussis, 0 échec).
+    - Non vérifié : clic navigateur de l'alerte de verrouillage (état difficile à provoquer sur `annona-dev`) ; deux entrées de cron pour la même route acceptées par l'offre Hobby de Vercel (à confirmer au déploiement) ; `CRON_SECRET` bien défini dans Vercel.
   - **Fait (Claude, lecture seule)** : rapport `docs/rapports/2026-11-30-audit-mvp.md`. Verdict : MVP fonctionnellement bon (45/50 exigences V1 faites, 4 partielles, 2 absentes : ENF-02, ENF-06), pas encore prêt pour un vrai client.
   - **Bloquants** :
     - B1 : aucun cron actif. Workflows GitHub désactivés ; `vercel.json` verrouille à 18h05 l'été ; rappels NOT-01 et relances jamais appelés.

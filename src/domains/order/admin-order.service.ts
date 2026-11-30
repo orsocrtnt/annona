@@ -189,6 +189,7 @@ export async function listAdminOrders(
     cutoffAt: day.cutoffAt.toISOString(),
     closed: day.closed,
     lockedAt: day.lockedAt?.toISOString() ?? null,
+    lockFailed: day.lockFailed ?? false,
     merchants: [...new Map(all.map((row) => [row.merchant.id, row.merchant])).values()].sort((a, b) => a.name.localeCompare(b.name, "fr")),
     rounds: rounds
       .map((round) => ({ id: round.id, name: round.name ?? "", status: round.status, driverName: round.driverId ? driverName.get(round.driverId) ?? null : null }))

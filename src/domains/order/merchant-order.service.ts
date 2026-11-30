@@ -21,6 +21,7 @@ import { prisma } from "@/services/prisma/client";
 import { computeTotals, lineAmountCents, loadAppliedPrices } from "@/domains/catalog/pricing";
 import { allocatePromotions, linePromoData, type LinePromo } from "@/domains/catalog/promotion.service";
 import { photoVersion } from "@/domains/catalog/catalog.service";
+import { acquireDayLock, elapsedClock } from "@/domains/order/day-lock";
 import {
   companyToday,
   deliveryDateKey,
@@ -418,6 +419,7 @@ export async function saveMerchantOrder(
   now = new Date(),
   db: OrderDb = prisma
 ): Promise<{ order: PortalOrderDetail; created: boolean }> {
+  const startedAt = Date.now();
   assertLines(input.lines);
   const rules = await loadCompanyRules(db, actor.companyId);
   assertDeliveryWritable(input.deliveryDate, now, rules);
@@ -428,6 +430,10 @@ export async function saveMerchantOrder(
   const deliveryDate = deliveryDateToDb(input.deliveryDate);
   const write = () =>
     db.$transaction(async (tx) => {
+      // AUDIT-MVP (I1, RG-01) : sérialisé avec le verrouillage de la date ; une écriture qui a attendu la fin
+      // du verrouillage revérifie l'heure limite et ne recrée jamais une commande VALIDATED après lui.
+      await acquireDayLock(tx, actor.companyId, deliveryDateKey(input.deliveryDate));
+      assertDeliveryWritable(input.deliveryDate, elapsedClock(now, startedAt), rules);
       const existing = await tx.order.findUnique({
         where: { merchantId_deliveryDate_slotId: { merchantId: actor.merchantId, deliveryDate, slotId: input.slotId } },
       });
@@ -519,6 +525,7 @@ export async function saveMerchantOrder(
 
 /** CLI-06 : annulation jusqu'à l'heure limite ; la ligne reste (statut CANCELLED). */
 export async function cancelMerchantOrder(actor: MerchantRef, orderId: string, now = new Date(), db: OrderDb = prisma) {
+  const startedAt = Date.now();
   const order = await db.order.findFirst({ where: { id: orderId, companyId: actor.companyId, merchantId: actor.merchantId } });
   if (!order) throw new DomainRuleError(404, t.notFound, "ORDER_NOT_FOUND");
   if (order.status === "CANCELLED") throw new DomainRuleError(409, t.alreadyCancelled, "ALREADY_CANCELLED");
@@ -527,7 +534,19 @@ export async function cancelMerchantOrder(actor: MerchantRef, orderId: string, n
   if (!isOrderEditable(order.deliveryDate, now, rules.cutoffTime, rules.timezone)) {
     throw new DomainRuleError(409, t.deadlinePassed, "DEADLINE_PASSED");
   }
-  const updated = await db.order.update({ where: { id: order.id }, data: { status: "CANCELLED", cancelledAt: now } });
+  // AUDIT-MVP (I1) : sérialisé avec le verrouillage ; jamais d'annulation sur une commande verrouillée entre-temps.
+  const updated = await db.$transaction(async (tx) => {
+    await acquireDayLock(tx, actor.companyId, deliveryDateKey(order.deliveryDate));
+    if (!isOrderEditable(order.deliveryDate, elapsedClock(now, startedAt), rules.cutoffTime, rules.timezone)) {
+      throw new DomainRuleError(409, t.deadlinePassed, "DEADLINE_PASSED");
+    }
+    const { count } = await tx.order.updateMany({
+      where: { id: order.id, companyId: actor.companyId, status: order.status },
+      data: { status: "CANCELLED", cancelledAt: now },
+    });
+    if (count === 0) throw new DomainRuleError(409, t.locked, "ORDER_LOCKED");
+    return { ...order, status: "CANCELLED" as const, cancelledAt: now };
+  });
   return buildDetail(db, actor, updated, rules, now);
 }
 

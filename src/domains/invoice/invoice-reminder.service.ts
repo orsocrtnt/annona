@@ -260,7 +260,7 @@ type DeliveryDeps = {
   previouslyAttempted?: boolean;
   /** Instantané du rendu dans le payload de la tâche : même corps à chaque reprise sous la même clé. */
   freezeContent?: EmailContentFreezer;
-  send?: (input: { to: string; subject: string; text: string; idempotencyKey: string; replayWindowStart: Date | null; freezeContent?: EmailContentFreezer }) => Promise<{ status: string }>;
+  send?: (input: { companyId?: string | null; to: string; subject: string; text: string; idempotencyKey: string; replayWindowStart: Date | null; freezeContent?: EmailContentFreezer }) => Promise<{ status: string }>;
 };
 
 const oneLine = (value: string) => value.replace(/[\r\n]+/g, " ").trim();
@@ -393,6 +393,7 @@ export async function deliverInvoiceReminderJob(
   let sent: { status: string };
   try {
     sent = await (deps.send ?? sendTransactionalEmail)({
+      companyId: invoice.companyId,
       to: recipientEmail(invoice.merchant, invoice.companyId)!,
       subject: `Rappel : facture ${reference}`,
       text: reminderText({
