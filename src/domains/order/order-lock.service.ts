@@ -34,6 +34,7 @@ import { allocatePromotions, linePromoData } from "@/domains/catalog/promotion.s
 import { newReference, slotLabel } from "@/domains/order/merchant-order.service";
 import { DELIVERY_DAY_AUDIT_ENTITY } from "@/domains/order/order-audit";
 import { acquireDayLock } from "@/domains/order/day-lock";
+import { freezeLineVatAndName } from "@/domains/order/line-freeze";
 import {
   deliveryDateKey,
   deliveryDateToDb,
@@ -286,6 +287,8 @@ async function lockAndFreeze(tx: LockTx, companyId: string, date: string, now: D
       data: { unitPriceFrozenCents: group.price },
     });
   }
+  // AUDIT-MVP (I4) : taux de TVA et nom figés avec le prix.
+  await freezeLineVatAndName(tx, companyId, orderIds);
   const { count } = await tx.order.updateMany({
     where: { companyId, id: { in: orderIds }, status: "VALIDATED" },
     data: { status: "LOCKED", lockedAt: now },

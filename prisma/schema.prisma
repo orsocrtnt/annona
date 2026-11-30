@@ -818,6 +818,10 @@ model OrderLine {
   quantityDelivered    Int?         @map("quantity_delivered")
   /// Prix unitaire HT figé au verrouillage (RG-05) ; vide avant.
   unitPriceFrozenCents Int?         @map("unit_price_frozen_cents")
+  /// AUDIT-MVP (I4) : taux de TVA et nom du produit figés au verrouillage, comme le prix ; vides avant (et sur
+  /// les lignes verrouillées avant le 30 novembre 2026 : la facture lit alors le produit).
+  vatRateFrozenBasisPoints Int?     @map("vat_rate_frozen_basis_points")
+  productNameFrozen    String?      @map("product_name_frozen")
   /// Lot 1, demande 2 : promotion retenue à la validation de la commande (`promotion.service.ts`).
   promotionId          String?      @map("promotion_id")
   promotion            Promotion?   @relation(fields: [promotionId], references: [id], onDelete: SetNull)

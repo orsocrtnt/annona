@@ -31,6 +31,7 @@ import {
 } from "@/domains/order/order-audit";
 import { deliveryDateKey, deliveryDateToDb, isOrderEditable, orderCutoffInstant } from "@/domains/order/order-deadline";
 import type { DayLockState } from "@/domains/order/order-lock.service";
+import { freezeLineVatAndName } from "@/domains/order/line-freeze";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { fr } from "@/lib/i18n/fr";
 import type { OrderLineInput } from "@/lib/validations/order";
@@ -460,6 +461,8 @@ export async function correctAdminOrder(
         afterLines.push({ productId: line.productId, quantityOrdered: line.quantity, quantityDelivered });
       }
     }
+    // AUDIT-MVP (I4) : une ligne ajoutée après le verrouillage reçoit aussi son taux de TVA et son nom figés.
+    if (frozen) await freezeLineVatAndName(tx, actor.companyId, [orderId]);
     await writeOrderAudit(tx, {
       companyId: actor.companyId,
       actorId: actor.userId,
