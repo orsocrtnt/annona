@@ -4,6 +4,8 @@ import { emailSignupSchema } from "@/lib/validations/auth";
 import { readJsonBody, withApiHandler } from "@/lib/api/route-handler";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { appOrigin } from "@/lib/auth/app-origin";
+import { isOverRequestLimit } from "@/lib/security/request-limit";
+import { requestSourceFromHeaders } from "@/lib/security/request-source";
 import { prisma } from "@/services/prisma/client";
 import { createClient } from "@/services/supabase/server";
 import { SIGNUP_SENT_MESSAGE, signUpCompanyWithEmail } from "@/domains/auth/company-signup.service";
@@ -19,6 +21,13 @@ export async function POST(request: Request) {
     const parsed = emailSignupSchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {
       return NextResponse.json({ error: zodIssueMessage(parsed.error, "Données invalides") }, { status: 400 });
+    }
+    // AUDIT-MVP (S2) : pas d'inscriptions en masse ni d'e-mails de confirmation en rafale vers des tiers.
+    if (
+      await isOverRequestLimit("signup-source", requestSourceFromHeaders(request.headers), 5) ||
+      await isOverRequestLimit("signup-email", parsed.data.email.trim().toLowerCase(), 3)
+    ) {
+      return NextResponse.json({ error: "Trop de demandes. Réessayez plus tard." }, { status: 429 });
     }
     const supabase = await createClient();
     const confirmRedirect = new URL("/auth/callback?intent=confirm", appOrigin(request)).toString();

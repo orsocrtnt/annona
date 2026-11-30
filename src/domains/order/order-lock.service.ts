@@ -33,6 +33,7 @@ import { loadAppliedPricesByMerchant } from "@/domains/catalog/pricing";
 import { allocatePromotions, linePromoData } from "@/domains/catalog/promotion.service";
 import { newReference, slotLabel } from "@/domains/order/merchant-order.service";
 import { DELIVERY_DAY_AUDIT_ENTITY } from "@/domains/order/order-audit";
+import { acquireDayLock } from "@/domains/order/day-lock";
 import {
   deliveryDateKey,
   deliveryDateToDb,
@@ -90,6 +91,8 @@ export interface LockSummary {
   recurringSkipped: Array<{ recurringOrderId: string; reason: RecurringSkipReason }>;
   ordersLocked: number;
   linesFrozen: number;
+  /** AUDIT-MVP (B2) : lignes restées sans prix figé (commande alors hors facture). Doit rester à 0. */
+  linesWithoutPrice: number;
   roundsCreated: number;
   stopsCreated: number;
   /** Temps de trajet estimés à vol d'oiseau (service d'itinéraires indisponible). */
@@ -141,11 +144,6 @@ export function roundName(slot: { label: string | null; startTime: string; endTi
 // Étapes
 // ---------------------------------------------------------------------------
 
-async function acquireDayLock(tx: LockTx, companyId: string, date: string) {
-  const key = `lock-day:${companyId}:${date}`;
-  await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${key}))`;
-}
-
 async function generateRecurringOrders(tx: LockTx, companyId: string, date: string, now: Date, timeZone: string) {
   const dbDate = deliveryDateToDb(date);
   const weekday = isoWeekday(date);
@@ -170,7 +168,7 @@ async function generateRecurringOrders(tx: LockTx, companyId: string, date: stri
   ]);
   const products = await tx.product.findMany({
     where: { companyId, id: { in: [...new Set(templateLines.map((line) => line.productId))] } },
-    select: { id: true, active: true, category: { select: { active: true } } },
+    select: { id: true, active: true, basePriceCents: true, pastryFormat: true, category: { select: { active: true } } },
   });
   const activeMerchants = new Set(merchants.filter((row) => row.active).map((row) => row.id));
   const activeSlots = new Set(slots.filter((row) => row.active).map((row) => row.id));
@@ -187,7 +185,14 @@ async function generateRecurringOrders(tx: LockTx, companyId: string, date: stri
     if (!slot?.period || !zoneId || slot.zoneId === zoneId) return recurring.slotId;
     return slots.find((row) => row.zoneId === zoneId && row.period === slot.period)?.id ?? recurring.slotId;
   };
-  const available = new Set(products.filter((row) => row.active && row.category.active).map((row) => row.id));
+  // AUDIT-MVP (B2, RG-04, RG-05) : même règle que le panier et la commande type : un produit sans prix
+  // restaurant ou un gros gâteau n'est jamais commandé, sinon la ligne ne se fige pas et la commande
+  // entière reste hors facture.
+  const available = new Set(
+    products
+      .filter((row) => row.active && row.category.active && row.basePriceCents !== null && row.pastryFormat !== "LARGE")
+      .map((row) => row.id)
+  );
   const existing: ExistingOrder[] = [...existingRows];
 
   let generated = 0;
@@ -244,9 +249,12 @@ async function lockAndFreeze(tx: LockTx, companyId: string, date: string, now: D
     where: { companyId, deliveryDate: deliveryDateToDb(date), status: "VALIDATED" },
     select: { id: true, merchantId: true },
   });
-  if (orders.length === 0) return { ordersLocked: 0, linesFrozen: 0 };
+  if (orders.length === 0) return { ordersLocked: 0, linesFrozen: 0, linesWithoutPrice: 0 };
   const orderIds = orders.map((order) => order.id);
-  const lines = await tx.orderLine.findMany({ where: { companyId, orderId: { in: orderIds } }, select: { orderId: true, productId: true } });
+  const lines = await tx.orderLine.findMany({
+    where: { companyId, orderId: { in: orderIds } },
+    select: { orderId: true, productId: true, unitPriceFrozenCents: true },
+  });
   const merchantOf = new Map(orders.map((order) => [order.id, order.merchantId]));
   const prices = await loadAppliedPricesByMerchant(
     tx,
@@ -257,9 +265,14 @@ async function lockAndFreeze(tx: LockTx, companyId: string, date: string, now: D
 
   const groups = new Map<string, { productId: string; price: number; orderIds: Set<string> }>();
   let linesFrozen = 0;
+  let linesWithoutPrice = 0;
   for (const line of lines) {
     const price = prices.get(merchantOf.get(line.orderId)!)?.get(line.productId)?.unitPriceCents;
-    if (price === undefined) continue;
+    if (price === undefined) {
+      // AUDIT-MVP (B2) : ligne qui ne pourra pas être facturée ; remontée en incident par le cron.
+      if (line.unitPriceFrozenCents === null) linesWithoutPrice += 1;
+      continue;
+    }
     const key = `${line.productId}|${price}`;
     const group = groups.get(key) ?? { productId: line.productId, price, orderIds: new Set<string>() };
     group.orderIds.add(line.orderId);
@@ -277,7 +290,7 @@ async function lockAndFreeze(tx: LockTx, companyId: string, date: string, now: D
     where: { companyId, id: { in: orderIds }, status: "VALIDATED" },
     data: { status: "LOCKED", lockedAt: now },
   });
-  return { ordersLocked: count, linesFrozen };
+  return { ordersLocked: count, linesFrozen, linesWithoutPrice };
 }
 
 type SlotRow = { id: string; label: string | null; startTime: string; endTime: string };
@@ -468,6 +481,7 @@ export async function lockDeliveryDate(companyId: string, deliveryDate: string |
     recurringSkipped: [],
     ordersLocked: 0,
     linesFrozen: 0,
+    linesWithoutPrice: 0,
     roundsCreated: 0,
     stopsCreated: 0,
     approximateTravel: false,
@@ -485,6 +499,7 @@ export async function lockDeliveryDate(companyId: string, deliveryDate: string |
   summary.recurringSkipped = first.recurring.skipped;
   summary.ordersLocked = first.locked.ordersLocked;
   summary.linesFrozen = first.locked.linesFrozen;
+  summary.linesWithoutPrice = first.locked.linesWithoutPrice;
 
   const { plans, approximate } = await prepareRounds(db, company, date, options.travelMatrix ?? ((points) => estimateTravelMatrix(points)));
   summary.approximateTravel = approximate;
@@ -523,6 +538,11 @@ export interface DayLockState {
   /** Heure limite passée ou date déjà verrouillée : commandes figées pour la production. */
   closed: boolean;
   lockedAt: Date | null;
+  /**
+   * AUDIT-MVP (I3) : heure limite passée mais verrouillage en échec (récurrentes non générées, commandes
+   * encore VALIDATED hors production). Les écrans l'affichent en alerte au lieu d'une journée vide.
+   */
+  lockFailed?: boolean;
 }
 
 /**
@@ -546,7 +566,24 @@ export async function ensureDateLocked(companyId: string, date: string, options:
       console.error("[LOCK-1] verrouillage paresseux impossible", { companyId, date, error: error instanceof Error ? error.name : "unknown" });
     }
   }
-  return { date: deliveryDateKey(date), cutoffAt, closed: due || lockedAt !== null, lockedAt };
+  return { date: deliveryDateKey(date), cutoffAt, closed: due || lockedAt !== null, lockedAt, lockFailed: due && lockedAt === null };
+}
+
+/**
+ * AUDIT-MVP (I2, RG-01, RG-04) : avant toute modification d'une commande type, verrouille aujourd'hui et
+ * demain si leur heure limite est passée (comme `ensureDateLocked`). La commande générée pour demain
+ * part ainsi du modèle tel qu'il était à l'heure limite ; une modification faite après ne vaut qu'à
+ * partir du jour suivant. Verrouillage impossible : la modification est refusée (réessayer).
+ */
+export async function ensureDueDatesLocked(companyId: string, options: LockOptions = {}): Promise<void> {
+  const now = options.now ?? new Date();
+  const db = options.db ?? (prisma as unknown as LockDb);
+  const company = await loadCompany(db, companyId);
+  const today = zonedTodayDate(now, company.timezone);
+  for (const date of [formatCalendarDate(today), formatCalendarDate(addCalendarDays(today, 1))]) {
+    const state = await ensureDateLocked(companyId, date, { ...options, now, db });
+    if (state.lockFailed) throw new DomainRuleError(409, fr.lock.failedRetry, "LOCK_FAILED");
+  }
 }
 
 export interface DueLockResult {

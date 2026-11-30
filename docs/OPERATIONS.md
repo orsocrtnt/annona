@@ -71,7 +71,7 @@ La lecture courante se fait exclusivement dans ce Markdown du dépôt. Après mo
 
 ## Tâches planifiées
 
-- `/api/cron/lock-orders` (LOCK-1) verrouille chaque date dont l'heure limite est passée et pas encore traitée (aujourd'hui et demain, fuseau de l'entreprise) : commandes récurrentes générées (RG-04), commandes validées verrouillées, prix figés (RG-05), tournées brouillon par créneau (RG-09). Idempotente. Appelée toutes les 10 minutes par `.github/workflows/cron-lock-orders.yml` et une fois par jour à 16 h 05 UTC par `vercel.json` (filet). Les écrans boulanger (`/bakery`) et commandes (`/dashboard/orders`) verrouillent aussi la date à l'ouverture si l'heure limite est passée : un cron en retard ne bloque pas la production. Hors production, `?now=<ISO>` simule l'heure pour la recette locale.
+- `/api/cron/lock-orders` (LOCK-1) verrouille chaque date dont l'heure limite est passée et pas encore traitée (aujourd'hui et demain, fuseau de l'entreprise) : commandes récurrentes générées (RG-04), commandes validées verrouillées, prix figés (RG-05), tournées brouillon par créneau (RG-09). Idempotente. Appelée toutes les 10 minutes par `.github/workflows/cron-lock-orders.yml` et deux fois par jour, à 15 h 05 et 16 h 05 UTC, par `vercel.json` (filet : 17 h 05 à Paris en été comme en hiver ; le passage d’avant l’heure limite ne fait rien). Les écrans boulanger (`/bakery`) et commandes (`/dashboard/orders`) verrouillent aussi la date à l'ouverture si l'heure limite est passée : un cron en retard ne bloque pas la production. Hors production, `?now=<ISO>` simule l'heure pour la recette locale.
 - `/api/cron/order-reminders` (NOTIF-1, NOT-01) met en file le rappel des clients sans commande ni récurrente active pour le lendemain, `reminderLeadMinutes` avant l'heure limite de chaque entreprise ; une tâche par compte, client et date (idempotente), rien après l'heure limite. Appelée par le même workflow que le verrouillage (`.github/workflows/cron-lock-orders.yml`, toutes les 10 minutes). Hors production, `?now=<ISO>` simule l'heure. Confirmations (NOT-02, regroupées : au plus une toutes les 5 minutes par commande) et « livreur en approche » (NOT-03) partent de la file `OperationJob` ; `/api/cron/operations` reprend celles qui échouent ou sont différées.
 - `/api/cron/recurring-orders` et `/api/cron/billing` n'existent plus depuis NET-1 (la génération des récurrentes est faite par `/api/cron/lock-orders`) ; `cron-daily.yml` les appelle encore, à retirer.
 - `/api/cron/operations` reprend les notifications et factures différées ; appelée toutes les 5 minutes par GitHub Actions (voir ci-dessous), non déclarée dans `vercel.json` car l'offre Vercel Hobby n'autorise qu'un cron par jour.
@@ -100,14 +100,14 @@ Workflow : `.github/workflows/cron-operations.yml` (`*/5 * * * *`, lancement man
 
 Actions du propriétaire (aucune valeur n'est versionnée) :
 
-1. Créer l'environnement GitHub `preproduction` (Settings > Environments).
+1. Créer l'environnement GitHub `preproduction` (Settings > Environments ; nom historique, il sert au site Annona en ligne).
 2. Y ajouter les secrets :
-   - `PREPROD_BASE_URL` : origine HTTPS de la préproduction, sans chemin ;
-   - `PREPROD_CRON_SECRET` : la valeur de `CRON_SECRET` du déploiement de préproduction ;
-   - `VERCEL_AUTOMATION_BYPASS_SECRET` : requis si la Protection des déploiements Vercel est active sur la préproduction. Le créer dans Vercel (Settings > Deployment Protection > Protection Bypass for Automation) ; il est envoyé dans l'en-tête `x-vercel-protection-bypass`. Laisser vide si la protection est désactivée.
-3. GitHub n'exécute les workflows planifiés que depuis la branche par défaut du dépôt (aujourd'hui `main`). Pour que le calendrier tourne, soit faire figurer ce fichier sur la branche par défaut, soit passer `preproduction` en branche par défaut. Le workflow ne cible que la préproduction, car il n'utilise que les secrets de l'environnement `preproduction`.
+   - `PREPROD_BASE_URL` : origine HTTPS du site Annona en ligne, sans chemin (aujourd'hui `https://annona-gray.vercel.app`) ;
+   - `PREPROD_CRON_SECRET` : la valeur de `CRON_SECRET` du projet Vercel Annona (celle qu'envoient déjà les crons de `vercel.json`) ;
+   - `VERCEL_AUTOMATION_BYPASS_SECRET` : requis si la Protection des déploiements Vercel est active sur l'adresse visée (ce n'est pas le cas de `annona-gray.vercel.app`, public). Le créer dans Vercel (Settings > Deployment Protection > Protection Bypass for Automation) ; il est envoyé dans l'en-tête `x-vercel-protection-bypass`. Laisser vide si la protection est désactivée.
+3. GitHub n'exécute les workflows planifiés que depuis la branche par défaut du dépôt (`base`). Les trois `cron-*.yml` ont été désactivés à la main le 8 novembre 2026 faute de secrets : une fois les secrets posés, les réactiver (`gh workflow enable cron-lock-orders.yml`, puis `cron-operations.yml` et `cron-daily.yml`) et lancer chacun une fois à la main pour vérifier le HTTP 200 (AUDIT-MVP, 30 novembre 2026).
 
-Attention : dans Settings > Environments > `preproduction`, ne PAS restreindre « Deployment branches » à `preproduction` : les exécutions planifiées partent de la branche par défaut (`main`) et seraient bloquées. Laisser « All branches » (ou inclure `main`).
+Attention : dans Settings > Environments > `preproduction`, ne PAS restreindre « Deployment branches » : les exécutions planifiées partent de la branche par défaut (`base`) et seraient bloquées. Laisser « All branches » (ou inclure `base`).
 
 Durée : la route déclare `maxDuration = 60` s (un lot de 50 tâches) et le workflow utilise `curl --max-time 70`, sans `--retry` (curl relancerait sur HTTP 500/503, or 503 signale un échec réel ; le passage suivant a lieu 5 minutes plus tard). Garder `--max-time` supérieur ou égal à `maxDuration` (test `operations-health`).
 

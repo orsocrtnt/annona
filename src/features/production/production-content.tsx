@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Check, ChevronRight, Lock, Printer, Tag } from "lucide-react";
+import { DayLockFailedAlert } from "@/features/orders/day-lock-failed-alert";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -102,6 +103,7 @@ export function ProductionContent({ readOnly = false, space = "production" }: { 
 
       {data ? (
         <>
+          <DayLockFailedAlert show={data.lockFailed} />
           {data.closed ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="production-state">
               <Lock className="h-4 w-4" aria-hidden /> {t.closedSince(deadlineLabel(data.cutoffAt))} {t.orderCount(data.orderCount)} · {t.itemCount(data.itemCount)}

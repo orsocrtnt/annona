@@ -1,4 +1,4 @@
-name: Tâches quotidiennes (préproduction)
+name: Tâches quotidiennes
 
 # annona.fr tourne en préversion Vercel : les crons de vercel.json ne s'y exécutent
 # pas (ils ne visent que la production Vercel). Ce workflow porte la facturation des

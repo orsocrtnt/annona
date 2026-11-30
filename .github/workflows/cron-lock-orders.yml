@@ -1,9 +1,9 @@
-name: Verrouillage à l'heure limite et rappels (préproduction)
+name: Verrouillage à l'heure limite et rappels
 
 # LOCK-1 (RG-01, RG-04, RG-09) : appelle /api/cron/lock-orders toutes les 10 minutes. La route
 # verrouille chaque date dont l'heure limite est passée et qui n'a pas encore été traitée
 # (récurrentes, prix figés, tournées), puis ne fait plus rien : appel idempotent.
-# L'offre Vercel Hobby n'autorise qu'un cron par jour (vercel.json : 16 h 05 UTC, filet de
+# L'offre Vercel Hobby n'autorise qu'un cron par jour (vercel.json : 15 h 05 et 16 h 05 UTC, soit 17 h 05 à Paris été comme hiver, filet de
 # sécurité) ; les écrans boulanger et administrateur verrouillent aussi la date à l'ouverture.
 # Un workflow planifié ne s'exécute que depuis la branche par défaut du dépôt.
 on:

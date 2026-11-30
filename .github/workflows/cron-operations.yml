@@ -1,4 +1,4 @@
-name: Reprise des tâches de fond (préproduction)
+name: Reprise des tâches de fond
 
 # Filet de sécurité de /api/cron/operations : l'offre Vercel Hobby n'autorise
 # qu'un cron par jour, donc la cadence de 5 minutes est portée par GitHub Actions.

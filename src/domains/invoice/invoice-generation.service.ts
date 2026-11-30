@@ -320,6 +320,8 @@ export interface DueGenerationResult {
   companies: number;
   created: number;
   failed: number;
+  /** AUDIT-MVP (B2) : commandes livrées écartées de leur facture (prix non figé…) : à corriger par le gérant. */
+  skippedOrders: number;
   /** Il reste des périodes à facturer (limite du lot atteinte) : un nouvel appel les traitera. */
   hasMore: boolean;
 }
@@ -337,7 +339,7 @@ export async function generateDueInvoices(
   const now = options.now ?? new Date();
   const limit = options.limit ?? 100;
   const companies = await db.company.findMany({ where: { status: { in: ["ACTIVE", "TRIAL"] } }, select: { id: true, timezone: true } });
-  const result: DueGenerationResult = { companies: companies.length, created: 0, failed: 0, hasMore: false };
+  const result: DueGenerationResult = { companies: companies.length, created: 0, failed: 0, skippedOrders: 0, hasMore: false };
 
   for (const company of companies) {
     const timezone = company.timezone || "Europe/Paris";
@@ -371,6 +373,7 @@ export async function generateDueInvoices(
       try {
         const outcome = await generateMerchantInvoice({ companyId: company.id, now, actorId: null, sendEmail: true }, item.merchantId, item.period, deps);
         if (outcome.status === "CREATED") result.created += 1;
+        result.skippedOrders += outcome.skipped.length;
       } catch {
         result.failed += 1;
       }

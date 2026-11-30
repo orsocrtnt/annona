@@ -87,6 +87,7 @@ function stableNotificationId(eventKey: string) {
  * contenu, fenêtre de déduplication dépassée) → erreur permanente, tâche FAILED sans renvoi.
  */
 async function sendClientEmail(
+  companyId: string,
   to: string,
   subject: string,
   text: string,
@@ -95,6 +96,7 @@ async function sendClientEmail(
   freezeContent?: EmailContentFreezer
 ) {
   await sendTransactionalEmail({
+    companyId,
     to,
     subject,
     text,
@@ -160,6 +162,7 @@ async function insertNotification(
 
   if (input.email) {
     await sendClientEmail(
+      input.companyId,
       input.email.to,
       input.email.subject,
       input.email.text,

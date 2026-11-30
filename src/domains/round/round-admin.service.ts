@@ -447,6 +447,7 @@ export async function getRoundsDay(companyId: string, day: DayLockState, db: Rou
     date,
     cutoffAt: day.cutoffAt.toISOString(),
     closed: day.closed,
+    lockFailed: day.lockFailed ?? false,
     depot: depotOf(company),
     slots: slotViews,
     rounds: roundViews,

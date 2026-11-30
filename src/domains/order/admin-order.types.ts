@@ -34,6 +34,8 @@ export interface AdminOrderDay {
   date: string;
   cutoffAt: string;
   closed: boolean;
+  /** AUDIT-MVP (I3) : heure limite passée mais verrouillage en échec : afficher une alerte bloquante. */
+  lockFailed: boolean;
   lockedAt: string | null;
   merchants: Array<{ id: string; name: string }>;
   rounds: Array<{ id: string; name: string; status: RoundStatus; driverName: string | null }>;

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Lock, LockOpen } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { DayLockFailedAlert } from "@/features/orders/day-lock-failed-alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
@@ -136,6 +137,7 @@ export function AdminOrdersContent() {
 
       {data ? (
         <>
+          <DayLockFailedAlert show={data.lockFailed} />
           <p className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="day-lock-state">
             {data.closed ? <Lock className="h-4 w-4" aria-hidden /> : <LockOpen className="h-4 w-4" aria-hidden />}
             {data.closed ? fr.lock.closed(deadlineLabel(data.cutoffAt)) : fr.lock.open(deadlineLabel(data.cutoffAt))}

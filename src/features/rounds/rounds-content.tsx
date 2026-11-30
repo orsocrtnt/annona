@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CheckCheck, Lock, LockOpen, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { DayLockFailedAlert } from "@/features/orders/day-lock-failed-alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
@@ -164,6 +165,7 @@ export function RoundsContent() {
 
       {data ? (
         <>
+          <DayLockFailedAlert show={data.lockFailed} />
           <p className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="rounds-lock-state">
             {data.closed ? <Lock className="h-4 w-4" aria-hidden /> : <LockOpen className="h-4 w-4" aria-hidden />}
             {data.closed ? t.closed(deadlineLabel(data.cutoffAt)) : t.notClosed(deadlineLabel(data.cutoffAt))}

@@ -12,7 +12,7 @@ name: Mise en ligne (Vercel)
 #   s'applique à la main, annoncée dans sa tâche, AVANT la fusion du code qui en a besoin.
 # - Le jeton ne passe que par l'option --token, jamais affiché (pas de echo, pas de set -x).
 # - Production Vercel = base `annona-dev` ; Vercel y lance aussi les crons de vercel.json chaque jour
-#   (/api/cron/lock-orders à 16 h 05 UTC, /api/cron/billing à 6 h 10 UTC). Domaine : annona-gray.vercel.app ; ce
+#   (/api/cron/lock-orders à 15 h 05 et 16 h 05 UTC, /api/cron/billing à 6 h 10 UTC). Domaine : annona-gray.vercel.app ; ce
 #   projet ne sert ni annona.fr ni la préproduction de l'ancien produit.
 #
 # Secrets du dépôt (Settings › Secrets and variables › Actions, ajoutés par Orso le 23 novembre 2026) :
