@@ -21,7 +21,7 @@
 
 **À faire par Orso**
 
-- AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun, puis I4 (TVA figée, changement de schéma))
+- AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - UNIV-1 — Annona universelle : vocabulaire neutre pour tous les métiers (glacier, boucherie, boissons…) (relire les nouveaux libellés, trancher avec Théo le vocabulaire « laboratoire » ajouté par RETOURS-3, et dire si les adresses de démo `…-boulanger@` doivent changer)
 - VIDEO-1 — Vidéo de présentation d'Annona pour les boulangeries, sur le modèle de la vidéo TutelLiv (regarder l'épreuve `annona-presentation-v6-epreuve.mp4` (course du livreur à la troisième personne, chapitre points de vente) et trancher le cadencier avec Théo (il n'existe pas dans l'app) ; Claude — dès que la base `annona-dev` répond normalement, capturer la tablette du point de vente (réception, clôture) et le stock, puis rendre la v6 définitive ; un matin, recapturer les écrans du livreur)
 - CARTE-1 — Une seule carte des tournées pour le gérant (page « Carte » et tableau de bord) (regarder la carte (page « Carte » et tableau de bord) et dire ce qui cloche)
@@ -55,9 +55,10 @@ _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée
 ## Ce qu'il reste vraiment à faire (vue simple, à jour au 30 novembre 2026)
 
 **Audit du MVP (30 novembre 2026, AUDIT-MVP)** : fonctionnellement bon (45/50 exigences V1, 963 tests verts, isolation entre entreprises solide), pas encore prêt pour un vrai client. Détail : `docs/rapports/2026-11-30-audit-mvp.md`.
-- Corrigé le 30 novembre : B2, S1, S2, I1, I2, I3 et l'heure d'été des crons Vercel.
+- Corrigé et en ligne le 30 novembre : B2, S1, S2, I1 à I4 et l'heure d'été des crons Vercel (PR #95 et #96).
+- Base `annona-dev` saturée par moments le 30 novembre (connexions et requêtes en délai dépassé) : à régler avec la base de production (offre payante).
 - Orso : poser le secret `PREPROD_CRON_SECRET` dans l'environnement GitHub `preproduction` (pour réactiver les crons).
-- Claude : réactiver les crons dès que le secret est posé, puis I4 (TVA figée sur la ligne, changement de schéma).
+- Claude : réactiver les crons dès que le secret est posé.
 - Avant le premier client (visé sous deux semaines) : base de production séparée, DNS `mail.annona.fr`, mentions légales des factures.
 
 _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le met à jour à chaque fin de tâche (simples tirets ici : seules les cases des tâches comptent dans la jauge). Deux développeurs : Orso (propriétaire) et Théo ; règles du travail à deux dans `AGENTS.md`. Les tâches sont communes : « Qui » dit seulement qui doit agir ensuite._
@@ -190,7 +191,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026).**
 
-  **Qui : Orso — poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun, puis I4 (TVA figée, changement de schéma).**
+  **Qui : Orso — poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun.**
 
   **En cours : Orso.**
 
@@ -206,7 +207,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
     - Vérifications : `tests/audit-mvp-corrections.test.ts` (8 tests) ; `npm run check` code 0 (971 tests, 969 réussis, 0 échec).
     - Non vérifié : clic navigateur de l'alerte de verrouillage (état difficile à provoquer sur `annona-dev`) ; deux entrées de cron pour la même route acceptées par l'offre Hobby de Vercel (à confirmer au déploiement) ; `CRON_SECRET` bien défini dans Vercel.
     - PR #95 fusionnée le 30 novembre. Déploiement réussi : Vercel accepte les deux crons de verrouillage ; `/login` et `/api/health` en 200.
-  - **I4, TVA et nom figés sur la ligne (30 novembre, branche `orso/tva-figee`)** : **schéma pris par Orso sur `annona-dev`** pour la migration `20261130120000_audit_mvp_line_vat_frozen`, **appliquée le 30 novembre** (`prisma migrate deploy` par le pooler ; `migrate status` : « Database schema is up to date! » ; base très lente pendant l'opération : délais de connexion et de requête dépassés, contrôle des colonnes par requête non abouti) (deux colonnes vides ajoutées à `order_lines` : `vat_rate_frozen_basis_points`, `product_name_frozen` ; aucune donnée modifiée). Le verrouillage et la correction du gérant après verrouillage les remplissent (`src/domains/order/line-freeze.ts`) ; la facture les lit, et retombe sur le produit pour les lignes plus anciennes. Tests : `tests/audit-mvp-corrections.test.ts` (verrouillage) et `tests/fact1-invoices.test.ts` (facture du mois avec un taux corrigé ensuite) ; `npm run check` code 0 (973 tests, 0 échec).
+  - **I4, TVA et nom figés sur la ligne (30 novembre, branche `orso/tva-figee`)** : **schéma pris par Orso sur `annona-dev`** pour la migration `20261130120000_audit_mvp_line_vat_frozen`, **appliquée le 30 novembre** (`prisma migrate deploy` par le pooler ; `migrate status` : « Database schema is up to date! » ; base très lente pendant l'opération : délais de connexion et de requête dépassés, contrôle des colonnes par requête non abouti) ; PR #96 fusionnée, déploiement réussi, `/login`, `/api/health` et `/demo` en 200 (deux colonnes vides ajoutées à `order_lines` : `vat_rate_frozen_basis_points`, `product_name_frozen` ; aucune donnée modifiée). Le verrouillage et la correction du gérant après verrouillage les remplissent (`src/domains/order/line-freeze.ts`) ; la facture les lit, et retombe sur le produit pour les lignes plus anciennes. Tests : `tests/audit-mvp-corrections.test.ts` (verrouillage) et `tests/fact1-invoices.test.ts` (facture du mois avec un taux corrigé ensuite) ; `npm run check` code 0 (973 tests, 0 échec).
   - **Fait (Claude, lecture seule)** : rapport `docs/rapports/2026-11-30-audit-mvp.md`. Verdict : MVP fonctionnellement bon (45/50 exigences V1 faites, 4 partielles, 2 absentes : ENF-02, ENF-06), pas encore prêt pour un vrai client.
   - **Bloquants** :
     - B1 : aucun cron actif. Workflows GitHub désactivés ; `vercel.json` verrouille à 18h05 l'été ; rappels NOT-01 et relances jamais appelés.
