@@ -16,6 +16,9 @@
  * est livré. Un envoi vidé de tous ses produits disparaît, avec son arrêt. La quantité envoyée sert de référence
  * à la réception du matin (demande 6). Les gros gâteaux partent avec les commandes des particuliers (demande 9),
  * pas ici. Chaque enregistrement est journalisé (entité « Shipment »).
+ *
+ * CADENCIER-1 : l'écran propose, par produit, une quantité suggérée tirée des ventes des mêmes jours de la semaine
+ * (`shipment-suggestion.ts`) ; elle n'est jamais enregistrée d'office.
  */
 import type { PrismaClient, ProductFamily } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
@@ -23,10 +26,11 @@ import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { companyToday, deliveryDateKey, deliveryDateToDb, toCalendarDate } from "@/domains/order/order-deadline";
 import { newReference } from "@/domains/order/merchant-order.service";
 import { lockDeliveryDate } from "@/domains/order/order-lock.service";
+import { suggestShipment, suggestionDays, type ShipmentSuggestion } from "./shipment-suggestion";
 
 export type ShipmentDb = Pick<
   PrismaClient,
-  "company" | "merchant" | "slot" | "order" | "orderLine" | "product" | "category" | "stop" | "round" | "auditLog" | "$transaction"
+  "company" | "merchant" | "slot" | "order" | "orderLine" | "product" | "category" | "stop" | "round" | "auditLog" | "shopDayClose" | "$transaction"
 >;
 const defaultDb = () => prisma as unknown as ShipmentDb;
 
@@ -61,6 +65,8 @@ export interface ShipmentShop {
   orderId: string | null;
   /** Faux dès que la tournée est partie ou l'arrêt livré. */
   editable: boolean;
+  /** CADENCIER-1 : quantités suggérées (ventes moyennes des mêmes jours de la semaine), produits de la famille seulement. */
+  suggestions: ShipmentSuggestion[];
 }
 
 export interface ShipmentDay {
@@ -128,6 +134,12 @@ export async function getShipmentDay(companyId: string, family: ProductFamily, d
     ? await db.orderLine.findMany({ where: { companyId, orderId: { in: orders.map((order) => order.id) } }, select: { orderId: true, productId: true, quantityOrdered: true } })
     : [];
   const familyIds = new Set(products.map((product) => product.id));
+  const closes = shops.length && familyIds.size
+    ? await db.shopDayClose.findMany({
+        where: { companyId, shopId: { in: shops.map((shop) => shop.id) }, productId: { in: [...familyIds] }, date: { in: suggestionDays(date).map((day) => deliveryDateToDb(day)) } },
+        select: { shopId: true, productId: true, date: true, sold: true },
+      })
+    : [];
   const result: ShipmentShop[] = [];
   for (const shop of shops.sort((a, b) => a.name.localeCompare(b.name, "fr"))) {
     const order = orders.find((row) => row.merchantId === shop.id) ?? null;
@@ -142,6 +154,10 @@ export async function getShipmentDay(companyId: string, family: ProductFamily, d
       otherFamilyItemCount: own.filter((line) => !familyIds.has(line.productId)).reduce((sum, line) => sum + line.quantityOrdered, 0),
       orderId: order?.id ?? null,
       editable: order ? await isEditable(db, companyId, order) : true,
+      suggestions: suggestShipment(
+        date,
+        closes.filter((close) => close.shopId === shop.id).map((close) => ({ productId: close.productId, date: deliveryDateKey(close.date), sold: close.sold })),
+      ),
     });
   }
   return { date, family, products, shops: result };

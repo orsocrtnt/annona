@@ -626,7 +626,8 @@ export function buildDemoScenario({ slot, now }: { slot: number; now: Date }): D
             for (const [productIndex, min, max] of assortment) {
               const sent = between(shopRandom, [min, max]);
               const missing = received && shopRandom() < 0.04 ? 1 : 0;
-              const damaged = received && shopRandom() < 0.05 ? 1 : 0;
+              // Gros volumes (Théo, 1er décembre 2026 : 420 baguettes envoyées, 10 abîmées) : 1,5 à 3,5 % abîmés.
+              const damaged = !received ? 0 : sent >= 100 ? Math.round(sent * (0.015 + shopRandom() * 0.02)) : shopRandom() < 0.05 ? 1 : 0;
               orderLines.push({
                 ...base,
                 orderId: shipmentId,
@@ -784,7 +785,8 @@ export function buildDemoScenario({ slot, now }: { slot: number; now: Date }): D
         for (const [productIndex, productLots] of [...lots].sort(([a], [b]) => a - b)) {
           const available = productLots.reduce((sum, lot) => sum + lot.quantity, 0);
           if (available === 0) continue;
-          const remaining = Math.round(available * (0.04 + closeRandom() * 0.16));
+          // Invendus du soir : 3 à 12 % (Théo : 410 en stock, 390 vendues, 20 invendues).
+          const remaining = Math.round(available * (0.03 + closeRandom() * 0.09));
           const damaged = remaining > 0 && closeRandom() < 0.04 ? 1 : 0;
           const plan = planClose(date, productLots, { remaining, damaged });
           for (const lot of productLots) lot.quantity = plan.lotsAfter.get(lot.id) ?? lot.quantity;

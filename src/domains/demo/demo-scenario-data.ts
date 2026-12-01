@@ -288,7 +288,7 @@ export const DEMO_SHOPS: ReadonlyArray<{
 
 /** Assortiment envoyé chaque matin à une boutique : pain et pâtisserie, quantités (minimum, maximum). */
 export const DEMO_SHOP_ASSORTMENT: ReadonlyArray<readonly [product: string, min: number, max: number]> = [
-  ["Baguette tradition", 60, 90],
+  ["Baguette tradition", 400, 440],
   ["Baguette classique", 20, 35],
   ["Pain de campagne 400 g", 8, 14],
   ["Pain au levain 500 g", 6, 10],
@@ -298,12 +298,12 @@ export const DEMO_SHOP_ASSORTMENT: ReadonlyArray<readonly [product: string, min:
   ["Croissant au beurre", 40, 60],
   ["Pain au chocolat", 40, 60],
   ["Pain aux raisins", 10, 18],
-  ["Éclair au chocolat", 10, 16],
-  ["Éclair au café", 6, 10],
-  ["Tartelette citron meringuée", 6, 10],
-  ["Tartelette aux fraises", 6, 10],
-  ["Millefeuille", 6, 10],
-  ["Paris-Brest individuel", 4, 8],
+  ["Éclair au chocolat", 8, 15],
+  ["Éclair au café", 8, 15],
+  ["Tartelette citron meringuée", 8, 15],
+  ["Tartelette aux fraises", 8, 15],
+  ["Millefeuille", 8, 15],
+  ["Paris-Brest individuel", 8, 15],
   ["Financier", 12, 20],
   ["Macarons (boîte de 6)", 4, 8],
 ];

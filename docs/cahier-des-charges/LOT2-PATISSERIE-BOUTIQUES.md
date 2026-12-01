@@ -127,6 +127,10 @@ Vérifications :
 2. Le livreur voit ces produits sur l'arrêt « Centre-ville ».
 3. Le boulanger ajoute 20 baguettes pour la même boutique ; elles apparaissent sur le même arrêt.
 
+**Ajout du 1er décembre 2026 (décision de Théo, CADENCIER-1) · Cadencier : quantités suggérées.** Pour chaque boutique et chaque produit, l'écran des envois suggère une quantité, au compte pâtissier comme au compte boulanger. Elle est tirée des ventes calculées à la clôture du soir (demande 7), jour par jour, sur les dernières semaines : un lundi, la moyenne des ventes des 4 lundis précédents. Le pâtissier et le boulanger gardent toujours la main : le nombre affiché n'est qu'une suggestion, rien ne part sans leur validation.
+
+Ordres de grandeur donnés par Théo pour une boutique : 420 baguettes envoyées, 10 abîmées, 390 vendues, 20 invendues le soir et jetées ; 8 à 15 pièces par jour de chaque gâteau.
+
 ### Demande 6 · Réception le matin en boutique
 À l'arrivée de la livraison, la tablette liste les produits envoyés avec leurs quantités prévues. Pour chaque produit, la vendeuse note la quantité reçue et la quantité abîmée pendant la livraison. Les produits reçus en bon état entrent en stock.
 
