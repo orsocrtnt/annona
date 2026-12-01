@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Lock, Store, Truck } from "lucide-react";
+import { History, Lock, Store, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,12 @@ function longDate(date: string): string {
   return new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(y!, m! - 1, d!)));
 }
 
+/** « lundi », « mardi »… du jour d'envoi. */
+function weekdayName(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(y!, m! - 1, d!)));
+}
+
 function ShopShipment({ shop, day, family }: { shop: ShipmentShop; day: ShipmentDay; family: "BREAD" | "PASTRY" }) {
   const qc = useQueryClient();
   const initial = useMemo(() => new Map(shop.lines.map((line) => [line.productId, String(line.quantity)])), [shop.lines]);
@@ -55,6 +61,14 @@ function ShopShipment({ shop, day, family }: { shop: ShipmentShop; day: Shipment
   });
   const total = day.products.reduce((sum, product) => sum + Number(quantities.get(product.id) || 0), 0);
   const disabled = !shop.editable || Boolean(shop.blockedReason);
+  // CADENCIER-1 : suggestion tirée des ventes des mêmes jours de la semaine ; le laboratoire garde la main.
+  const suggestion = new Map(shop.suggestions.map((entry) => [entry.productId, entry]));
+  const applySuggestions = () =>
+    setQuantities((current) => {
+      const next = new Map(current);
+      for (const entry of shop.suggestions) next.set(entry.productId, String(entry.quantity));
+      return next;
+    });
   return (
     <Card data-testid={`shipment-${shop.name}`}>
       <CardHeader className="space-y-1 pb-3">
@@ -78,6 +92,14 @@ function ShopShipment({ shop, day, family }: { shop: ShipmentShop; day: Shipment
                 <p className="font-medium">{product.name}</p>
                 <p className="text-xs text-muted-foreground">{product.categoryName} · {product.unit}</p>
               </div>
+              {suggestion.has(product.id) ? (
+                <p
+                  className="shrink-0 text-right text-xs text-muted-foreground tabular-nums"
+                  title={`Moyenne des ventes des ${suggestion.get(product.id)!.days} derniers ${weekdayName(day.date)}s clôturés`}
+                >
+                  Suggéré <span className="font-semibold text-foreground">{suggestion.get(product.id)!.quantity}</span>
+                </p>
+              ) : null}
               <Input
                 inputMode="numeric"
                 className="h-11 w-24 text-right text-base tabular-nums"
@@ -90,11 +112,23 @@ function ShopShipment({ shop, day, family }: { shop: ShipmentShop; day: Shipment
             </li>
           ))}
         </ul>
+        {shop.suggestions.length > 0 ? (
+          <p className="text-xs text-muted-foreground">
+            Suggestions : moyenne des ventes des derniers {weekdayName(day.date)}s, d&apos;après la clôture du soir. Rien n&apos;est envoyé sans votre validation.
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">{total} article(s)</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {shop.suggestions.length > 0 ? (
+              <Button type="button" variant="outline" size="lg" disabled={disabled} onClick={applySuggestions}>
+                <History className="h-4 w-4" /> Reprendre les suggestions
+              </Button>
+            ) : null}
           <Button type="button" variant="brand" size="lg" loading={save.isPending} disabled={disabled} onClick={() => save.mutate()}>
             <Truck className="h-4 w-4" /> Enregistrer l&apos;envoi
           </Button>
+          </div>
         </div>
       </CardContent>
     </Card>

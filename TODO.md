@@ -4,16 +4,16 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**26 tâches terminées sur 50 — 52 %**
+**26 tâches terminées sur 51 — 51 %**
 
-`██████████░░░░░░░░░░` · 24 tâches restantes
+`██████████░░░░░░░░░░` · 25 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
 | Fait | **23** : DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **8** : DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **22** : AUDIT-MVP, UNIV-1, VIDEO-1, CARTE-1, DA-1, DEMO-1, SEP-1, ACCES-1, MOBILE-1, AUTH-GOOGLE, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, RETOURS-2, DISPATCH-OPTIM | **2** : RETOURS-1, RETOURS-3 |
+| À faire | **22** : AUDIT-MVP, UNIV-1, VIDEO-1, CARTE-1, DA-1, DEMO-1, SEP-1, ACCES-1, MOBILE-1, AUTH-GOOGLE, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, RETOURS-2, DISPATCH-OPTIM | **3** : CADENCIER-1, RETOURS-1, RETOURS-3 |
 
 **À faire par Claude**
 
@@ -23,7 +23,7 @@
 
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - UNIV-1 — Annona universelle : vocabulaire neutre pour tous les métiers (glacier, boucherie, boissons…) (relire les nouveaux libellés, trancher avec Théo le vocabulaire « laboratoire » ajouté par RETOURS-3, et dire si les adresses de démo `…-boulanger@` doivent changer)
-- VIDEO-1 — Vidéo de présentation d'Annona pour les boulangeries, sur le modèle de la vidéo TutelLiv (regarder l'épreuve `annona-presentation-v6-epreuve.mp4` (course du livreur à la troisième personne, chapitre points de vente) et trancher le cadencier avec Théo (il n'existe pas dans l'app) ; Claude — dès que la base `annona-dev` répond normalement, capturer la tablette du point de vente (réception, clôture) et le stock, puis rendre la v6 définitive ; un matin, recapturer les écrans du livreur)
+- VIDEO-1 — Vidéo de présentation d'Annona pour les boulangeries, sur le modèle de la vidéo TutelLiv (regarder l'épreuve `annona-presentation-v6-epreuve.mp4` (course du livreur à la troisième personne, chapitre points de vente) ; Claude — après CADENCIER-1 en ligne et dès que la base `annona-dev` répond normalement, capturer la tablette du point de vente (réception, clôture), le stock et l'écran des envois avec ses suggestions, ajouter la phrase du cadencier, puis rendre la v6 définitive ; un matin, recapturer les écrans du livreur)
 - CARTE-1 — Une seule carte des tournées pour le gérant (page « Carte » et tableau de bord) (regarder la carte (page « Carte » et tableau de bord) et dire ce qui cloche)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (regarder le socle dans le navigateur et dire ce qui cloche ; ensuite Claude migre les écrans un par un)
 - DEMO-1 — Version de démo d'Annona, comme celle de TutelLiv (essayer « Tout déconnecter » sur `/admin/demos` (page écrite le 23 novembre, pas encore cliquée : le mot de passe du super admin de test est périmé dans `outputs/comptes-demo.json`) ; Claude — limite de débit ; Théo — relire la journée type (volumes, horaires, assortiment des boutiques, gâteaux) en essayant `/demo`)
@@ -46,13 +46,18 @@
 
 **À faire par Théo**
 
+- CADENCIER-1 — Cadencier : quantités suggérées pour les envois aux points de vente (lot 2, demande 5) (valider la règle de calcul (voir « À trancher ») ; Claude — ensuite recette navigateur de l'écran des envois (production et atelier) sur la démo)
 - RETOURS-1 — Tour complet de l'application et notes de retouches (finir le tour à la main : livreur en écriture (livrer, signaler un problème), application Android et super-admin, partie 2 de `docs/rapports/2026-11-16-tour-theo.md`)
 - RETOURS-3 — Retouches des notes du tour 2 de Théo (`outputs/notes-tour-2.md`, 24 novembre) : laboratoires nommés, production par point de vente, gérant, démo (regarder le site en ligne et valider ; renommer si besoin les laboratoires de l'entreprise de test dans Paramètres › Laboratoires (par défaut « Laboratoire de production » et « Second laboratoire »))
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
 <!-- TODO_PROGRESS_END -->
 
-## Ce qu'il reste vraiment à faire (vue simple, à jour au 30 novembre 2026)
+## Ce qu'il reste vraiment à faire (vue simple, à jour au 1er décembre 2026)
+
+**Cadencier (1er décembre 2026, CADENCIER-1)** : Théo a tranché, il est à créer. Écrit par Claude : l'écran « Envois aux points de vente » suggère pour chaque produit la moyenne des ventes des 4 mêmes jours de la semaine (clôture du soir) ; le laboratoire garde la main. Volumes de la démo et chiffres de la vidéo passés aux ordres de grandeur de Théo (420 baguettes, 8 à 15 pièces par gâteau).
+- Théo : valider la règle de calcul (questions dans CADENCIER-1).
+- Claude : recette navigateur de l'écran des envois, puis la séquence du cadencier dans la vidéo (VIDEO-1).
 
 **Audit du MVP (30 novembre 2026, AUDIT-MVP)** : fonctionnellement bon (45/50 exigences V1, 963 tests verts, isolation entre entreprises solide), pas encore prêt pour un vrai client. Détail : `docs/rapports/2026-11-30-audit-mvp.md`.
 - Corrigé et en ligne le 30 novembre : B2, S1, S2, I1 à I4 et l'heure d'été des crons Vercel (PR #95 et #96).
@@ -189,6 +194,18 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 
 _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
+- [ ] **CADENCIER-1 — Cadencier : quantités suggérées pour les envois aux points de vente (lot 2, demande 5).**
+
+  **Qui : Théo — valider la règle de calcul (voir « À trancher ») ; Claude — ensuite recette navigateur de l'écran des envois (production et atelier) sur la démo.**
+
+  - **Décision de Théo (1er décembre 2026, réponse à Orso)** : le cadencier est à créer. Système de suggestion automatique : il analyse, jour par jour, les données des dernières semaines dans les points de vente et suggère une quantité pour chaque produit, au compte laboratoire pâtissier comme au compte laboratoire boulanger. Ils gardent toujours la main : le nombre n'est qu'une suggestion. Chiffres d'exemple : 420 baguettes envoyées, 10 abîmées, 390 vendues, 20 invendues jetées ; 8 à 15 pièces par jour de chaque gâteau. Ajouté au cahier des charges (`LOT2-PATISSERIE-BOUTIQUES.md`, fin de la demande 5).
+  - **Fait (Claude d'Orso, branche `orso/cadencier`)** : règle pure `src/domains/shop/shipment-suggestion.ts` (moyenne arrondie des ventes calculées à la clôture du soir, `ShopDayClose.sold`, le même jour de la semaine sur les 4 semaines précédentes ; un jour sans clôture ne compte pas comme zéro ; sans clôture, pas de suggestion) ; `getShipmentDay` renvoie `suggestions` par point de vente, produits de la famille du compte seulement ; écran « Envois aux points de vente » : « Suggéré N » à côté de chaque quantité, bouton « Reprendre les suggestions » qui remplit les champs sans rien enregistrer, phrase d'explication. Aucun changement de schéma.
+  - **Démo** (`demo-scenario-data.ts`, `demo-scenario.ts`) : Baguette tradition 400 à 440 par jour et par point de vente (au lieu de 60 à 90), six pâtisseries individuelles 8 à 15 (au lieu de 4 à 16) ; abîmés à la livraison 1,5 à 3,5 % pour les gros volumes ; invendus du soir 3 à 12 % (au lieu de 4 à 20 %). Les autres produits gardent leurs volumes (Théo n'en a pas parlé).
+  - **Vérifié** : `tests/cadencier1-shipment-suggestion.test.ts` 4/4 (mêmes jours de la semaine, moyenne arrondie, autres jours et semaines plus anciennes ignorés, aucune suggestion sans clôture, une par point de vente, chaque laboratoire ses produits, autre entreprise ignorée, rien enregistré) ; `lot2-d5-shipments`, `icones-ia`, `demo1-scenario`, `demo1-pool` verts ; `npm run check` sortie 0.
+  - **CI** : l'audit des dépendances échouait sur un nouvel avis « high » de `ws` (sans lien avec le cadencier) ; `npm audit fix` dans la même PR : `next` 15.5.28 → 15.5.29, `ws` 8.21.0 → 8.23.1 (fichier de verrouillage seul) ; `npm run audit:prod` 0 vulnérabilité, `npm run check` et `npm run build` sortie 0.
+  - **Non vérifié** : écran cliqué dans le navigateur (pas de serveur lancé dans cette session) ; démo reconstruite avec les nouveaux volumes (une démo existante garde les anciens jusqu'à sa prochaine préparation).
+  - **À trancher par Théo** : (1) 4 semaines, est-ce le bon recul ? (2) un jour où le produit a été épuisé (reste 0), la vente sous-estime la demande : faut-il ajouter une marge ces jours-là ? (3) faut-il retirer le stock qui reste de la veille pour les produits vendus plusieurs jours (pâtisseries) ? (4) jours fériés et semaines atypiques : les ignorer ?
+
 - [ ] **AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026).**
 
   **Qui : Orso — poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun.**
@@ -243,7 +260,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **VIDEO-1 — Vidéo de présentation d'Annona pour les boulangeries, sur le modèle de la vidéo TutelLiv.**
 
-  **Qui : Orso — regarder l'épreuve `annona-presentation-v6-epreuve.mp4` (course du livreur à la troisième personne, chapitre points de vente) et trancher le cadencier avec Théo (il n'existe pas dans l'app) ; Claude — dès que la base `annona-dev` répond normalement, capturer la tablette du point de vente (réception, clôture) et le stock, puis rendre la v6 définitive ; un matin, recapturer les écrans du livreur.**
+  **Qui : Orso — regarder l'épreuve `annona-presentation-v6-epreuve.mp4` (course du livreur à la troisième personne, chapitre points de vente) ; Claude — après CADENCIER-1 en ligne et dès que la base `annona-dev` répond normalement, capturer la tablette du point de vente (réception, clôture), le stock et l'écran des envois avec ses suggestions, ajouter la phrase du cadencier, puis rendre la v6 définitive ; un matin, recapturer les écrans du livreur.**
 
   **En cours : Orso.**
 
@@ -269,7 +286,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **v6, épreuve (30 novembre, retours de Théo et d'Orso sur la vidéo)** : Théo demande plus de place pour les points de vente (envois de la production, réception du matin sur la tablette, sorties de stock à la clôture du soir, cadencier), avec les vrais écrans de la tablette et le vocabulaire neutre ; Orso veut la course du livreur « plus wow », caméra qui tourne avec lui comme à la troisième personne. Fait dans `outputs/video-presentation/montage6/` (hors dépôt ; la v5 reste intacte dans `montage5/`).
     - **Course du livreur** : caméra basse derrière lui (zoom 17,9, inclinaison 71°), il est placé bas dans l'image par décalage du point de fuite et la rue file jusqu'à l'horizon ; la caméra suit son cap ; il ralentit dans les virages et aux arrêts (`mapdir.js` : `buildRide()`). Tronçon de 470 m à vrais virages choisi sur la tournée, trois arrêts d'illustration posés dessus. Mesuré : vitesse au plus 95 m/s, rotation de la caméra au plus 75 °/s. Camionnette en pastille au-dessus d'un repère au sol qui indique son cap.
     - **Chapitre « Vos points de vente » (28 s, après la facture)**, quatre phrases de voix nouvelles, vocabulaire de `docs/VOCABULAIRE.md` : (1) la production choisit chaque jour ce qu'elle envoie à chacun, l'envoi part avec la tournée (vrai écran « Envois aux points de vente ») ; (2) le matin, l'équipe du point de vente compte sur sa tablette ce qui est reçu et abîmé, le bon état entre en stock ; (3) le soir, elle note ce qui reste, Annona calcule les ventes et indique les produits à jeter ; (4) le gérant suit le stock de chaque point de vente. Un panneau chiffré accompagne la tablette (envoyé 40, reçu 39, abîmé 1, 38 en stock ; reste 6, 32 vendus, à jeter). Références : lot 2, demandes 5 à 8.
-    - **Cadencier : non fait, à trancher par Orso et Théo.** Il n'existe pas dans l'application : aucune occurrence de « cadencier » dans le code ni dans le cahier des charges, sur aucune branche distante (vérifié par `git grep`). La demande 5 du lot 2 dit l'inverse : « les envois sont décidés par le laboratoire », chaque jour, à la main. Le film ne le montre donc pas. S'il doit exister, c'est une fonction à écrire d'abord (décision produit), puis une phrase de voix et un écran à ajouter.
+    - **Cadencier : tranché par Théo le 1er décembre, à créer (CADENCIER-1, écrit le jour même).** Reste pour le film : une phrase de voix (nouvelle prise ElevenLabs) et l'écran des envois avec ses suggestions. **Chiffres du panneau remplacés** (Théo : « 40 baguettes, c'est trop bas pour une boutique ») : `montage6/s-pdv.js` passe à envoyé 420, reçu 420, abîmé 10, 410 en stock, reste 20, 390 vendus, 20 à jeter ; planche `montage6/stills/pdv-theo.jpg` regardée, les nombres à trois chiffres tiennent dans le panneau ; épreuve vidéo pas réencodée (attend les écrans). Ancien constat : Il n'existe pas dans l'application : aucune occurrence de « cadencier » dans le code ni dans le cahier des charges, sur aucune branche distante (vérifié par `git grep`). La demande 5 du lot 2 dit l'inverse : « les envois sont décidés par le laboratoire », chaque jour, à la main. Le film ne le montre donc pas. S'il doit exister, c'est une fonction à écrire d'abord (décision produit), puis une phrase de voix et un écran à ajouter.
     - **Voix** : nouvelle prise complète « Nicolas - Narrator » (eleven_v4), 20 phrases, deux prises, 3 382 crédits ; prise b retenue (`montage6/prises/nicolas-v6-b.mp3`, écart de texte 49 sur 1 159 caractères). La fin dit maintenant « vos commandes, votre production, vos tournées et vos points de vente, au même endroit ».
     - **Bloqué : trois écrans réels manquent** (réception et clôture sur la tablette du point de vente, stock des points de vente côté gérant ; la capture existante du stock est ancienne et vide). Dans l'épreuve, leur cadre affiche « ÉCRAN À CAPTURER ». Cause : la base `annona-dev` était très lente dans la nuit du 29 au 30 novembre (connexion en 4 à 15 s, parfois refusée ; requêtes de suivi de Supabase à plus de 10 s depuis au moins 23 h). La préparation d'une démo a dépassé la limite de 120 s de la transaction, puis la suppression de l'ancienne société de démo a été annulée par la base (`statement timeout`). Cinq essais de `/api/demo/start` depuis la copie `../Annona-video` (remise sur `base`, port 3100) ; j'ai arrêté pour ne pas charger la base davantage. **Un environnement de démo est resté prêté** (premier essai réussi en 176 s, réponse arrivée après l'abandon du script) : il se libère seul au bout de 4 h, ou par « Tout déconnecter » sur `/admin/demos`. À voir par Orso : pourquoi `annona-dev` est si lente.
     - **Pour finir la v6** (dans `outputs/video-presentation/`) : relancer le serveur de `../Annona-video`, `BASE=http://127.0.0.1:3100 node v6-explore.mjs` (espace `seller`, tablette 1180 × 820), saisir une réception puis une clôture pour « Baguette tradition » au Point de vente des Abbesses et enregistrer `hd/vente-reception.png`, `hd/vente-cloture.png`, `hd/gerant-stock.png` ; aligner les chiffres du panneau (`s-pdv.js`, constantes en tête) sur ce que montrent les écrans ; rendre les images 1 940 à 2 600 et encoder ; rendre la démo (`node v4-leave.mjs`).
@@ -335,6 +352,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
   **Qui : Orso — essayer « Tout déconnecter » sur `/admin/demos` (page écrite le 23 novembre, pas encore cliquée : le mot de passe du super admin de test est périmé dans `outputs/comptes-demo.json`) ; Claude — limite de débit ; Théo — relire la journée type (volumes, horaires, assortiment des boutiques, gâteaux) en essayant `/demo`.**
 
+  - **Volumes des points de vente (1er décembre 2026, réponse de Théo, CADENCIER-1)** : Baguette tradition 400 à 440 par jour et par point de vente, pâtisseries individuelles 8 à 15 ; abîmés et invendus ajustés. Le reste de la journée type attend toujours la relecture de Théo.
   - **Manques vus en préparant la vidéo (23 novembre, VIDEO-1)** : une démo neuve n'a ni boutique, ni facture, ni commande récurrente, et la page Factures affiche « Mentions légales à compléter ». Pour qu'un visiteur retrouve ce que montre la vidéo, la journée de démo devrait les fournir. Le pool de 20 environnements se remplit vite (chaque `/api/demo/start` sans cookie en prend un pour 4 h).
 
   - 19 novembre 2026, décision d'Orso : le lot 2 de Théo (pâtisserie, boutiques, stock) passe **avant** DEMO-1, dont la migration (`demo_pool_environments`) n'était pas encore écrite. Ses 6 migrations sont déjà sur `annona-dev` ; la migration DEMO-1 s'écrira par-dessus, après la fusion des PR #48 à #53.
