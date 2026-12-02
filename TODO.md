@@ -17,7 +17,7 @@
 
 **À faire par Claude**
 
-- VIDEO-1 — Vidéo de présentation d'Annona pour les boulangeries, sur le modèle de la vidéo TutelLiv (en pause à la demande d'Orso (2 décembre, nuit), à reprendre quand il le dit et que la base `annona-dev` répond normalement (la démo prêtée expire à 04:13 UTC le 2 décembre : après, nouvelle démo, nouvelle réception et panneau à réaligner) : capturer la clôture et le stock du gérant (`node v6-capture.mjs`), aligner les chiffres du panneau et de la pastille sur les écrans, puis rendre et encoder la v6 définitive ; un matin, recapturer les écrans du livreur. Orso — regarder ensuite la v6)
+- VIDEO-1 — Vidéo de présentation d'Annona pour les boulangeries, sur le modèle de la vidéo TutelLiv (reprise tentée le 2 décembre à 04:04 UTC à la demande d'Orso, sans succès : l'ouverture des comptes de démo (`/api/demo/persona`, boulanger puis vendeur) renvoie 500 parce que Supabase Auth ne génère pas le lien de connexion (`generateLink` : 37 s puis erreur vide). Prêt de démo expiré à 04:13 UTC. À reprendre quand Orso le dit et que `annona-dev` répond normalement (essai simple : ouvrir un compte de la démo dans le navigateur en moins de 10 s), avec une nouvelle démo, une nouvelle réception (429 reçues, 10 abîmées) et le panneau à réaligner si les chiffres changent : capturer les envois avec 429 saisi, la clôture et le stock du gérant (`node v6-capture.mjs`), aligner les chiffres du panneau et de la pastille sur les écrans, puis rendre et encoder la v6 définitive ; un matin, recapturer les écrans du livreur. Orso — regarder ensuite la v6)
 
 **À faire par Orso**
 
@@ -260,7 +260,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **VIDEO-1 — Vidéo de présentation d'Annona pour les boulangeries, sur le modèle de la vidéo TutelLiv.**
 
-  **Qui : Claude — en pause à la demande d'Orso (2 décembre, nuit), à reprendre quand il le dit et que la base `annona-dev` répond normalement (la démo prêtée expire à 04:13 UTC le 2 décembre : après, nouvelle démo, nouvelle réception et panneau à réaligner) : capturer la clôture et le stock du gérant (`node v6-capture.mjs`), aligner les chiffres du panneau et de la pastille sur les écrans, puis rendre et encoder la v6 définitive ; un matin, recapturer les écrans du livreur. Orso — regarder ensuite la v6.**
+  **Qui : Claude — reprise tentée le 2 décembre à 04:04 UTC à la demande d'Orso, sans succès : l'ouverture des comptes de démo (`/api/demo/persona`, boulanger puis vendeur) renvoie 500 parce que Supabase Auth ne génère pas le lien de connexion (`generateLink` : 37 s puis erreur vide). Prêt de démo expiré à 04:13 UTC. À reprendre quand Orso le dit et que `annona-dev` répond normalement (essai simple : ouvrir un compte de la démo dans le navigateur en moins de 10 s), avec une nouvelle démo, une nouvelle réception (429 reçues, 10 abîmées) et le panneau à réaligner si les chiffres changent : capturer les envois avec 429 saisi, la clôture et le stock du gérant (`node v6-capture.mjs`), aligner les chiffres du panneau et de la pastille sur les écrans, puis rendre et encoder la v6 définitive ; un matin, recapturer les écrans du livreur. Orso — regarder ensuite la v6.**
 
   **En cours : Orso.**
 
