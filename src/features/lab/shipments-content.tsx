@@ -38,6 +38,12 @@ function weekdayName(date: string): string {
   return new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(y!, m! - 1, d!)));
 }
 
+/** D'où vient la suggestion : « Ventes du jeudi précédent » ou « Moyenne des ventes des 3 derniers jeudis ». */
+function suggestionBasis(days: number, date: string): string {
+  const weekday = weekdayName(date);
+  return days === 1 ? `Ventes du ${weekday} précédent` : `Moyenne des ventes des ${days} derniers ${weekday}s`;
+}
+
 function ShopShipment({ shop, day, family }: { shop: ShipmentShop; day: ShipmentDay; family: "BREAD" | "PASTRY" }) {
   const qc = useQueryClient();
   const initial = useMemo(() => new Map(shop.lines.map((line) => [line.productId, String(line.quantity)])), [shop.lines]);
@@ -95,7 +101,7 @@ function ShopShipment({ shop, day, family }: { shop: ShipmentShop; day: Shipment
               {suggestion.has(product.id) ? (
                 <p
                   className="shrink-0 text-right text-xs text-muted-foreground tabular-nums"
-                  title={`Moyenne des ventes des ${suggestion.get(product.id)!.days} derniers ${weekdayName(day.date)}s clôturés`}
+                  title={suggestionBasis(suggestion.get(product.id)!.days, day.date)}
                 >
                   Suggéré <span className="font-semibold text-foreground">{suggestion.get(product.id)!.quantity}</span>
                 </p>
