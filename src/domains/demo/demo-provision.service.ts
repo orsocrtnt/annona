@@ -99,8 +99,17 @@ async function demoUserRows(scenario: DemoScenario): Promise<Prisma.UserCreateMa
   const known = new Map(existing.map((user) => [user.email, user.authId]));
   const missing = emails.filter((email) => !known.get(email));
   if (missing.length) {
-    const admin = createAdminClient().auth.admin;
-    for (const email of missing) known.set(email, await ensureDemoAuthUser(admin, email));
+    // Comptes déjà inscrits dans Supabase Auth (même base) : retrouvés directement, sans l'API Auth, lente ou
+    // indisponible quand la base manque de crédit disque (4 décembre 2026). Sans droit de lecture, on passe par l'API.
+    const registered = await prisma
+      .$queryRaw<Array<{ id: string; email: string }>>`SELECT id::text AS id, email FROM auth.users WHERE email = ANY(${missing})`
+      .catch(() => []);
+    for (const row of registered) known.set(row.email, row.id);
+    const unknown = missing.filter((email) => !known.get(email));
+    if (unknown.length) {
+      const admin = createAdminClient().auth.admin;
+      for (const email of unknown) known.set(email, await ensureDemoAuthUser(admin, email));
+    }
   }
   const roleIds = await systemRoleIds([...new Set(scenario.users.map((user) => user.role))]);
   return scenario.users.map((user) => ({

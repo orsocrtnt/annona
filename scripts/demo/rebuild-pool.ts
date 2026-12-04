@@ -1,6 +1,6 @@
 /**
  * DEMO-1 (4 décembre 2026) — réécrit les démos de la réserve (places 1 à DEMO_MAX_SLOTS) au format et au volume
- * actuels : anciennes lignes effacées par petits lots (`batch-delete.ts`), puis démo du jour écrite en une fois
+ * actuels : toutes les anciennes lignes effacées par petits lots, table par table (`batch-delete.ts`), puis démo du jour écrite en une fois
  * (environ 5 000 lignes depuis l'allègement du 4 décembre) et rangée prête. À lancer après un changement du scénario
  * qui grossit beaucoup la différence avec les démos en place (volumes, structure), base au repos de préférence.
  *
@@ -14,7 +14,7 @@ import { prisma } from "@/services/prisma/client";
 import { provisionDemoEnvironment } from "@/domains/demo/demo-provision.service";
 import { demoCompanyIdForSlot } from "@/domains/demo/demo-pool.service";
 import { DEMO_MAX_SLOTS } from "@/lib/demo/demo-constants";
-import { emptyHeavyDemoTables } from "./batch-delete";
+import { emptyDemoCompany } from "./batch-delete";
 
 const apply = process.argv.includes("--apply");
 const slotsArg = process.argv.find((arg) => arg.startsWith("--slots="));
@@ -50,12 +50,12 @@ async function main() {
     }
     const started = Date.now();
     try {
-      const counts = await emptyHeavyDemoTables(demoCompanyIdForSlot(slot));
+      const deleted = await emptyDemoCompany(demoCompanyIdForSlot(slot));
       // Signe de vie : une place « en préparation » depuis plus de 10 min peut être reprise par un visiteur.
       await prisma.demoPoolEnvironment.update({ where: { slot }, data: { state: "PREPARING" } });
       const written = await provisionDemoEnvironment(slot, new Date());
       await prisma.demoPoolEnvironment.update({ where: { slot }, data: { state: "READY", preparedAt: new Date(), lastError: null } });
-      console.log(`place ${slot} réécrite en ${Math.round((Date.now() - started) / 1000)} s (anciennes lignes : ${counts} ; écriture ${Math.round(written.ms / 1000)} s)`);
+      console.log(`place ${slot} réécrite en ${Math.round((Date.now() - started) / 1000)} s (${deleted} anciennes lignes effacées par lots ; écriture ${Math.round(written.ms / 1000)} s)`);
     } catch (error) {
       await prisma.demoPoolEnvironment
         .update({ where: { slot }, data: { state: "READY", preparedAt: null, lastError: String(error).slice(0, 500) } })
