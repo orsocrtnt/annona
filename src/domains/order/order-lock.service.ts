@@ -46,6 +46,7 @@ import {
 import { planSlotRounds, type PlannedRound } from "@/domains/order/round-generation";
 import { estimateTravelMatrix, type GeoPoint, type TravelMatrix } from "@/lib/dispatch/travel-time";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
+import { NOT_DEMO_COMPANY } from "@/lib/demo/demo-constants";
 import { fr } from "@/lib/i18n/fr";
 import { addCalendarDays, formatCalendarDate, parseWallClockTime, zonedTodayDate, zonedWallTimeToUtc } from "@/lib/time/paris";
 
@@ -605,7 +606,7 @@ export async function lockDueDeliveryDates(options: LockOptions = {}): Promise<D
   const now = options.now ?? new Date();
   const db = options.db ?? (prisma as unknown as LockDb);
   const companies = await db.company.findMany({
-    where: { status: { in: ["ACTIVE", "TRIAL"] } },
+    where: { status: { in: ["ACTIVE", "TRIAL"] }, ...NOT_DEMO_COMPANY },
     select: { id: true, cutoffTime: true, timezone: true },
   });
   const results: DueLockResult[] = [];
@@ -633,7 +634,7 @@ export async function lockDueDeliveryDates(options: LockOptions = {}): Promise<D
 export async function lockDeliveryDateForAll(date: string, options: LockOptions = {}): Promise<DueLockResult[]> {
   const now = options.now ?? new Date();
   const db = options.db ?? (prisma as unknown as LockDb);
-  const companies = await db.company.findMany({ where: { status: { in: ["ACTIVE", "TRIAL"] } }, select: { id: true } });
+  const companies = await db.company.findMany({ where: { status: { in: ["ACTIVE", "TRIAL"] }, ...NOT_DEMO_COMPANY }, select: { id: true } });
   const results: DueLockResult[] = [];
   for (const company of companies) {
     try {

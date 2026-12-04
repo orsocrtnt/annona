@@ -16,8 +16,6 @@ export const DEMO_SHOP_MANAGER_CODE = "1234";
 export const DEMO_LEASE_MS = 4 * 60 * 60 * 1000;
 /** Nombre d'environnements de démo, donc de visiteurs simultanés (demande d'Orso du 23 novembre 2026 : 6). */
 export const DEMO_MAX_SLOTS = 6;
-/** Une réserve préparée depuis moins longtemps est prêtée telle quelle (la journée reste à l'heure, à 30 min près). */
-export const DEMO_FRESH_MS = 30 * 60 * 1000;
 /** Un environnement resté « en préparation » plus longtemps est considéré comme abandonné (échec, coupure). */
 export const DEMO_PREPARING_STALE_MS = 10 * 60 * 1000;
 
@@ -32,13 +30,19 @@ export function demoLeaseExpiry(now: Date): Date {
   return new Date(Math.min(now.getTime() + DEMO_LEASE_MS, endOfDay.getTime()));
 }
 
-/** Une réserve n'est prêtée telle quelle que préparée après cet instant : moins de DEMO_FRESH_MS, et le jour même. */
-export function demoFreshAfter(now: Date): Date {
-  const dayStart = parisWallTimeToUtc(zonedTodayDate(now), MIDNIGHT);
-  return new Date(Math.max(now.getTime() - DEMO_FRESH_MS, dayStart.getTime()));
+/** Minuit à Paris du jour de `now` : une démo écrite depuis est « du jour » (réserve à jour, rien à refaire la nuit). */
+export function demoDayStart(now: Date): Date {
+  return parisWallTimeToUtc(zonedTodayDate(now), MIDNIGHT);
 }
 
 const DEMO_COMPANY_ID_PATTERN = /^demopool_\d{2}_company$/;
+
+/**
+ * DEMO-1 (4 décembre 2026) : les traitements planifiés (verrouillage du soir, facturation) laissent les démos de côté.
+ * La journée de démo fixe elle-même ce qui est verrouillé ou facturé, et ces passages réécrivaient chaque jour les
+ * commandes et les tournées de toutes les démos, pour rien, sur la base gratuite.
+ */
+export const NOT_DEMO_COMPANY = { NOT: { id: { startsWith: "demopool_" } } } as const;
 const DEMO_LEASE_TOKEN_PATTERN = /^[a-f0-9]{64}$/;
 
 /** Entreprise d'un environnement de démo (identifiant posé par le scénario, jamais réutilisé ailleurs). */

@@ -11,11 +11,10 @@ import {
 } from "@/domains/demo/demo-pool.service";
 import { buildDemoScenario } from "@/domains/demo/demo-scenario";
 import {
-  DEMO_FRESH_MS,
   DEMO_LEASE_MS,
   DEMO_MAX_SLOTS,
   DEMO_PREPARING_STALE_MS,
-  demoFreshAfter,
+  demoDayStart,
   demoLeaseExpiry,
   isDemoCompanyId,
   isDemoLeaseToken,
@@ -128,24 +127,64 @@ test("DEMO-1 garde-fous : mot de passe, comptes et suppressions refusés aux com
   assert.match(middleware, /if \(!auth \|\| isDemoCompanyId\(auth\.user\.companyId\)\)/);
 });
 
-test("DEMO-1 : une réserve fraîche est prêtée sans attendre ; un environnement déjà utilisé n'en est jamais une", () => {
+test("DEMO-1 : une démo est remise à l'heure par synchronisation, jamais reconstruite pendant la visite", () => {
   const pool = read("src/domains/demo/demo-pool.service.ts");
-  assert.match(pool, /"state" = 'READY' AND "prepared_at" > \$\{freshAfter\}/);
-  // Rendu par « Quitter » ou préparation ratée : date de préparation effacée, donc reconstruit au prochain prêt.
+  // 4 décembre 2026 : la reconstruction complète pendant la visite dépassait les 60 s de Vercel sur la base gratuite.
+  assert.doesNotMatch(pool, /provisionDemoEnvironment/);
+  const lease = pool.split("export async function leaseDemoEnvironment")[1]?.split("\nexport ")[0] ?? "";
+  assert.match(lease, /syncDemoEnvironment\(env\.slot, now, env\.cleanAnchor\)/);
+  // Le plus récemment écrit passe d'abord (moins de lignes à changer) ; seul un environnement rendu par READY est
+  // connu sans relecture, un prêt expiré ou une préparation abandonnée sont relus en base.
+  assert.match(pool, /CASE WHEN "state" = 'READY' THEN "prepared_at" END AS "clean_anchor"/);
+  assert.match(pool, /ORDER BY CASE WHEN "state" = 'READY' THEN "prepared_at" END DESC NULLS LAST, "slot"/);
+  assert.match(pool, /SET "state" = 'PREPARING', "prepared_at" = NULL/);
+  // Rendu par « Quitter » ou préparation ratée : date de préparation effacée, donc relu en base au prochain prêt.
   assert.match(pool, /const RELEASED = \{ state: "READY", preparedAt: null/);
   assert.match(pool, /export async function releaseDemoLease[\s\S]*?data: RELEASED/);
-  assert.match(pool, /lastError: String\(error\)[\s\S]*?\}/);
-  assert.equal((pool.match(/preparedAt: null/g) ?? []).length >= 3, true);
+  assert.match(pool, /lastError: String\(error\)\.slice\(0, 500\)/);
+  // Échec (transaction annulée) : une démo intacte le reste, elle n'est pas relue en base au prochain prêt.
+  assert.match(pool, /preparedAt: env\.cleanAnchor,/);
+  // Une démo prêtée garde `preparedAt` vide ; une réserve prend l'instant exact pour lequel elle a été écrite.
+  assert.match(lease, /data: \{ state: "LEASED" \}/);
+  assert.match(pool, /data: \{ state: "READY", preparedAt: now, leaseKeyHash: null/);
   // La réserve se prépare après la réponse au visiteur.
   assert.match(read("src/app/api/demo/start/route.ts"), /after\(\(\) => prepareSpareDemoEnvironment\(\)/);
+});
+
+test("DEMO-1 : chaque nuit, les démos libres sont remises au jour (cron Vercel, secret exigé)", async () => {
+  const vercel = JSON.parse(read("vercel.json")) as { crons: Array<{ path: string; schedule: string }> };
+  assert.ok(vercel.crons.some((cron) => cron.path === "/api/cron/demo-pool" && cron.schedule === "30 3 * * *"));
+  const { GET } = await import("../src/app/api/cron/demo-pool/route");
+  const previous = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = "secret-de-test";
+  try {
+    assert.equal((await GET(new Request("http://x/api/cron/demo-pool"))).status, 401);
+    assert.equal((await GET(new Request("http://x/api/cron/demo-pool", { headers: { authorization: "Bearer faux" } }))).status, 401);
+  } finally {
+    if (previous === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = previous;
+  }
+  const pool = read("src/domains/demo/demo-pool.service.ts");
+  // Seulement les démos pas encore du jour, une à la fois, dans un budget de temps sous la limite de Vercel ; une démo
+  // en échec n'arrête pas les autres.
+  assert.match(pool, /AND NOT \(\$\{notToday\} AND "state" = 'READY' AND "prepared_at" >= \$\{dayStart\}\)/);
+  assert.match(pool, /const notToday = mode !== "lease";/);
+  const maintain = pool.split("export async function maintainDemoPool")[1]?.split("\nexport ")[0] ?? "";
+  assert.match(maintain, /catch \(error\) \{[\s\S]*done\.push\(\{ slot: env\.slot, error/);
+  // Tâche de fond après un prêt : seulement une démo inutilisée depuis hier (quelques secondes), jamais une démo
+  // ancienne ou déjà utilisée (relecture ou réécriture complète, laissées au cron de la nuit).
+  assert.match(pool, /AND \(NOT \$\{cheapOnly\} OR \("state" = 'READY' AND "prepared_at" >= \$\{yesterdayStart\}\)\)/);
+  assert.match(pool, /claimEnvironment\(null, now, "spare"\)/);
+  assert.match(pool, /if \(mode !== "lease"\) return null;/);
+  assert.match(pool, /export async function maintainDemoPool\(now = new Date\(\), budgetMs = 40_000\)/);
 });
 
 test("DEMO-1 : six démos au plus, les environnements au-delà ne sont jamais prêtés", () => {
   assert.equal(DEMO_MAX_SLOTS, 6);
   const pool = read("src/domains/demo/demo-pool.service.ts");
   assert.match(pool, /if \(slot > DEMO_MAX_SLOTS\) throw new DemoPoolFullError\(\)/);
-  // Les deux prêts (réserve fraîche, environnement libre) ignorent un environnement de numéro supérieur.
-  assert.equal((pool.match(/WHERE "slot" <= \$\{DEMO_MAX_SLOTS\} AND/g) ?? []).length, 2);
+  // La réservation d'un environnement libre ignore un environnement de numéro supérieur.
+  assert.equal((pool.match(/WHERE "slot" <= \$\{DEMO_MAX_SLOTS\} AND/g) ?? []).length, 1);
 });
 
 test("DEMO-1 : un prêt dure 4 heures au plus et s'arrête à la fin de la journée (minuit à Paris)", () => {
@@ -155,22 +194,22 @@ test("DEMO-1 : un prêt dure 4 heures au plus et s'arrête à la fin de la journ
   assert.equal(iso("2026-11-23T21:30:00Z"), "2026-11-23T23:00:00.000Z", "22h30 à Paris (hiver) : minuit");
   assert.equal(iso("2026-07-10T21:00:00Z"), "2026-07-10T22:00:00.000Z", "23h à Paris (été) : minuit");
   assert.equal(iso("2026-11-23T23:10:00Z"), "2026-11-24T03:10:00.000Z", "0h10 à Paris : journée suivante");
-  // Passé minuit, le prêt de la veille n'ouvre plus rien : l'environnement est libre, donc reconstruit au prêt suivant.
+  // Passé minuit, le prêt de la veille n'ouvre plus rien : l'environnement est libre, donc remis à neuf au prêt suivant.
   const evening = new Date("2026-11-23T21:30:00Z");
   const lease = leased({ leaseExpiresAt: demoLeaseExpiry(evening) });
   assert.equal(isDemoLeaseActive(lease, token, new Date("2026-11-23T22:59:59Z")), true);
   assert.equal(isDemoLeaseActive(lease, token, new Date("2026-11-23T23:00:00Z")), false);
   assert.equal(demoEnvironmentStatus({ ...lease, updatedAt: evening }, new Date("2026-11-23T23:00:00Z")), "FREE");
   const pool = read("src/domains/demo/demo-pool.service.ts");
-  assert.equal((pool.match(/demoLeaseExpiry\(now\)/g) ?? []).length, 2, "les deux prêts passent par la même règle");
+  assert.equal((pool.match(/demoLeaseExpiry\(now\)/g) ?? []).length, 1, "tout prêt passe par la même règle");
   assert.doesNotMatch(pool, /DEMO_LEASE_MS/);
 });
 
-test("DEMO-1 : une réserve préparée la veille n'est jamais prêtée telle quelle", () => {
-  const noon = new Date("2026-11-23T11:00:00Z");
-  assert.equal(demoFreshAfter(noon).getTime(), noon.getTime() - DEMO_FRESH_MS);
-  // 0h10 à Paris : seules les réserves préparées depuis minuit comptent, pas celle de 23h50.
-  assert.equal(demoFreshAfter(new Date("2026-11-23T23:10:00Z")).toISOString(), "2026-11-23T23:00:00.000Z");
+test("DEMO-1 : une réserve n'est « du jour » que préparée depuis minuit à Paris", () => {
+  assert.equal(demoDayStart(new Date("2026-11-23T11:00:00Z")).toISOString(), "2026-11-22T23:00:00.000Z", "hiver");
+  assert.equal(demoDayStart(new Date("2026-07-10T11:00:00Z")).toISOString(), "2026-07-09T22:00:00.000Z", "été");
+  // 0h10 à Paris : la réserve de 23h50 est de la veille.
+  assert.equal(demoDayStart(new Date("2026-11-23T23:10:00Z")).toISOString(), "2026-11-23T23:00:00.000Z");
 });
 
 test("DEMO-1 : état d'une démo pour le suivi (utilisée, en préparation, libre)", () => {
@@ -203,7 +242,9 @@ test("DEMO-1 : se déconnecter rend la démo (bouton « Quitter » et déconnexi
   assert.equal(calls.length, 3, "compte pas encore connu : la démo est rendue quand même");
   const leave = read("src/app/api/demo/leave/route.ts");
   assert.match(leave, /await releaseDemoLease\(token\);\s*await clearDemoLeaseCookie\(\);/);
-  // Une démo remise à neuf est préparée après la réponse, pour le visiteur suivant.
+  // Sans attendre le service d'authentification : le cookie de prêt ferme déjà la démo.
+  assert.match(leave, /auth\.signOut\(\{ scope: "local" \}\)/);
+  // Une réserve est préparée après la réponse, pour le visiteur suivant.
   assert.match(leave, /after\(\(\) => prepareSpareDemoEnvironment\(\)/);
 });
 
@@ -218,4 +259,18 @@ test("DEMO-1 « Tout déconnecter » : réservé au super admin, tous les prêts
   const page = read("src/app/(back-office)/admin/demos/page.tsx");
   assert.match(page, /Tout déconnecter/);
   assert.match(page, /Déconnecter toutes les démos \?/);
+});
+
+test("DEMO-1 : le verrouillage du soir et la facturation planifiée laissent les démos de côté", async () => {
+  const { lockDueDeliveryDates, lockDeliveryDateForAll } = await import("@/domains/order/order-lock.service");
+  const { generateDueInvoices } = await import("@/domains/invoice/invoice-generation.service");
+  const seen: unknown[] = [];
+  const db = { company: { findMany: async (args: unknown) => (seen.push(args), []) } };
+  await lockDueDeliveryDates({ db: db as never, now });
+  await lockDeliveryDateForAll("2026-11-24", { db: db as never, now });
+  await generateDueInvoices({ now }, { db: db as never });
+  assert.equal(seen.length, 3);
+  for (const args of seen) {
+    assert.deepEqual((args as { where: { NOT: unknown } }).where.NOT, { id: { startsWith: "demopool_" } });
+  }
 });

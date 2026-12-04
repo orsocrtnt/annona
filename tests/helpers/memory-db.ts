@@ -1,7 +1,7 @@
 /**
  * Base Prisma en mémoire pour les tests CAT-1, CMD-1, LOCK-1 et BOU-1. Reproduit seulement ce dont les services
  * testés ont besoin : égalité, `in`, `gte`/`gt`/`lte`/`lt`, `not`, clés uniques composées
- * (`merchantId_productId: {…}`), `OR`. Un filtre inconnu fait échouer le test plutôt que d'être ignoré.
+ * (`merchantId_productId: {…}`), `OR`, `AND`, `NOT`. Un filtre inconnu fait échouer le test plutôt que d'être ignoré.
  * `select` et `include` sont ignorés : la ligne complète est renvoyée, enrichie par `decorate`.
  */
 type Row = Record<string, unknown>;
@@ -45,6 +45,12 @@ export function matches(row: Row, where: Where | undefined): boolean {
     }
     if (key === "AND") {
       if (!(condition as Where[]).every((part) => matches(row, part))) return false;
+      continue;
+    }
+    if (key === "NOT") {
+      // DEMO-1 : les traitements planifiés écartent les entreprises de démo (`NOT: { id: { startsWith } }`).
+      const parts = Array.isArray(condition) ? (condition as Where[]) : [condition as Where];
+      if (parts.some((part) => matches(row, part))) return false;
       continue;
     }
     if (key.includes("_") && isPlainObject(condition) && !Object.keys(condition).some((k) => OPERATORS.has(k))) {
