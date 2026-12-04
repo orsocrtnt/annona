@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/stores/auth.store";
 import type { DemoPersona } from "@/domains/demo/demo-scenario";
 import { DEMO_PERSONA_LABELS, DEMO_PERSONA_ORDER, isDemoCompanyId } from "@/lib/demo/demo-constants";
+import { useDemoHeartbeat } from "@/features/demo/use-demo-heartbeat";
 
 const SPACE_PREFIX: Record<DemoPersona, string> = {
   client: "/portal",
@@ -26,7 +27,11 @@ export function DemoBar({ aboveBottomNav = false }: { aboveBottomNav?: boolean }
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  if (!isDemoCompanyId(user?.companyId)) return null;
+  const [confirmRestart, setConfirmRestart] = useState(false);
+  const isDemo = isDemoCompanyId(user?.companyId);
+  // Comme TutelLiv : signe de vie chaque minute tant que l'onglet est visible (une démo abandonnée peut être reprise).
+  useDemoHeartbeat(isDemo);
+  if (!isDemo) return null;
 
   async function switchTo(persona: DemoPersona) {
     setBusy(persona);
@@ -42,6 +47,29 @@ export function DemoBar({ aboveBottomNav = false }: { aboveBottomNav?: boolean }
       return;
     }
     setError(data?.error ?? "L'espace n'a pas pu s'ouvrir.");
+    setBusy(null);
+  }
+
+  /** « Recommencer la démo » : premier clic pour confirmer, second pour tout remettre à neuf (le prêt est gardé). */
+  async function restart() {
+    if (!confirmRestart) {
+      setConfirmRestart(true);
+      return;
+    }
+    setBusy("restart");
+    setError(null);
+    const response = await fetch("/api/demo/restart", { method: "POST" }).catch(() => null);
+    const data = (await response?.json().catch(() => ({}))) as { redirectTo?: string; error?: string } | undefined;
+    if (response?.ok) {
+      window.location.reload();
+      return;
+    }
+    if (data?.redirectTo) {
+      window.location.assign(data.redirectTo);
+      return;
+    }
+    setError(data?.error ?? "La démo n'a pas pu être remise à neuf.");
+    setConfirmRestart(false);
     setBusy(null);
   }
 
@@ -86,13 +114,24 @@ export function DemoBar({ aboveBottomNav = false }: { aboveBottomNav?: boolean }
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={restart}
+            disabled={busy !== null}
+            className="mt-1 min-h-11 rounded-xl border-t border-white/10 px-3 text-left font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd60a] disabled:cursor-default"
+          >
+            {busy === "restart" ? "Remise à neuf…" : confirmRestart ? "Tout effacer et recommencer ?" : "Recommencer la démo"}
+          </button>
         </nav>
       )}
       <div className="flex items-center gap-1 rounded-full bg-[#0d0d12] p-1 pl-1.5 text-sm text-white shadow-lg">
         <span className="rounded-full bg-[#ffd60a] px-2.5 py-1 text-xs font-bold text-[#0d0d12] dark:bg-[#ffd60a]">Démo</span>
         <button
           type="button"
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            setOpen((value) => !value);
+            setConfirmRestart(false);
+          }}
           aria-expanded={open}
           aria-controls="demo-spaces"
           className="min-h-10 rounded-full px-3 font-medium hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd60a] max-md:min-h-11"

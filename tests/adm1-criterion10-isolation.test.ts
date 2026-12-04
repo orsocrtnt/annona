@@ -44,6 +44,8 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "demo/start/route.ts": "DEMO-1 : prêt d'un environnement de démo fictif au visiteur (cookie de prêt aléatoire), sans donnée d'entreprise réelle",
   "demo/persona/route.ts": "DEMO-1 : ouvre un compte de l'environnement de démo prêté (cookie de prêt exigé), jamais un autre compte",
   "demo/leave/route.ts": "DEMO-1 : déconnexion et fin du prêt du visiteur (son propre cookie seulement)",
+  "demo/heartbeat/route.ts": "DEMO-1 (comme TutelLiv) : signe de vie de la démo prêtée au visiteur (son propre cookie seulement)",
+  "demo/restart/route.ts": "DEMO-1 : remise à neuf de la démo prêtée au visiteur (son propre cookie seulement, débit limité)",
 };
 
 const COMPANY_GUARD = /\brequire(CompanyAdmin|CompanyAdminAny|CompanyRole|CompanyMember|MerchantActor|MerchantRole|DriverRole|SupportStaff)\(/;

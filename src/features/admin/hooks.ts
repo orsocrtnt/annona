@@ -115,7 +115,7 @@ export function useAdminDemos() {
   return useQuery({ queryKey: ["admin", "demos"], queryFn: fetchAdminDemos, staleTime: 0, refetchInterval: 15_000 });
 }
 
-/** DEMO-1 « Tout déconnecter ». */
+/** DEMO-1 « Tout déconnecter » (sans argument) ou « Remettre à neuf » une démo (son numéro). */
 export function useResetAdminDemos() {
   const queryClient = useQueryClient();
   return useMutation({

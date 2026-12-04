@@ -196,6 +196,7 @@ export type AdminDemoEnvironment = {
   status: DemoEnvironmentStatus;
   leasedAt: string | null;
   leaseExpiresAt: string | null;
+  lastSeenAt: string | null;
 };
 
 export async function fetchAdminDemos(): Promise<AdminDemoEnvironment[]> {
@@ -203,8 +204,15 @@ export async function fetchAdminDemos(): Promise<AdminDemoEnvironment[]> {
   return readJson<AdminDemoEnvironment[]>(res);
 }
 
-/** DEMO-1 « Tout déconnecter » : renvoie le nombre de visiteurs déconnectés. */
-export async function resetAdminDemos(): Promise<{ disconnected: number }> {
-  const res = await fetch("/api/admin/demos/reset", { method: "POST", cache: "no-store" });
-  return readJson<{ disconnected: number }>(res);
+/**
+ * DEMO-1 « Tout déconnecter » (sans `slot`) ou « Remettre à neuf » une démo : renvoie le nombre de visiteurs
+ * déconnectés et de démos mises à remettre à neuf.
+ */
+export async function resetAdminDemos(slot?: number): Promise<{ disconnected: number; queued: number }> {
+  const res = await fetch("/api/admin/demos/reset", {
+    method: "POST",
+    cache: "no-store",
+    ...(slot === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slot }) }),
+  });
+  return readJson<{ disconnected: number; queued: number }>(res);
 }
