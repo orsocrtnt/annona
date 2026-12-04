@@ -55,6 +55,9 @@ _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée
 
 ## Ce qu'il reste vraiment à faire (vue simple, à jour au 1er décembre 2026)
 
+**Démo en panne (4 décembre 2026, DEMO-1)** : « Essayer la démo » échoue sur le site (`/api/demo/start` en 500 après 16 s) parce que la base `annona-dev` ne répond presque plus, comme le 2 décembre. Aucun défaut de code trouvé.
+- Orso : ouvrir le projet Supabase `annona-dev` (Reports → Database, Disk IO) ; si le crédit d'entrées-sorties disque est épuisé, attendre qu'il se recharge ou passer à une taille de calcul supérieure (décision payante). Le projet n'est pas dans le compte Supabase relié à Claude (ni le projet Vercel du site).
+
 **Cadencier (1er décembre 2026, CADENCIER-1)** : Théo a tranché, il est à créer. Écrit par Claude : l'écran « Envois aux points de vente » suggère pour chaque produit la moyenne des ventes des 4 mêmes jours de la semaine (clôture du soir) ; le laboratoire garde la main. Volumes de la démo et chiffres de la vidéo passés aux ordres de grandeur de Théo (420 baguettes, 8 à 15 pièces par gâteau).
 - Théo : valider la règle de calcul (questions dans CADENCIER-1).
 - Orso : v7 de la vidéo validée ; dire si VIDEO-1 se clôt ainsi ou s'il faut encore refaire les écrans restés anciens.
@@ -360,6 +363,10 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
   **Qui : Orso — essayer « Tout déconnecter » sur `/admin/demos` (page écrite le 23 novembre, pas encore cliquée : le mot de passe du super admin de test est périmé dans `outputs/comptes-demo.json`) ; Claude — limite de débit ; Théo — relire la journée type (volumes, horaires, assortiment des boutiques, gâteaux) en essayant `/demo`.**
 
+  - **Démo en panne en ligne (4 décembre 2026, Claude d'Orso, demande d'Orso : « regarde pourquoi la démo marche pas »)** : `POST /api/demo/start` répond 500 (« La démo n'a pas pu être préparée ») après 16 à 18 s, deux fois. Cause : la base `annona-dev` ne répond presque plus, pas le code ni la réserve.
+    - Constaté depuis le Mac (lecture seule, aucune écriture) : pooler en mode transaction (port 6543, celui de `DATABASE_URL`) « authentication did not complete within 15000ms » à chaque essai ; mode session (5432) : une lecture réussie à 14 h 42 UTC, puis « unable to check out connection from the pool after 15000ms » et une connexion restée sans réponse plus de 5 min ; Auth `/auth/v1/health` en 504 après 38 s ; requête de supervision de Supabase (`pg_stat_statements`) active depuis plus de 4 min. Base non saturée en connexions (6 sur 60), pas en pause, page d'état de Supabase « All Systems Operational ». Même tableau que le 2 décembre (VIDEO-1) : crédit d'entrées-sorties disque épuisé très probable, à confirmer par Orso dans Reports → Database (projet absent du compte Supabase relié à Claude, projet Vercel aussi : pas de journaux lus).
+    - Réserve lue le 4 décembre : places 3 à 6 libres (la démo pourrait donc en prêter une dès que la base répond) ; places 1 et 2 « en préparation » avec une date de mise à jour dans le futur (17 h 27 et 15 h 01 UTC, lue à 14 h 42) : bloquées jusqu'à 10 min après ces heures, sans gêner les autres places. Origine de ces dates non trouvée (rien dans la copie de capture `../Annona-video`) ; à regarder si elles reviennent.
+    - Non vérifié : démo ouverte dans le navigateur après le retour de la base.
   - **Volumes des points de vente (1er décembre 2026, réponse de Théo, CADENCIER-1)** : Baguette tradition 400 à 440 par jour et par point de vente, pâtisseries individuelles 8 à 15 ; abîmés et invendus ajustés. Le reste de la journée type attend toujours la relecture de Théo.
   - **Manques vus en préparant la vidéo (23 novembre, VIDEO-1)** : une démo neuve n'a ni boutique, ni facture, ni commande récurrente, et la page Factures affiche « Mentions légales à compléter ». Pour qu'un visiteur retrouve ce que montre la vidéo, la journée de démo devrait les fournir. Le pool de 20 environnements se remplit vite (chaque `/api/demo/start` sans cookie en prend un pour 4 h).
 
