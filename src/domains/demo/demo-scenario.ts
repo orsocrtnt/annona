@@ -827,6 +827,15 @@ export function buildDemoScenario({ slot, now }: { slot: number; now: Date }): D
     )
   );
 
+  // DEMO-1 (synchronisation, 4 décembre 2026) : identifiants stables d'une construction à l'autre, pour ne réécrire
+  // que les lignes qui changent (`demo-sync.ts`).
+  const local = (value: unknown) => String(value).slice(prefix.length);
+  const stableOrderLines = orderLines.map((line) => ({
+    id: `${line.orderId}__${local(line.productId)}${line.cakeOrderId ? `__${local(line.cakeOrderId)}` : ""}`,
+    ...line,
+  }));
+  const stableRecurringOrderLines = recurringOrderLines.map((line) => ({ id: `${line.recurringOrderId}__${local(line.productId)}`, ...line }));
+
   const company: Prisma.CompanyCreateManyInput = {
     id: companyId,
     slug: `demo-pool-${pad(slot)}`,
@@ -871,10 +880,10 @@ export function buildDemoScenario({ slot, now }: { slot: number; now: Date }): D
     shopPrices,
     users,
     recurringOrders,
-    recurringOrderLines,
+    recurringOrderLines: stableRecurringOrderLines,
     cakeOrders,
     orders,
-    orderLines,
+    orderLines: stableOrderLines,
     rounds,
     stops,
     shopStockLots,

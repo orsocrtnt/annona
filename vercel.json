@@ -12,6 +12,10 @@
     {
       "path": "/api/cron/billing",
       "schedule": "10 6 * * *"
+    },
+    {
+      "path": "/api/cron/demo-pool",
+      "schedule": "30 3 * * *"
     }
   ]
 }

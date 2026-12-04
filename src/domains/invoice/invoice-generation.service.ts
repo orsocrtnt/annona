@@ -39,6 +39,7 @@ import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { fr } from "@/lib/i18n/fr";
 import { addCalendarDays, parseCalendarDate, zonedWallTimeToUtc } from "@/lib/time/paris";
 import { prisma } from "@/services/prisma/client";
+import { NOT_DEMO_COMPANY } from "@/lib/demo/demo-constants";
 
 const t = fr.invoices.errors;
 
@@ -340,7 +341,8 @@ export async function generateDueInvoices(
   const db = deps.db ?? (prisma as unknown as InvoiceGenerationDb);
   const now = options.now ?? new Date();
   const limit = options.limit ?? 100;
-  const companies = await db.company.findMany({ where: { status: { in: ["ACTIVE", "TRIAL"] } }, select: { id: true, timezone: true } });
+  // DEMO-1 : jamais de facture planifiée pour une démo (`NOT_DEMO_COMPANY`).
+  const companies = await db.company.findMany({ where: { status: { in: ["ACTIVE", "TRIAL"] }, ...NOT_DEMO_COMPANY }, select: { id: true, timezone: true } });
   const result: DueGenerationResult = { companies: companies.length, created: 0, failed: 0, skippedOrders: 0, hasMore: false };
 
   for (const company of companies) {

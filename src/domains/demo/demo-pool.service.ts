@@ -1,22 +1,26 @@
 /**
  * DEMO-1 — prêt des environnements de démo : une démo par visiteur, comme sur TutelLiv.
  *
- * Un visiteur reçoit un environnement libre (prêt, expiré ou abandonné), reconstruit à l'heure du moment, et un
- * jeton de prêt aléatoire (cookie). Seule l'empreinte SHA-256 du jeton est gardée : le prêt d'un environnement
+ * Un visiteur reçoit un environnement libre (prêt, expiré ou abandonné), remis à l'heure du moment par
+ * synchronisation (seules les lignes qui changent sont écrites, `syncDemoEnvironment`), et un jeton de prêt aléatoire
+ * (cookie). Seule l'empreinte SHA-256 du jeton est gardée : le prêt d'un environnement
  * repris par un autre visiteur cesse aussitôt d'ouvrir ses comptes. Au plus DEMO_MAX_SLOTS environnements.
  *
- * Une démo est rendue (puis reconstruite avant le prêt suivant) quand le visiteur se déconnecte, à la fin de la
- * journée (`demoLeaseExpiry`) ou quand le super admin déconnecte tout le monde (`releaseAllDemoLeases`).
+ * Une démo est rendue quand le visiteur se déconnecte, à la fin de la journée (`demoLeaseExpiry`) ou quand le super
+ * admin déconnecte tout le monde (`releaseAllDemoLeases`) ; elle est remise à neuf avant d'être prêtée de nouveau.
+ *
+ * `preparedAt` d'un environnement libre : instant pour lequel sa démo a été écrite, tant que personne ne l'a utilisée
+ * (la synchronisation la compare alors de mémoire, sans relire la base) ; `null` dès qu'un visiteur l'a eue.
  */
 import { createHash, randomBytes } from "node:crypto";
 import type { DemoPoolEnvironment } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
 import { DEMO_PERSONAS, demoPersonaUserId, demoPoolPrefix } from "@/domains/demo/demo-scenario";
-import { provisionDemoEnvironment } from "@/domains/demo/demo-provision.service";
+import { syncDemoEnvironment } from "@/domains/demo/demo-provision.service";
 import {
   DEMO_MAX_SLOTS,
   DEMO_PREPARING_STALE_MS,
-  demoFreshAfter,
+  demoDayStart,
   demoLeaseExpiry,
   isDemoLeaseToken,
 } from "@/lib/demo/demo-constants";
@@ -65,35 +69,57 @@ export async function findDemoLease(token: string | null | undefined, now = new 
   return isDemoLeaseActive(env, token, now) ? env : null;
 }
 
-/** Réserve un environnement libre (état PREPARING, prêt déjà posé) ; en crée un s'il en manque. */
-async function claimEnvironment(leaseKeyHash: string | null, now: Date): Promise<{ id: string; slot: number }> {
+type Claimed = { id: string; slot: number; cleanAnchor: Date | null };
+
+/**
+ * lease : tout environnement libre (un visiteur attend). maintain : ceux qui ne sont pas encore du jour (cron de la
+ * nuit). spare : seulement une démo que personne n'a eue depuis hier, rapide à remettre à l'heure (tâche de fond après
+ * un prêt ou une sortie : une démo plus ancienne ou déjà utilisée attend le cron de la nuit).
+ */
+type ClaimMode = "lease" | "maintain" | "spare";
+
+/**
+ * Réserve un environnement libre (état PREPARING, prêt déjà posé s'il y a un visiteur) ; pour un visiteur, en ouvre
+ * un s'il en manque. Le plus récemment écrit passe d'abord : c'est lui qui a le moins de lignes à changer.
+ * `cleanAnchor` : instant pour lequel sa démo a été écrite, si personne ne l'a utilisée depuis.
+ */
+async function claimEnvironment(leaseKeyHash: string | null, now: Date, mode: ClaimMode = "lease"): Promise<Claimed | null> {
   const expires = leaseKeyHash ? demoLeaseExpiry(now) : null;
   const staleBefore = new Date(now.getTime() - DEMO_PREPARING_STALE_MS);
-  const freshAfter = demoFreshAfter(now);
-  const claimed = await prisma.$queryRaw<Array<{ id: string; slot: number }>>`
-    UPDATE "demo_pool_environments"
-    SET "state" = 'PREPARING', "lease_key_hash" = ${leaseKeyHash}, "leased_at" = ${leaseKeyHash ? now : null},
-        "lease_expires_at" = ${expires}, "last_error" = NULL, "updated_at" = ${now}
-    WHERE "id" = (
-      SELECT "id" FROM "demo_pool_environments"
+  const dayStart = demoDayStart(now);
+  const yesterdayStart = demoDayStart(new Date(dayStart.getTime() - 1));
+  const notToday = mode !== "lease";
+  const cheapOnly = mode === "spare";
+  const claimed = await prisma.$queryRaw<Array<{ id: string; slot: number; clean_anchor: Date | null }>>`
+    WITH candidate AS (
+      SELECT "id", CASE WHEN "state" = 'READY' THEN "prepared_at" END AS "clean_anchor"
+      FROM "demo_pool_environments"
       WHERE "slot" <= ${DEMO_MAX_SLOTS} AND (
-            ("state" = 'READY' AND ("prepared_at" IS NULL OR "prepared_at" <= ${freshAfter}))
+            "state" = 'READY'
          OR ("state" = 'LEASED' AND "lease_expires_at" < ${now})
          OR ("state" = 'PREPARING' AND "updated_at" < ${staleBefore}))
-      ORDER BY "slot"
+        AND NOT (${notToday} AND "state" = 'READY' AND "prepared_at" >= ${dayStart})
+        AND (NOT ${cheapOnly} OR ("state" = 'READY' AND "prepared_at" >= ${yesterdayStart}))
+      ORDER BY CASE WHEN "state" = 'READY' THEN "prepared_at" END DESC NULLS LAST, "slot"
       LIMIT 1
       FOR UPDATE SKIP LOCKED
     )
-    RETURNING "id", "slot"`;
-  if (claimed[0]) return claimed[0];
+    UPDATE "demo_pool_environments" AS e
+    SET "state" = 'PREPARING', "prepared_at" = NULL, "lease_key_hash" = ${leaseKeyHash},
+        "leased_at" = ${leaseKeyHash ? now : null}, "lease_expires_at" = ${expires}, "last_error" = NULL, "updated_at" = ${now}
+    FROM candidate
+    WHERE e."id" = candidate."id"
+    RETURNING e."id", e."slot", candidate."clean_anchor"`;
+  if (claimed[0]) return { id: claimed[0].id, slot: claimed[0].slot, cleanAnchor: claimed[0].clean_anchor };
+  if (mode !== "lease") return null;
 
-  // Aucun environnement libre : on en ouvre un nouveau (le numéro unique départage deux visiteurs simultanés).
+  // Aucun environnement libre pour un visiteur : on en ouvre un nouveau (le numéro unique départage deux visiteurs).
   for (let attempt = 0; attempt < 3; attempt++) {
     const last = await prisma.demoPoolEnvironment.aggregate({ _max: { slot: true } });
     const slot = (last._max.slot ?? 0) + 1;
     if (slot > DEMO_MAX_SLOTS) throw new DemoPoolFullError();
     try {
-      return await prisma.demoPoolEnvironment.create({
+      const created = await prisma.demoPoolEnvironment.create({
         data: {
           slot,
           companyId: demoCompanyIdForSlot(slot),
@@ -104,6 +130,7 @@ async function claimEnvironment(leaseKeyHash: string | null, now: Date): Promise
         },
         select: { id: true, slot: true },
       });
+      return { ...created, cleanAnchor: null };
     } catch (error) {
       if ((error as { code?: string }).code !== "P2002") throw error;
     }
@@ -118,96 +145,112 @@ async function hasEveryPersona(slot: number): Promise<boolean> {
 }
 
 /**
- * Démo déjà prêtée au visiteur, mais construite par une version précédente (espaces ajoutés depuis, comme le
- * pâtissier et la vente le 24 novembre 2026) : reconstruite sur place, le prêt est gardé.
+ * Démo déjà prêtée au visiteur, mais écrite par une version précédente (espaces ajoutés depuis, comme le pâtissier et
+ * la vente le 24 novembre 2026) : remise à jour sur place, le prêt est gardé.
  */
 export async function refreshOutdatedDemoLease(env: { slot: number }, now = new Date()) {
   if (await hasEveryPersona(env.slot)) return false;
-  await provisionDemoEnvironment(env.slot, now);
-  await prisma.demoPoolEnvironment.update({ where: { slot: env.slot }, data: { preparedAt: new Date() } });
+  await syncDemoEnvironment(env.slot, now);
   return true;
 }
 
-/** Environnement de réserve préparé il y a moins de DEMO_FRESH_MS : prêté tel quel, sans attendre. */
-async function leaseFreshEnvironment(leaseKeyHash: string, now: Date) {
-  const expires = demoLeaseExpiry(now);
-  const freshAfter = demoFreshAfter(now);
-  const leased = await prisma.$queryRaw<Array<{ slot: number; company_id: string; lease_expires_at: Date }>>`
-    UPDATE "demo_pool_environments"
-    SET "state" = 'LEASED', "lease_key_hash" = ${leaseKeyHash}, "leased_at" = ${now},
-        "lease_expires_at" = ${expires}, "updated_at" = ${now}
-    WHERE "id" = (
-      SELECT "id" FROM "demo_pool_environments"
-      WHERE "slot" <= ${DEMO_MAX_SLOTS} AND "state" = 'READY' AND "prepared_at" > ${freshAfter}
-      ORDER BY "prepared_at" DESC
-      LIMIT 1
-      FOR UPDATE SKIP LOCKED
-    )
-    RETURNING "slot", "company_id", "lease_expires_at"`;
-  return leased[0] ?? null;
+/**
+ * Échec d'une remise à l'heure : environnement libéré pour un autre essai, erreur gardée pour le suivi. Toute écriture
+ * de la démo se fait dans une seule transaction, annulée en cas d'échec : une démo intacte le reste (`cleanAnchor`).
+ */
+async function releaseAfterError(env: Claimed, error: unknown) {
+  await prisma.demoPoolEnvironment
+    .update({
+      where: { id: env.id },
+      data: {
+        state: "READY",
+        preparedAt: env.cleanAnchor,
+        leaseKeyHash: null,
+        leasedAt: null,
+        leaseExpiresAt: null,
+        lastError: String(error).slice(0, 500),
+      },
+    })
+    .catch(() => undefined);
 }
 
-/**
- * Prépare un environnement de réserve (après un prêt, en tâche de fond) : le prochain visiteur n'attend pas.
- * Rien à faire si une réserve fraîche existe déjà ; sinon reprend un environnement libre ou en ouvre un nouveau.
- */
-export async function prepareSpareDemoEnvironment(now = new Date()) {
-  const fresh = await prisma.demoPoolEnvironment.count({
-    where: { slot: { lte: DEMO_MAX_SLOTS }, state: "READY", preparedAt: { gt: demoFreshAfter(now) } },
-  });
-  if (fresh > 0) return null;
-  let env: { id: string; slot: number };
+/** Remet un environnement réservé à l'heure de `now` puis le range en réserve, à jour du jour. */
+async function prepareClaimed(env: Claimed, now: Date) {
   try {
-    env = await claimEnvironment(null, now);
-  } catch (error) {
-    if (error instanceof DemoPoolFullError) return null;
-    throw error;
-  }
-  try {
-    await provisionDemoEnvironment(env.slot, now);
+    const result = await syncDemoEnvironment(env.slot, now, env.cleanAnchor);
     await prisma.demoPoolEnvironment.update({
       where: { id: env.id },
-      data: { state: "READY", preparedAt: new Date(), leaseKeyHash: null, leasedAt: null, leaseExpiresAt: null },
+      data: { state: "READY", preparedAt: now, leaseKeyHash: null, leasedAt: null, leaseExpiresAt: null },
     });
-    return env.slot;
+    return { slot: env.slot, ...result };
   } catch (error) {
-    await prisma.demoPoolEnvironment
-      .update({ where: { id: env.id }, data: { state: "READY", preparedAt: null, lastError: String(error).slice(0, 500) } })
-      .catch(() => undefined);
+    await releaseAfterError(env, error);
     throw error;
   }
 }
 
 /**
- * Prête un environnement au visiteur : la réserve fraîche s'il y en a une, sinon réservation, reconstruction à
- * l'heure du moment, puis prêt. Renvoie le jeton à poser en cookie (jamais conservé en clair).
+ * Prépare une démo de réserve (après un prêt ou une sortie, en tâche de fond) : le prochain visiteur n'aura que
+ * quelques lignes à remettre à l'heure. Rien à faire si une réserve du jour existe déjà.
+ */
+export async function prepareSpareDemoEnvironment(now = new Date()) {
+  const ready = await prisma.demoPoolEnvironment.count({
+    where: { slot: { lte: DEMO_MAX_SLOTS }, state: "READY", preparedAt: { gte: demoDayStart(now) } },
+  });
+  if (ready > 0) return null;
+  const env = await claimEnvironment(null, now, "spare");
+  return env ? prepareClaimed(env, now) : null;
+}
+
+/**
+ * Entretien quotidien (cron de la nuit) : chaque démo libre qui n'est pas encore du jour est remise à l'heure, la
+ * plus récente d'abord, dans la limite de `budgetMs`. Une démo en échec n'arrête pas les autres (elle sera reprise la
+ * nuit suivante, ou au prochain prêt). Les visiteurs de la journée n'ont plus qu'à avancer l'heure.
+ */
+export async function maintainDemoPool(now = new Date(), budgetMs = 40_000) {
+  const started = Date.now();
+  const done: Array<{ slot: number; mode?: string; ms?: number; error?: string }> = [];
+  const tried = new Set<number>();
+  while (Date.now() - started < budgetMs) {
+    const env = await claimEnvironment(null, now, "maintain");
+    if (!env) break;
+    if (tried.has(env.slot)) {
+      // Déjà essayée cette nuit (échec) : rendue telle quelle, l'entretien s'arrête.
+      await prisma.demoPoolEnvironment.update({ where: { id: env.id }, data: { state: "READY" } });
+      break;
+    }
+    tried.add(env.slot);
+    try {
+      const result = await prepareClaimed(env, now);
+      done.push({ slot: result.slot, mode: result.mode, ms: result.ms });
+    } catch (error) {
+      console.error("[demo] démo non remise au jour", { slot: env.slot, error });
+      done.push({ slot: env.slot, error: String(error).slice(0, 200) });
+    }
+  }
+  return done;
+}
+
+/**
+ * Prête un environnement au visiteur : le plus récemment écrit, remis à l'heure du moment (seules les lignes qui
+ * changent sont écrites). Renvoie le jeton à poser en cookie (jamais conservé en clair).
  */
 export async function leaseDemoEnvironment(now = new Date()) {
   const token = randomBytes(32).toString("hex");
   const leaseKeyHash = hashDemoLeaseToken(token);
-  const fresh = await leaseFreshEnvironment(leaseKeyHash, now);
-  if (fresh && (await hasEveryPersona(fresh.slot))) {
-    return { token, companyId: fresh.company_id, slot: fresh.slot, expiresAt: fresh.lease_expires_at, ms: 0 };
-  }
-  // Réserve préparée par une version précédente de la démo (espaces ajoutés depuis, comme le pâtissier et la vente
-  // le 24 novembre 2026) : déjà prêtée au visiteur, elle est reconstruite sur place.
-  const env = fresh ? { slot: fresh.slot } : await claimEnvironment(leaseKeyHash, now);
+  const env = (await claimEnvironment(leaseKeyHash, now, "lease"))!;
   try {
-    const { companyId, ms } = await provisionDemoEnvironment(env.slot, now);
+    const { companyId, ms, mode } = await syncDemoEnvironment(env.slot, now, env.cleanAnchor);
     const leased = await prisma.demoPoolEnvironment.update({
-      where: { slot: env.slot },
-      data: { state: "LEASED", preparedAt: new Date() },
+      where: { id: env.id },
+      // `preparedAt` reste vide : une démo prêtée n'est plus connue sans relecture.
+      data: { state: "LEASED" },
       select: { slot: true, leaseExpiresAt: true },
     });
-    return { token, companyId, slot: leased.slot, expiresAt: leased.leaseExpiresAt!, ms };
+    return { token, companyId, slot: leased.slot, expiresAt: leased.leaseExpiresAt!, ms, mode };
   } catch (error) {
     // Libéré pour un autre essai ; l'erreur est gardée pour le suivi (jamais montrée au visiteur).
-    await prisma.demoPoolEnvironment
-      .update({
-        where: { slot: env.slot },
-        data: { state: "READY", preparedAt: null, leaseKeyHash: null, leasedAt: null, leaseExpiresAt: null, lastError: String(error).slice(0, 500) },
-      })
-      .catch(() => undefined);
+    await releaseAfterError(env, error);
     throw error;
   }
 }
@@ -216,8 +259,8 @@ export async function leaseDemoEnvironment(now = new Date()) {
 const RELEASED = { state: "READY", preparedAt: null, leaseKeyHash: null, leasedAt: null, leaseExpiresAt: null } as const;
 
 /**
- * « Quitter la démo » ou déconnexion : l'environnement redevient libre ; il sera reconstruit avant d'être prêté
- * de nouveau.
+ * « Quitter la démo » ou déconnexion : l'environnement redevient libre ; il sera remis à neuf (relu en base, ajouts du
+ * visiteur effacés) avant d'être prêté de nouveau.
  */
 export async function releaseDemoLease(token: string | null | undefined) {
   if (!isDemoLeaseToken(token)) return;
