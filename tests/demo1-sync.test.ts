@@ -54,7 +54,7 @@ test("DEMO-1 synchronisation : chaque ligne a un identifiant stable et unique, d
     assert.equal(new Set(rows(a, key).map((row) => row.id)).size, list.length, `${key} : identifiants uniques`);
     assert.equal(new Set(list.map((row) => rowKey(model, row))).size, list.length, `${key} : clés de comparaison uniques`);
   }
-  assert.equal(a.orderLines.length > 20_000, true, "une démo compte plus de 20 000 lignes de commande");
+  assert.equal(a.orderLines.length > 2_000, true, "une démo compte plusieurs milliers de lignes de commande");
 });
 
 test("DEMO-1 synchronisation : remettre une démo à l'heure du même jour écrit peu de lignes, et jamais n'en efface", () => {

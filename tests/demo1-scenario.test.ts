@@ -16,18 +16,18 @@ function stopsByRound(scenario: ReturnType<typeof buildDemoScenario>) {
   return byRound;
 }
 
-test("DEMO-1 : volumes de Théo — 60 à 70 arrêts par tournée du matin, 15 à 20 produits, 200 arrêts par jour au plus", () => {
+test("DEMO-1 : volumes allégés pour la base gratuite — une vingtaine d'arrêts par tournée du matin, 6 à 10 produits, démo de moins de 6 000 lignes", () => {
   const scenario = buildDemoScenario({ slot: 3, now: at(9) });
-  // 100 produits du catalogue, plus 4 gros gâteaux vendus par taille (LOT2-D3) ; 172 clients, plus 2 boutiques (LOT2-D1).
+  // 100 produits du catalogue, plus 4 gros gâteaux vendus par taille (LOT2-D3) ; 52 clients, plus 2 boutiques (LOT2-D1).
   assert.equal(scenario.products.length, 104);
-  assert.equal(scenario.merchants.filter((merchant) => merchant.kind !== "SHOP").length, 172);
+  assert.equal(scenario.merchants.filter((merchant) => merchant.kind !== "SHOP").length, 52);
   assert.equal(scenario.merchants.filter((merchant) => merchant.kind === "SHOP").length, 2);
   const byRound = stopsByRound(scenario);
   const weekdayMorning = scenario.rounds.filter((round) => String(round.slotId).endsWith("_matin") && new Date(String(round.date)).getUTCDay() !== 0);
   assert.ok(weekdayMorning.length >= 10);
   for (const round of weekdayMorning) {
     const count = byRound.get(round.id!)?.length ?? 0;
-    assert.ok(count >= 60 && count <= 70, `${round.id} : ${count} arrêts`);
+    assert.ok(count >= 15 && count <= 22, `${round.id} : ${count} arrêts`);
   }
   const perDay = new Map<number, number>();
   for (const order of scenario.orders) perDay.set(time(order.deliveryDate), (perDay.get(time(order.deliveryDate)) ?? 0) + 1);
@@ -41,6 +41,9 @@ test("DEMO-1 : volumes de Théo — 60 à 70 arrêts par tournée du matin, 15 �
     assert.ok(count >= min && count <= max, `${orderId} : ${count} lignes`);
   }
   assert.equal(linesPerOrder.size, clientOrders.size);
+  // 4 décembre 2026 : au-delà, la démo épuisait le crédit disque de la base gratuite (26 700 lignes auparavant).
+  const rows = Object.values(scenario).reduce((sum: number, value) => sum + (Array.isArray(value) ? value.length : 0), 0);
+  assert.ok(rows < 6_000, `${rows} lignes`);
 });
 
 test("DEMO-1 : identifiants propres à l'environnement, déterministes, contraintes d'unicité du schéma respectées", () => {

@@ -1,10 +1,10 @@
 /**
  * DEMO-1 — journée de démonstration d'un environnement du lot de démo, calculée à l'heure de Paris.
  *
- * Une boulangerie, 100 produits, 172 clients à Paris, deux livreurs. Volumes de Théo (13 novembre 2026) : tournées du
- * matin de 5h30 à 12h30 et de l'après-midi de 15h à 19h ; 60 à 70 arrêts par tournée du matin ; 15 à 20 produits par
- * livraison ; jamais plus de 200 arrêts par jour. Une semaine d'historique livré, la journée en cours remise à
- * l'heure (arrêts déjà livrés, tournée en cours), le lendemain commandé.
+ * Une boulangerie, 100 produits, 52 clients à Paris, deux livreurs. Horaires de Théo (13 novembre 2026) : tournées du
+ * matin de 5h30 à 12h30 et de l'après-midi de 15h à 19h. Volumes allégés pour la base gratuite (4 décembre 2026, voir
+ * `DEMO_SCENARIO`) : une vingtaine d'arrêts par tournée du matin, 6 à 10 produits par livraison. Une semaine
+ * d'historique livré, la journée en cours remise à l'heure (arrêts déjà livrés, tournée en cours), le lendemain commandé.
  *
  * Lot 2 (pâtissier et vente en boutique, 24 novembre 2026) : pâtisseries et gâteaux en famille « pâtisserie », quatre
  * gros gâteaux vendus par taille, deux boutiques de l'entreprise sur les tournées du matin. Chaque matin, un envoi de
@@ -51,13 +51,19 @@ export const DEMO_PERSONAS = ["admin", "baker", "driver", "client", "pastry", "s
 export type DemoPersona = (typeof DEMO_PERSONAS)[number];
 
 export const DEMO_SCENARIO = {
-  morningMerchantsPerZone: 70,
-  eveningMerchantsPerZone: 16,
+  /**
+   * Volumes allégés le 4 décembre 2026 (demande d'Orso, DEMO-1) : une démo de 26 700 lignes épuisait le crédit disque
+   * de la base gratuite. 26 clients par zone et 6 à 10 produits par livraison : environ 5 100 lignes par démo, et une
+   * visite n'en réécrit plus que quelques centaines par heure d'écart (contre 3 800). Les volumes réels de Théo
+   * (60 à 70 arrêts par tournée du matin, 15 à 20 produits) restent la référence du métier, pas celle de la démo.
+   */
+  morningMerchantsPerZone: 20,
+  eveningMerchantsPerZone: 6,
   /** Clients qui ne commandent pas un jour de semaine, par tournée (minimum, maximum). */
-  morningSkipped: [2, 8],
-  eveningSkipped: [0, 3],
-  usualProducts: 20,
-  linesPerOrder: [15, 20],
+  morningSkipped: [1, 3],
+  eveningSkipped: [0, 1],
+  usualProducts: 10,
+  linesPerOrder: [6, 10],
   historyDays: 7,
   morning: { start: 5 * 60 + 30, end: 12 * 60 + 30 },
   evening: { start: 15 * 60, end: 19 * 60 },
@@ -102,7 +108,7 @@ export type DemoScenario = {
   productSizes: Prisma.ProductSizeCreateManyInput[];
   zones: Prisma.DeliveryZoneCreateManyInput[];
   slots: Prisma.SlotCreateManyInput[];
-  /** Clients (172), puis les boutiques de l'entreprise (`kind: SHOP`, LOT2-D1). */
+  /** Clients (52), puis les boutiques de l'entreprise (`kind: SHOP`, LOT2-D1). */
   merchants: Prisma.MerchantCreateManyInput[];
   merchantPrices: Prisma.MerchantPriceCreateManyInput[];
   /** Prix boutique TTC (LOT2-D4). */
