@@ -11,6 +11,7 @@ import {
 } from "@/domains/demo/demo-pool.service";
 import { buildDemoScenario } from "@/domains/demo/demo-scenario";
 import {
+  DEMO_IDLE_MS,
   DEMO_LEASE_MS,
   DEMO_MAX_SLOTS,
   DEMO_PREPARING_STALE_MS,
@@ -136,7 +137,7 @@ test("DEMO-1 : une démo est remise à l'heure par synchronisation, jamais recon
   // Le plus récemment écrit passe d'abord (moins de lignes à changer) ; seul un environnement rendu par READY est
   // connu sans relecture, un prêt expiré ou une préparation abandonnée sont relus en base.
   assert.match(pool, /CASE WHEN "state" = 'READY' THEN "prepared_at" END AS "clean_anchor"/);
-  assert.match(pool, /ORDER BY CASE WHEN "state" = 'READY' THEN "prepared_at" END DESC NULLS LAST, "slot"/);
+  assert.match(pool, /CASE WHEN "state" = 'READY' THEN "prepared_at" END DESC NULLS LAST, "updated_at", "slot"/);
   assert.match(pool, /SET "state" = 'PREPARING', "prepared_at" = NULL/);
   // Rendu par « Quitter » ou préparation ratée : date de préparation effacée, donc relu en base au prochain prêt.
   assert.match(pool, /const RELEASED = \{ state: "READY", preparedAt: null/);
@@ -212,7 +213,7 @@ test("DEMO-1 : une réserve n'est « du jour » que préparée depuis minuit à 
   assert.equal(demoDayStart(new Date("2026-11-23T23:10:00Z")).toISOString(), "2026-11-23T23:00:00.000Z");
 });
 
-test("DEMO-1 : état d'une démo pour le suivi (utilisée, en préparation, libre)", () => {
+test("DEMO-1 : état d'une démo pour le suivi (utilisée, onglet fermé, en préparation, prête, libre)", () => {
   const env = (overrides: object) => ({ state: "LEASED" as const, leaseExpiresAt: new Date(now.getTime() + 1), updatedAt: now, ...overrides });
   assert.equal(demoEnvironmentStatus(null, now), "FREE", "jamais ouverte");
   assert.equal(demoEnvironmentStatus(env({}), now), "IN_USE");
@@ -221,6 +222,51 @@ test("DEMO-1 : état d'une démo pour le suivi (utilisée, en préparation, libr
   assert.equal(demoEnvironmentStatus(env({ state: "PREPARING", leaseExpiresAt: null }), now), "PREPARING");
   const abandoned = new Date(now.getTime() - DEMO_PREPARING_STALE_MS - 1);
   assert.equal(demoEnvironmentStatus(env({ state: "PREPARING", updatedAt: abandoned }), now), "FREE", "préparation abandonnée");
+  // Comme TutelLiv : sans signe de vie depuis 30 min, la démo est « onglet fermé » (reprise possible), pas utilisée.
+  const silent = new Date(now.getTime() - DEMO_IDLE_MS - 1);
+  assert.equal(demoEnvironmentStatus(env({ updatedAt: silent }), now), "IDLE");
+  assert.equal(demoEnvironmentStatus(env({ updatedAt: new Date(now.getTime() - DEMO_IDLE_MS + 1000) }), now), "IN_USE");
+  assert.equal(demoEnvironmentStatus(env({ state: "READY", leaseExpiresAt: null, preparedAt: now }), now), "READY", "remise à neuf");
+  assert.equal(demoEnvironmentStatus(env({ state: "READY", leaseExpiresAt: null, preparedAt: null }), now), "FREE", "déjà utilisée");
+});
+
+test("DEMO-1 (comme TutelLiv) : une démo sans signe de vie depuis 30 min peut être reprise, en dernier recours", () => {
+  const pool = read("src/domains/demo/demo-pool.service.ts");
+  const claim = pool.split("async function claimEnvironment")[1]?.split("\nexport ")[0] ?? "";
+  // Pour un visiteur seulement (jamais par le cron ni la réserve), après les démos libres.
+  assert.match(claim, /const forVisitor = mode === "lease";/);
+  assert.match(claim, /OR \(\$\{forVisitor\} AND "state" = 'LEASED' AND "updated_at" < \$\{idleBefore\}\)/);
+  assert.match(claim, /ORDER BY CASE WHEN "state" = 'READY' THEN 0 WHEN "state" = 'LEASED' AND "lease_expires_at" >= \$\{now\} THEN 2 ELSE 1 END/);
+  // Signe de vie : seul le prêt en cours est touché ; 410 renvoie l'onglet abandonné vers /demo, une panne jamais.
+  assert.match(pool, /where: \{ leaseKeyHash: hashDemoLeaseToken\(token\), state: "LEASED", leaseExpiresAt: \{ gt: now \} \},\s*data: \{ updatedAt: now \}/);
+  const heartbeat = read("src/app/api/demo/heartbeat/route.ts");
+  assert.match(heartbeat, /status: 410/);
+  assert.match(heartbeat, /catch \(error\)[\s\S]*status: 204/);
+  const hook = read("src/features/demo/use-demo-heartbeat.ts");
+  assert.match(hook, /document\.visibilityState !== "visible"/);
+  assert.match(hook, /setInterval\(beat, DEMO_HEARTBEAT_MS\)/);
+  assert.match(read("src/features/demo/demo-bar.tsx"), /useDemoHeartbeat\(isDemo\);\s*if \(!isDemo\) return null;/);
+});
+
+test("DEMO-1 : remettre à neuf (visiteur « Recommencer », super admin « Remettre à neuf » et « Tout déconnecter »)", () => {
+  const pool = read("src/domains/demo/demo-pool.service.ts");
+  // Une démo n'est remise à neuf que libre et déjà utilisée : un visiteur ou une autre tâche ne la perd pas.
+  assert.match(pool, /where: \{ slot, state: "READY", preparedAt: null \},\s*data: \{ state: "PREPARING"/);
+  assert.match(pool, /prepareClaimed\(\{ \.\.\.env, cleanAnchor: null \}, now\)/);
+  // « Recommencer » relit la démo en base (sans point de départ propre) et garde le prêt.
+  const restart = pool.split("export async function restartLeasedDemo")[1]?.split("\nexport ")[0] ?? "";
+  assert.match(restart, /findDemoLease\(token, now\)/);
+  assert.match(restart, /syncDemoEnvironment\(env\.slot, now\)/);
+  const restartRoute = read("src/app/api/demo/restart/route.ts");
+  assert.match(restartRoute, /isOverRequestLimit\("demo-restart"/);
+  assert.match(restartRoute, /status: 410/);
+  // Super admin seulement ; une démo en préparation n'est pas touchée (409).
+  const admin = read("src/app/api/admin/demos/reset/route.ts");
+  assert.match(admin, /requireRole\(auth\.context, \["SUPER_ADMIN"\]\)/);
+  assert.match(admin, /status: 409/);
+  assert.match(admin, /after\(\(\) => recycleDemoEnvironments\(\[slot\]\)/);
+  assert.match(admin, /after\(\(\) => recycleDemoEnvironments\(slots,/);
+  assert.match(pool, /demoEnvironmentStatus\(\{ \.\.\.env, preparedAt: null \}, now\) === "PREPARING"\) return null/);
 });
 
 test("DEMO-1 : se déconnecter rend la démo (bouton « Quitter » et déconnexion ordinaire)", async (t) => {
@@ -241,11 +287,12 @@ test("DEMO-1 : se déconnecter rend la démo (bouton « Quitter » et déconnexi
   for (const unknown of [null, undefined]) await releaseDemoOnLogout(unknown);
   assert.equal(calls.length, 3, "compte pas encore connu : la démo est rendue quand même");
   const leave = read("src/app/api/demo/leave/route.ts");
-  assert.match(leave, /await releaseDemoLease\(token\);\s*await clearDemoLeaseCookie\(\);/);
+  assert.match(leave, /const slot = await releaseDemoLease\(token\);\s*await clearDemoLeaseCookie\(\);/);
   // Sans attendre le service d'authentification : le cookie de prêt ferme déjà la démo.
   assert.match(leave, /auth\.signOut\(\{ scope: "local" \}\)/);
-  // Une réserve est préparée après la réponse, pour le visiteur suivant.
-  assert.match(leave, /after\(\(\) => prepareSpareDemoEnvironment\(\)/);
+  // Comme TutelLiv : la démo rendue est remise à neuf aussitôt après la réponse, pour le visiteur suivant.
+  assert.match(leave, /if \(slot !== null\) after\(\(\) => recycleDemoEnvironments\(\[slot\]\)/);
+  assert.match(leave, /export const maxDuration = 60;/);
 });
 
 test("DEMO-1 « Tout déconnecter » : réservé au super admin, tous les prêts rendus, préparations en cours intactes", () => {

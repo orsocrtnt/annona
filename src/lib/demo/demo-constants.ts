@@ -16,6 +16,13 @@ export const DEMO_SHOP_MANAGER_CODE = "1234";
 export const DEMO_LEASE_MS = 4 * 60 * 60 * 1000;
 /** Nombre d'environnements de démo, donc de visiteurs simultanés (demande d'Orso du 23 novembre 2026 : 6). */
 export const DEMO_MAX_SLOTS = 6;
+/**
+ * Comme TutelLiv : une démo ouverte et visible envoie un signe de vie chaque minute (DEMO_HEARTBEAT_MS). Sans signe de
+ * vie depuis DEMO_IDLE_MS (onglet fermé sans se déconnecter), elle peut être reprise par un nouveau visiteur quand il
+ * n'y a plus de démo libre ; l'onglet abandonné, s'il revient, repart vers /demo.
+ */
+export const DEMO_HEARTBEAT_MS = 60 * 1000;
+export const DEMO_IDLE_MS = 30 * 60 * 1000;
 /** Un environnement resté « en préparation » plus longtemps est considéré comme abandonné (échec, coupure). */
 export const DEMO_PREPARING_STALE_MS = 10 * 60 * 1000;
 
