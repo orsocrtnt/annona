@@ -383,7 +383,12 @@ export async function getRoundsDay(companyId: string, day: DayLockState, db: Rou
     .sort((a, b) => a.name.localeCompare(b.name, "fr"));
 
   const withStop = new Set(stops.map((stop) => stop.orderId));
-  const unroutedOrders = dateOrders.filter((order) => (order.status === "LOCKED" || order.status === "PREPARED") && !withStop.has(order.id)).length;
+  // Seulement après l'heure limite (5 décembre 2026, recette de la démo) : avant, les envois aux points de vente sont
+  // déjà verrouillés à leur création (`shipment.service.ts`) mais les tournées ne sont pas encore calculées, et
+  // l'alerte « commandes verrouillées sans tournée » s'affichait à tort.
+  const unroutedOrders = day.closed
+    ? dateOrders.filter((order) => (order.status === "LOCKED" || order.status === "PREPARED") && !withStop.has(order.id)).length
+    : 0;
 
   const slotById = new Map(slots.map((slot) => [slot.id, slot]));
   const driverById = new Map(drivers.map((driver) => [driver.id, driver.name]));
