@@ -551,3 +551,12 @@ test("Droits : routes administrateur réservées à ADMIN, routes livreur à DRI
   assert.deepEqual([...(getPageAccessRule("/dashboard/rounds")?.roles ?? [])].sort(), ["ADMIN"]);
   assert.deepEqual([...(getPageAccessRule("/driver")?.roles ?? [])], ["DRIVER"]);
 });
+
+test("ADM-06 : « commandes verrouillées sans tournée » seulement après l'heure limite (envoi au point de vente déjà verrouillé)", async () => {
+  const { tables, db } = fixture();
+  // Envoi du laboratoire vers un point de vente : créé verrouillé, avant le calcul des tournées.
+  tables.order!.push(order("o5", "A", "M3"));
+  const openDay: DayLockState = { ...closedDay, closed: false, lockedAt: null };
+  assert.equal((await getRoundsDay("A", openDay, db)).unroutedOrders, 0);
+  assert.equal((await getRoundsDay("A", closedDay, db)).unroutedOrders, 1);
+});
