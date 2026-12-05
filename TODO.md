@@ -13,11 +13,11 @@
 | | Orso | Théo |
 |---|---|---|
 | Fait | **23** : DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **8** : DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **21** : AUDIT-MVP, UNIV-1, VIDEO-1, CARTE-1, DA-1, SEP-1, ACCES-1, MOBILE-1, AUTH-GOOGLE, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, RETOURS-2, DISPATCH-OPTIM | **3** : CADENCIER-1, RETOURS-1, RETOURS-3 |
+| À faire | **21** : AUDIT-MVP, UNIV-1, VIDEO-1, CARTE-1, DA-1, SEP-1, ACCES-1, MOBILE-1, AUTH-GOOGLE, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, RETOURS-2, DISPATCH-OPTIM | **4** : CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3 |
 
 **À faire par Claude**
 
-- DEMO-1 — Version de démo d'Annona, comme celle de TutelLiv (réécrire les 6 démos au volume allégé (`scripts/demo/rebuild-pool.ts`) quand la base aura récupéré son crédit ; Théo — valider les volumes allégés de la démo ; Orso — décision sur l'offre Pro de Supabase (voir l'entrée du 4 décembre) ; essayer « Tout déconnecter » sur `/admin/demos` (page écrite le 23 novembre, pas encore cliquée : le mot de passe du super admin de test est périmé dans `outputs/comptes-demo.json`) ; Claude — limite de débit ; Théo — relire la journée type (volumes, horaires, assortiment des boutiques, gâteaux) en essayant `/demo`)
+- Rien pour l'instant
 
 **À faire par Orso**
 
@@ -46,6 +46,7 @@
 **À faire par Théo**
 
 - CADENCIER-1 — Cadencier : quantités suggérées pour les envois aux points de vente (lot 2, demande 5) (valider la règle de calcul (voir « À trancher ») ; Claude — ensuite recette navigateur de l'écran des envois (production et atelier) sur la démo)
+- DEMO-1 — Version de démo d'Annona, comme celle de TutelLiv (valider les volumes allégés de la démo ; Orso — essayer « Tout déconnecter » sur `/admin/demos` (page écrite le 23 novembre, pas encore cliquée : le mot de passe du super admin de test est périmé dans `outputs/comptes-demo.json`) ; Claude — limite de débit ; Théo — relire la journée type (volumes, horaires, assortiment des boutiques, gâteaux) en essayant `/demo`)
 - RETOURS-1 — Tour complet de l'application et notes de retouches (finir le tour à la main : livreur en écriture (livrer, signaler un problème), application Android et super-admin, partie 2 de `docs/rapports/2026-11-16-tour-theo.md`)
 - RETOURS-3 — Retouches des notes du tour 2 de Théo (`outputs/notes-tour-2.md`, 24 novembre) : laboratoires nommés, production par point de vente, gérant, démo (regarder le site en ligne et valider ; renommer si besoin les laboratoires de l'entreprise de test dans Paramètres › Laboratoires (par défaut « Laboratoire de production » et « Second laboratoire »))
 
@@ -54,12 +55,12 @@ _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée
 
 ## Ce qu'il reste vraiment à faire (vue simple, à jour au 4 décembre 2026)
 
-**Démo en panne (4 décembre 2026, DEMO-1)** : la base gratuite `annona-dev` (taille Nano) a épuisé son crédit d'entrées-sorties disque, parce que chaque visite reconstruisait la démo en entier (environ 26 000 lignes effacées puis réécrites, jusqu'à trois fois par visite). Claude a réécrit la démo comme celle de TutelLiv (branche `orso/demo-synchro`) : une démo n'est plus reconstruite mais remise à l'heure (seules les lignes qui changent sont écrites), la réserve est préparée la nuit par un cron, les crons de verrouillage et de facturation ignorent les démos. Pas encore vérifié en ligne : la base était encore à court de crédit pendant l'essai local.
+**Démo en panne (4 décembre 2026, DEMO-1)** : la base gratuite `annona-dev` (taille Nano) a épuisé son crédit d'entrées-sorties disque, parce que chaque visite reconstruisait la démo en entier (environ 26 000 lignes effacées puis réécrites, jusqu'à trois fois par visite). Claude a réécrit la démo comme celle de TutelLiv (branche `orso/demo-synchro`) : une démo n'est plus reconstruite mais remise à l'heure (seules les lignes qui changent sont écrites), la réserve est préparée la nuit par un cron, les crons de verrouillage et de facturation ignorent les démos. **Réparée le 5 décembre** : base rechargée, les 6 démos réécrites au volume allégé et démo essayée en ligne (elle s'ouvre en moins de 8 s).
 - Fait le 4 décembre (feu vert d'Orso) : les 14 démos inutilisées (places 7 à 20, environ 330 000 lignes) sont effacées.
 - Démo allégée le 4 décembre (demande d'Orso, après comparaison avec TutelLiv : base de 28 Mo, contre 350 Mo pour Annona) : 26 clients par zone au lieu de 86, 6 à 10 produits par livraison au lieu de 15 à 20, 7 jours d'historique gardés. Environ 5 100 lignes par démo au lieu de 26 700, et une visite réécrit environ 730 lignes par heure d'écart au lieu de 3 800.
 - Théo : valider ces volumes de démo (une vingtaine d'arrêts par tournée du matin au lieu de 60 à 70 ; les volumes réels restent la référence du métier).
-- Claude : réécrire les 6 démos au nouveau volume avec `scripts/demo/rebuild-pool.ts --apply`, une fois la base rechargée et la version allégée en ligne, puis essayer la démo en ligne.
-- Orso : dire si `annona-dev` passe à l'offre Pro de Supabase ; sinon, attendre la recharge du crédit avant l'essai en ligne.
+- Fait le 5 décembre vers 2 h UTC : les 6 démos réécrites au nouveau volume (environ 380 commandes chacune au lieu de 1 350, 45 à 55 s par démo), puis `/demo` essayée dans Chrome (gérant : tableau de bord et tournées affichés, sortie par « Quitter »).
+- Orso : l'offre Pro de Supabase n'est plus nécessaire pour l'instant ; à reconsidérer seulement si la démo ralentit de nouveau avec beaucoup de visites.
 - Écrit le 4 décembre au soir (branche `orso/demo-recyclage`) : comme TutelLiv, une démo quittée est remise à neuf aussitôt ; une démo sans signe de vie depuis 30 min (onglet fermé) peut être reprise ; « Recommencer la démo » pour le visiteur ; « Remettre à neuf » par démo et « Tout déconnecter » (qui remet aussi à neuf) sur `/admin/demos`. Pas encore cliqué dans le navigateur (base lente).
 
 **Cadencier (1er décembre 2026, CADENCIER-1)** : Théo a tranché, il est à créer. Écrit par Claude : l'écran « Envois aux points de vente » suggère pour chaque produit la moyenne des ventes des 4 mêmes jours de la semaine (clôture du soir) ; le laboratoire garde la main. Volumes de la démo et chiffres de la vidéo passés aux ordres de grandeur de Théo (420 baguettes, 8 à 15 pièces par gâteau).
@@ -365,7 +366,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **DEMO-1 — Version de démo d'Annona, comme celle de TutelLiv.**
 
-  **Qui : Claude — réécrire les 6 démos au volume allégé (`scripts/demo/rebuild-pool.ts`) quand la base aura récupéré son crédit ; Théo — valider les volumes allégés de la démo ; Orso — décision sur l'offre Pro de Supabase (voir l'entrée du 4 décembre) ; essayer « Tout déconnecter » sur `/admin/demos` (page écrite le 23 novembre, pas encore cliquée : le mot de passe du super admin de test est périmé dans `outputs/comptes-demo.json`) ; Claude — limite de débit ; Théo — relire la journée type (volumes, horaires, assortiment des boutiques, gâteaux) en essayant `/demo`.**
+  **Qui : Théo — valider les volumes allégés de la démo ; Orso — essayer « Tout déconnecter » sur `/admin/demos` (page écrite le 23 novembre, pas encore cliquée : le mot de passe du super admin de test est périmé dans `outputs/comptes-demo.json`) ; Claude — limite de débit ; Théo — relire la journée type (volumes, horaires, assortiment des boutiques, gâteaux) en essayant `/demo`.**
 
   - **Sortie et remise à neuf comme TutelLiv (4 décembre 2026 au soir, Claude d'Orso, branche `orso/demo-recyclage`, demande d'Orso : « quand quelqu'un se déconnecte ça fasse comme TutelLiv et qu'on ait un système pour reset les démos »)** :
     - **Sortie** (`/api/demo/leave`) : la démo rendue est remise à neuf aussitôt après la réponse (`recycleDemoEnvironments`, `maxDuration = 60`), au lieu d'attendre le visiteur suivant. Une démo n'est prise pour la remise à neuf que libre et déjà utilisée (`READY`, `preparedAt` vide) ; en cas d'échec ou de coupure, elle l'est au prochain prêt ou par le cron de la nuit, comme avant.
@@ -398,6 +399,12 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
     - **État laissé** : place 2 vidée (ni commandes, ni clients, ni catalogue ; entreprise et comptes gardés), rangée prête mais sans préparation : son prochain prêt ou le script la réécrit. Places 3 à 6 : anciennes démos, encore au gros volume.
     - **Non vérifié** : réécriture des démos, démo en ligne.
     - **Suite** : quand la base répond normalement (un comptage de `order_lines` en quelques secondes), relancer `npx dotenv -e .env.local -- tsx scripts/demo/rebuild-pool.ts --apply` (place 1 comprise après 20 h 52 UTC), puis essayer `/demo` en ligne.
+  - **Réécriture des démos faite (5 décembre 2026, vers 2 h UTC, Claude d'Orso, demande d'Orso : « fais une vérif »)** :
+    - **Base rechargée** : `SELECT 1` en 0,5 à 0,6 s (4,3 s la veille au soir), comptage de `order_lines` en 0,5 à 1,4 s, lecture de la réserve en 0,9 s (24 s la veille).
+    - **`rebuild-pool.ts --apply`** (lancé depuis `origin/base` à jour, PR #115 comprise) : places 1 à 6 réécrites, chacune en 43 à 55 s (environ 27 000 anciennes lignes effacées par lots, puis écriture de la nouvelle démo en 27 à 30 s). Après : 6 places prêtes, sans erreur, 371 à 390 commandes chacune (1 313 à 1 376 avant).
+    - **Essai en ligne dans Chrome** : `/demo` → Gérant : tableau de bord ouvert en moins de 8 s (51 commandes du jour, 4 tournées en cours, carte en direct) ; page Tournées affichée ; « Quitter » ramène sur `/demo`.
+    - **Remarqué, non examiné** : sur la page Tournées de la démo, jour « Demain », le message « 2 commandes verrouillées sans tournée » s'affiche alors que les commandes sont encore ouvertes jusqu'à 17 h.
+    - **Non vérifié** : les autres espaces de la démo (client, laboratoires, point de vente, livreur), plusieurs visites de suite, passage du cron de nuit sur Vercel.
     - **Travail parallèle repéré** : une autre session modifiait au même moment, dans le dossier principal, `demo-pool.service.ts`, `demo-bar.tsx`, la page `/admin/demos` et ajoutait `/api/demo/heartbeat` et `/api/demo/restart` (non commité). Pour ne pas s'y mêler, ce travail-ci a été fait dans une copie à part (`git worktree`, `../Annona-wt-demo`) ; les deux ne touchent pas les mêmes fichiers.
     - **Suite** : Claude convertit les places restantes quand la base répond normalement (le cron de nuit peut aussi s'en charger, une ou deux par nuit) ; Orso décide de l'offre Pro ; puis recette cliquée en ligne.
   - **Démo en panne en ligne (4 décembre 2026, Claude d'Orso, demandes d'Orso : « regarde pourquoi la démo marche pas », « regarde si tu peux régler », « vérifie que tout fonctionne »)** : `POST /api/demo/start` en 500 après 16 à 18 s. Cause : la base `annona-dev` (organisation Supabase « Dev gratuit », offre gratuite, taille Nano) a épuisé son crédit d'entrées-sorties disque. Bandeau Supabase « Your project is about to deplete its Disk IO Budget » (débit ramené à 5 Mo/s) ; journaux Postgres : `SELECT * FROM pgbouncer.get_auth($1)` en 13 s, d'où les délais de connexion de 15 s au pooler (ports 6543 et 5432) et Auth en 504 (38 s). Pas de pause, pas de manque de connexions (6 sur 60), pas d'incident Supabase, crons GitHub arrêtés depuis le 8 novembre, crons Vercel trois fois par jour.
