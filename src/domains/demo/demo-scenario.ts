@@ -538,9 +538,13 @@ export function buildDemoScenario({ slot, now }: { slot: number; now: Date }): D
       cakesByShipment.set(shipmentKey, [...(cakesByShipment.get(shipmentKey) ?? []), cakeOrder]);
     }
   }
-  // Un livreur par tournée : les quatre tournées du jour roulent en même temps. Le livreur de démo fait le soir Nord.
-  const driverFor = (zone: ZoneKey, period: PeriodKey) =>
-    zone === "nord" ? (period === "soir" ? users[2]!.id : users[5]!.id) : period === "soir" ? users[3]!.id : users[6]!.id;
+  // Un livreur par tournée : les quatre tournées du jour roulent en même temps. Le livreur de démo fait le soir Nord ;
+  // le dimanche, sans tournée du soir, il fait le matin Nord, pour avoir toujours une tournée à suivre (retour de Théo
+  // du 7 décembre 2026 : « le compte livreur n'a pas de tournée attribuée »).
+  const driverFor = (zone: ZoneKey, period: PeriodKey, sunday: boolean) => {
+    if (zone === "nord") return period === "soir" || sunday ? users[2]!.id : users[5]!.id;
+    return period === "soir" ? users[3]!.id : users[6]!.id;
+  };
 
   // Commande récurrente : le deuxième client du matin Nord, du lundi au samedi.
   const recurringPlan = plans[1]!;
@@ -754,7 +758,7 @@ export function buildDemoScenario({ slot, now }: { slot: number; now: Date }): D
             id: roundId,
             date: dbDate(day),
             slotId: slotId(zone, period),
-            driverId: driverFor(zone, period),
+            driverId: driverFor(zone, period, sunday),
             name: `Tournée ${zone === "nord" ? "Nord" : "Sud"} ${period}`,
             status: roundStatus,
             startedAt: roundStatus === "IN_PROGRESS" || roundStatus === "COMPLETED" ? at(window.start) : null,

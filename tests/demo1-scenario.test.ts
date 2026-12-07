@@ -128,6 +128,22 @@ test("DEMO-1 : à 21h, le livreur de démo a encore des arrêts à faire ; le le
   assert.ok(tomorrowRounds.length >= 2 && tomorrowRounds.every((round) => round.status === "DRAFT"));
 });
 
+test("DEMO-1 : le livreur de démo a une tournée en cours chaque jour de la semaine, dimanche compris, à toute heure", () => {
+  // Du lundi 16 au dimanche 22 novembre 2026 : le dimanche n'a pas de tournée du soir, le livreur prend le matin Nord.
+  for (let day = 16; day <= 22; day += 1) {
+    for (const hour of [1, 9, 15, 21]) {
+      const now = new Date(Date.UTC(2026, 10, day, hour - 1));
+      const scenario = buildDemoScenario({ slot: 4, now });
+      const driver = scenario.users.find((user) => user.persona === "driver")!;
+      const dayDb = new Date(Date.UTC(2026, 10, day)).getTime();
+      const own = scenario.rounds.filter((round) => time(round.date) === dayDb && round.driverId === driver.id);
+      assert.equal(own.length, 1, `${day} novembre ${hour}h`);
+      assert.equal(own[0]!.status, "IN_PROGRESS");
+      assert.ok(scenario.stops.some((stop) => stop.roundId === own[0]!.id && stop.status === "PENDING"), `${day} novembre ${hour}h`);
+    }
+  }
+});
+
 test("DEMO-1 : le client de démo n'a pas commandé pour demain, mais a sa commande de la semaine dernière à recopier", () => {
   for (const hour of [9, 21]) {
     const scenario = buildDemoScenario({ slot: 5, now: at(hour) });
