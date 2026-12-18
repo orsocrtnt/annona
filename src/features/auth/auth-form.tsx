@@ -31,6 +31,7 @@ import { AUTH_TIMEOUT_MESSAGE, RequestTimeoutError, requestJsonWithTimeout } fro
 import { createSubmitGuard } from "@/features/auth/submit-guard";
 import { GoogleButton, GoogleDivider } from "@/features/auth/google-button";
 import { loginNotice } from "@/features/auth/login-notice";
+import { releaseDemoOnLogout } from "@/lib/demo/demo-logout";
 
 type AuthMode = "login" | "forgot-password" | "reset-password";
 type PasswordLink =
@@ -73,13 +74,15 @@ function LoginNoticeAlert() {
 interface AuthFormProps {
   mode: AuthMode;
   loginContext?: LoginContext;
+  /** VITRINE-2 : une démo est encore ouverte dans ce navigateur ; elle est rendue avant la vraie connexion. */
+  demoActive?: boolean;
 }
 
 /** Champs de la connexion : 52 px de haut, bordure contrastée (3:1) en Light comme en Dark. */
 const loginInputClass =
   "h-[52px] rounded-[14px] border-[#85858f] bg-card px-4 text-base dark:border-input";
 
-export function AuthForm({ mode, loginContext = "company" }: AuthFormProps) {
+export function AuthForm({ mode, loginContext = "company", demoActive = false }: AuthFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const router = useRouter();
@@ -160,6 +163,8 @@ export function AuthForm({ mode, loginContext = "company" }: AuthFormProps) {
   const submitLogin = async (data: LoginInput) => {
     setError(null);
     const normalizedEmail = data.email.trim().toLowerCase();
+    // VITRINE-2 : la démo encore ouverte est rendue (et remise à neuf) avant d'ouvrir la session du vrai compte.
+    if (demoActive) await releaseDemoOnLogout(null);
     const res = await requestJsonWithTimeout("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
