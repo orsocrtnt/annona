@@ -40,7 +40,7 @@ test("VITRINE-2 : la connexion d'un vrai compte rend d'abord la démo ouverte", 
 
 test("VITRINE-2 : rubrique « Nous contacter », adresse lue dans la configuration seulement", () => {
   const page = read("src/features/vitrine/vitrine-page.tsx");
-  assert.match(page, /<a className="link" href="#contact">Contact<\/a>/);
+  assert.match(read("src/features/vitrine/vitrine-sections.ts"), /\{ id: "contact", label: "Contact" \}/);
   assert.match(page, /<section id="contact"/);
   assert.match(page, /SUPPORT_EMAIL \?/);
   assert.match(page, /href=\{`mailto:\$\{SUPPORT_EMAIL\}`\}/);
