@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
+import { BackToHomeLink } from "@/features/auth/back-to-home-link";
 import { Button } from "@/components/ui/button";
 import type { DemoPersona } from "@/domains/demo/demo-scenario";
 import { DEMO_PERSONA_LABELS, DEMO_PERSONA_ORDER } from "@/lib/demo/demo-constants";
@@ -50,13 +50,7 @@ export function DemoLauncher() {
   return (
     <div className="w-full max-w-[560px] animate-slide-up motion-reduce:animate-none">
       {/* VITRINE-3 : flèche de retour à l'accueil du site (vitrine), au-dessus du titre. */}
-      <Link
-        href="/"
-        className="-ml-2 mb-4 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-text-secondary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        Retour à l&apos;accueil
-      </Link>
+      <BackToHomeLink />
       <h1 className="text-center text-4xl font-bold">Essayer Annona</h1>
       <p className="mx-auto mt-3 max-w-[440px] text-center text-base text-text-secondary">
         Une entreprise fictive, sa journée de livraisons remise à l&apos;heure. Rien n&apos;est envoyé : ni e-mail, ni
