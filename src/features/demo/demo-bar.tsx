@@ -73,10 +73,11 @@ export function DemoBar({ aboveBottomNav = false }: { aboveBottomNav?: boolean }
     setBusy(null);
   }
 
-  async function leave() {
-    setBusy("leave");
+  /** « Quitter » ramène au choix des espaces (/demo) ; « Retour au site » (VITRINE-2) ramène à la vitrine (/). */
+  async function leave(destination: "/demo" | "/" = "/demo") {
+    setBusy(destination === "/" ? "site" : "leave");
     await fetch("/api/demo/leave", { method: "POST" }).catch(() => null);
-    window.location.assign("/demo");
+    window.location.assign(destination);
   }
 
   const currentPersona = DEMO_PERSONA_ORDER.find((persona) => pathname.startsWith(SPACE_PREFIX[persona]));
@@ -122,6 +123,14 @@ export function DemoBar({ aboveBottomNav = false }: { aboveBottomNav?: boolean }
           >
             {busy === "restart" ? "Remise à neuf…" : confirmRestart ? "Tout effacer et recommencer ?" : "Recommencer la démo"}
           </button>
+          <button
+            type="button"
+            onClick={() => leave("/")}
+            disabled={busy !== null}
+            className="min-h-11 rounded-xl px-3 text-left font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd60a] disabled:cursor-default"
+          >
+            {busy === "site" ? "Retour au site…" : "← Retour au site"}
+          </button>
         </nav>
       )}
       <div className="flex items-center gap-1 rounded-full bg-[#0d0d12] p-1 pl-1.5 text-sm text-white shadow-lg">
@@ -140,7 +149,7 @@ export function DemoBar({ aboveBottomNav = false }: { aboveBottomNav?: boolean }
         </button>
         <button
           type="button"
-          onClick={leave}
+          onClick={() => leave()}
           disabled={busy !== null}
           className="min-h-10 rounded-full px-3 font-medium text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd60a] max-md:min-h-11"
         >

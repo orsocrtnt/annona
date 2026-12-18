@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SUPPORT_EMAIL } from "@/lib/constants";
 import { VitrineHeroAndDay } from "./vitrine-day";
 import "./vitrine.css";
 
@@ -50,6 +51,7 @@ export function VitrinePage() {
             <a className="link" href="#journee">La journée</a>
             <a className="link" href="#avantages">Avantages</a>
             <a className="link" href="#roles">Rôles</a>
+            <a className="link" href="#contact">Contact</a>
             <Link className="link" href="/login">Se connecter</Link>
             <Link className="btn btn-ink" href="/demo">Essayer la démo</Link>
           </nav>
@@ -106,6 +108,25 @@ export function VitrinePage() {
               <p>Passez une commande comme un client, puis ouvrez l&apos;espace production et la tournée du livreur.</p>
             </div>
             <Link className="btn btn-ink btn-lg" href="/demo">Ouvrir la démo</Link>
+          </div>
+        </section>
+
+        <section id="contact" className="wrap contact">
+          <div className="contact-card">
+            <div>
+              <h2>Nous contacter</h2>
+              <p>
+                Une question, un projet, une démonstration avec nous ? Nous répondons aux fournisseurs qui livrent des
+                professionnels : boulangerie, glace, viande, boissons…
+              </p>
+            </div>
+            {SUPPORT_EMAIL ? (
+              <a className="btn btn-ink btn-lg" href={`mailto:${SUPPORT_EMAIL}`}>
+                Écrire à {SUPPORT_EMAIL}
+              </a>
+            ) : (
+              <p className="contact-soon">Notre adresse de contact arrive très bientôt. En attendant, essayez la démo.</p>
+            )}
           </div>
         </section>
       </main>

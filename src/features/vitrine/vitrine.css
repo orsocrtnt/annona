@@ -161,7 +161,13 @@ html:has(.vitrine) { scroll-behavior: smooth; }
 .vitrine .scope li { display: flex; gap: 10px; align-items: baseline; }
 .vitrine .scope li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; transform: translateY(-1px); background: var(--ink); }
 .vitrine .scope .no li::before { background: none; border: 1.5px solid var(--muted); }
-.vitrine .cta { padding-block: 112px 88px; }
+.vitrine .cta { padding-block: 112px 0; }
+.vitrine .contact { padding-block: 16px 88px; }
+.vitrine .contact-card { border: 1px solid var(--line); border-radius: 32px; padding: clamp(28px, 6vw, 64px); display: flex; justify-content: space-between; align-items: center; gap: 28px; flex-wrap: wrap; }
+.vitrine .contact-card h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); line-height: 1.1; }
+.vitrine .contact-card p { margin-top: 12px; font-size: 18px; color: var(--ink-2); max-width: 34em; }
+.vitrine .contact-card .btn { overflow-wrap: anywhere; }
+.vitrine .contact-card .contact-soon { margin-top: 0; font-size: 16px; color: var(--muted); max-width: 22em; }
 .vitrine .cta-card { background: var(--sun); border-radius: 32px; padding: clamp(28px, 6vw, 64px); display: flex; justify-content: space-between; align-items: center; gap: 28px; flex-wrap: wrap; }
 .vitrine .cta-card h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); line-height: 1.1; max-width: 18ch; }
 .vitrine .cta-card p { margin-top: 12px; font-size: 18px; color: var(--ink-2); max-width: 34em; }
