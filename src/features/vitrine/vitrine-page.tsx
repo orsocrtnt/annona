@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 import { VitrineHeroAndDay } from "./vitrine-day";
+import { VitrineNav } from "./vitrine-nav";
 import "./vitrine.css";
 
 const GAINS: Array<[string, string]> = [
@@ -47,14 +48,7 @@ export function VitrinePage() {
             </svg>
             Annona
           </a>
-          <nav className="topnav" aria-label="Sections">
-            <a className="link" href="#journee">La journée</a>
-            <a className="link" href="#avantages">Avantages</a>
-            <a className="link" href="#roles">Rôles</a>
-            <a className="link" href="#contact">Contact</a>
-            <Link className="link" href="/login">Se connecter</Link>
-            <Link className="btn btn-ink" href="/demo">Essayer la démo</Link>
-          </nav>
+          <VitrineNav />
         </div>
       </header>
 

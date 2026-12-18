@@ -45,6 +45,8 @@ html:has(.vitrine) { scroll-behavior: smooth; }
 .vitrine .topnav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .vitrine .topnav a.link { text-decoration: none; color: var(--ink-2); font-size: 15px; padding: 10px 12px; border-radius: 999px; }
 .vitrine .topnav a.link:hover { background: var(--mist); color: var(--ink); }
+/* VITRINE-3 : rubrique en cours grisée, comme au survol. */
+.vitrine .topnav a.link[aria-current="location"] { background: var(--mist); color: var(--ink); font-weight: 500; }
 .vitrine .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; cursor: pointer; text-decoration: none; font-weight: 500; border-radius: 999px; padding: 12px 20px; min-height: 44px; font-size: 15px; transition: transform .15s ease, background-color .15s ease; }
 .vitrine .btn:active { transform: scale(.97); }
 .vitrine .btn-ink { background: var(--ink); color: #ffffff; }

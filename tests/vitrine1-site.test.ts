@@ -29,7 +29,11 @@ test("VITRINE-1 : l'accueil sert la vitrine au lieu de renvoyer vers la connexio
 });
 
 test("VITRINE-1 : la démo et la connexion sont sur le même site", () => {
-  const sources = [read("src/features/vitrine/vitrine-page.tsx"), read("src/features/vitrine/vitrine-day.tsx")].join("\n");
+  const sources = [
+    read("src/features/vitrine/vitrine-page.tsx"),
+    read("src/features/vitrine/vitrine-day.tsx"),
+    read("src/features/vitrine/vitrine-nav.tsx"),
+  ].join("\n");
   assert.ok((sources.match(/href="\/demo"/g) ?? []).length >= 3, "trois boutons vers /demo (barre, accroche, fin de page)");
   assert.match(sources, /href="\/login"/);
   // Plus aucun lien vers une autre adresse (l'ancienne vitrine ouvrait annona-gray.vercel.app dans un nouvel onglet).
