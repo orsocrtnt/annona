@@ -25,6 +25,7 @@ import type {
 import { clearPendingCredentials } from "@/lib/storage/pending-credentials";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/features/auth/auth-shell";
+import { BackToHomeLink } from "@/features/auth/back-to-home-link";
 import type { LoginContext } from "@/features/auth/login-space";
 import { useApplyLoginSession } from "@/features/auth/login-session";
 import { AUTH_TIMEOUT_MESSAGE, RequestTimeoutError, requestJsonWithTimeout } from "@/features/auth/request-timeout";
@@ -254,6 +255,8 @@ export function AuthForm({ mode, loginContext = "company", demoActive = false }:
   return (
     <AuthShell>
         <div className="w-full max-w-[420px] animate-slide-up motion-reduce:animate-none">
+          {/* VITRINE-4 : même flèche que sur le choix des comptes de la démo, vers la vitrine. */}
+          {mode === "login" && <BackToHomeLink />}
           {mode === "login" && (
             <div className="mb-4 flex justify-center" aria-hidden>
               {/* Icône Annona (version claire ou sombre selon le thème). */}

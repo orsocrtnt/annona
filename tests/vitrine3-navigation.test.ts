@@ -13,11 +13,25 @@ const read = (path: string) => readFileSync(fileURLToPath(new URL(path, root)), 
 
 test("VITRINE-3 : l'écran de choix des comptes de la démo a une flèche vers l'accueil", () => {
   const launcher = read("src/features/demo/demo-launcher.tsx");
-  const link = launcher.indexOf('href="/"');
-  assert.ok(link > 0, "lien vers /");
-  assert.ok(link < launcher.indexOf("<h1"), "placé au-dessus du titre");
-  assert.match(launcher, /<ArrowLeft/);
-  assert.match(launcher, /Retour à l&apos;accueil/);
+  const link = launcher.indexOf("<BackToHomeLink />");
+  assert.ok(link > 0, "flèche présente");
+  assert.ok(link < launcher.indexOf("<h1"), "placée au-dessus du titre");
+});
+
+test("VITRINE-4 : la page de connexion a la même flèche, au-dessus du logo et du titre", () => {
+  const form = read("src/features/auth/auth-form.tsx");
+  const link = form.indexOf('{mode === "login" && <BackToHomeLink />}');
+  assert.ok(link > 0, "flèche sur la connexion seulement (pas sur mot de passe oublié ni nouveau mot de passe)");
+  assert.ok(link < form.indexOf("<BrandMark"), "au-dessus du logo");
+  assert.ok(link < form.indexOf("<h1"), "au-dessus du titre");
+});
+
+test("VITRINE-4 : flèche commune vers /, masquée dans l'application mobile", () => {
+  const back = read("src/features/auth/back-to-home-link.tsx");
+  assert.match(back, /href="\/"/);
+  assert.match(back, /<ArrowLeft/);
+  assert.match(back, /Retour à l&apos;accueil/);
+  assert.match(back, /useEffect\(\(\) => setNative\(isNativeApp\(\)\), \[\]\);\s*if \(native\) return null;/);
 });
 
 test("VITRINE-3 : rubriques de la barre dans l'ordre de la page", () => {
