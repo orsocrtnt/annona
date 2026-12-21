@@ -204,7 +204,8 @@ export function companyPlanView(plan: CompanyPlan): CompanyPlanView {
     subscriptionStatus: plan.billing.subscriptionStatus ?? null,
     currentPeriodEnd: plan.billing.currentPeriodEnd ?? null,
     paymentFailedAt: plan.billing.paymentFailedAt ?? null,
-    hasSubscription: Boolean(plan.billing.stripeSubscriptionId),
+    // Un abonnement résilié ne compte plus : un nouveau paiement en ligne est proposé.
+    hasSubscription: Boolean(plan.billing.stripeSubscriptionId) && plan.billing.subscriptionStatus !== "canceled",
   };
 }
 

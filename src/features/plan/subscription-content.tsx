@@ -26,7 +26,7 @@ import {
   type PlanOptionKey,
   type PlanTier,
 } from "@/domains/company/plan";
-import { readStoredPlanChoice } from "@/features/plan/plan-choice-storage";
+import { clearStoredPlanChoice, readStoredPlanChoice } from "@/features/plan/plan-choice-storage";
 import { fr } from "@/lib/i18n/fr";
 
 const t = fr.plan;
@@ -51,7 +51,7 @@ export function SubscriptionContent() {
   // Choix fait sur la vitrine avant l'inscription (gardé dans ce navigateur), sinon l'offre actuelle.
   useEffect(() => {
     if (!plan.data) return;
-    const stored = readStoredPlanChoice();
+    const stored = plan.data.hasSubscription ? null : readStoredPlanChoice();
     if (stored) {
       setTier(stored.tier);
       setChosen(stored.options);
@@ -63,7 +63,10 @@ export function SubscriptionContent() {
 
   useEffect(() => {
     const result = params.get("paiement");
-    if (result === "ok") toast.success("Paiement enregistré : votre offre se met à jour dans un instant.");
+    if (result === "ok") {
+      clearStoredPlanChoice();
+      toast.success("Paiement enregistré : votre offre se met à jour dans un instant.");
+    }
     if (result === "annule") toast("Paiement annulé : rien n'a été prélevé.");
   }, [params]);
 
@@ -75,6 +78,19 @@ export function SubscriptionContent() {
         body: JSON.stringify({ tier, options: chosen }),
       }),
     onSuccess: ({ url }) => window.location.assign(url),
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const update = useMutation({
+    mutationFn: () =>
+      call<{ changed: boolean }>("/api/billing/subscription", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tier, options: chosen }),
+      }),
+    onSuccess: ({ changed }) => {
+      toast.success(changed ? "Abonnement modifié : vos options se mettent à jour dans un instant." : "Rien à changer.");
+      window.setTimeout(() => void plan.refetch(), 3000);
+    },
     onError: (error: Error) => toast.error(error.message),
   });
   const portal = useMutation({
@@ -158,12 +174,12 @@ export function SubscriptionContent() {
         </CardContent>
       </Card>
 
-      {!current.hasSubscription ? (
+      {!current.hasSubscription || current.onlinePayment ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Choisir mon offre</CardTitle>
+            <CardTitle className="text-base">{current.hasSubscription ? "Changer d'offre" : "Choisir mon offre"}</CardTitle>
             <CardDescription>
-              Le socle est toujours compris ; ajoutez les options utiles. Prix hors taxes, par mois, sans engagement. Mise en service
+              Le socle est toujours compris ; ajoutez les options utiles. Prix hors taxes, par mois, TVA 20 % en plus, sans engagement. Mise en service
               (import du catalogue et des clients, formation) : {PLAN_ONBOARDING_FEE.min} à {PLAN_ONBOARDING_FEE.max} €, offerte avec un engagement d&apos;un an.
             </CardDescription>
           </CardHeader>
@@ -207,7 +223,9 @@ export function SubscriptionContent() {
               <p className="text-sm tabular-nums">
                 {t.total} : <span className="text-lg font-semibold">{euros(total)}</span>
               </p>
-              {current.onlinePayment ? (
+              {current.onlinePayment && current.hasSubscription ? (
+                <Button loading={update.isPending} onClick={() => update.mutate()}>Mettre à jour l&apos;abonnement</Button>
+              ) : current.onlinePayment ? (
                 <Button loading={checkout.isPending} onClick={() => checkout.mutate()}>Payer en ligne</Button>
               ) : (
                 <p className="text-sm text-muted-foreground">Le paiement en ligne n&apos;est pas encore ouvert. {t.contact}</p>
