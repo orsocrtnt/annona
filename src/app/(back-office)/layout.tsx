@@ -16,6 +16,19 @@ import { canOpenPage } from "@/lib/permissions/page-access";
 import { miniAdminModules } from "@/lib/permissions/mini-admin";
 import { useSpaceNames } from "@/hooks/use-space-names";
 import { BackToDashboard, shouldShowBackToDashboard } from "@/features/navigation/back-to-dashboard";
+import { OptionLocked } from "@/features/plan/option-locked";
+import { pageLockedOption } from "@/lib/permissions/plan-access";
+import { fr } from "@/lib/i18n/fr";
+import type { NavItem } from "@/types";
+
+/** STRIPE-1 : une entrée dont l'option n'est pas incluse reste au menu, marquée « Option ». */
+function markLockedItems(items: NavItem[], company: unknown): NavItem[] {
+  return items.map((item) =>
+    pageLockedOption(item.href, { settings: (company as { settings?: unknown } | null | undefined)?.settings })
+      ? { ...item, badge: fr.plan.navBadge, badgeLabel: fr.plan.navBadgeLabel, badgeTone: "muted" as const }
+      : item
+  );
+}
 
 export default function BackOfficeRootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -42,10 +55,12 @@ export default function BackOfficeRootLayout({ children }: { children: React.Rea
     // Lot 1, demande 4 : le menu ne montre que les pages ouvertes au compte (mini admin : ses fonctionnalités).
     if (user?.role.systemRole === "ADMIN") {
       const subject = { role: user.role.systemRole, permissions, modules: miniAdminModules(user) };
-      return applyCompanyNavBadges(items.filter((item) => canOpenPage(item.href, subject)), supportSummary);
+      return markLockedItems(applyCompanyNavBadges(items.filter((item) => canOpenPage(item.href, subject)), supportSummary), user.company);
     }
-    return items;
+    return markLockedItems(items, user?.company);
   }, [user, permissions, pathname, isSuperAdmin, adminBadges, spaceNames, supportSummary]);
+  // STRIPE-1 : page d'une option non incluse remplacée par « Option non incluse » (la garde serveur refuse aussi).
+  const lockedOption = !isSuperAdmin && user ? pageLockedOption(pathname, user.company) : null;
 
   return (
     <>
@@ -55,7 +70,7 @@ export default function BackOfficeRootLayout({ children }: { children: React.Rea
         headerActions={isSuperAdmin ? <AdminGlobalSearch /> : undefined}
       >
         {shouldShowBackToDashboard(user?.role.systemRole, pathname) ? <BackToDashboard /> : null}
-        {children}
+        {lockedOption ? <OptionLocked option={lockedOption} /> : children}
       </BackOfficeLayout>
     </>
   );

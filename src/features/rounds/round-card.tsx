@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, GripVertical, KeyRound, ListOrdered, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, KeyRound, ListOrdered, Lock, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { AdminRoundView } from "@/domains/round/round.types";
 import { timeLabel } from "@/lib/format/delivery-date";
 import { fr } from "@/lib/i18n/fr";
+import { useHasOption } from "@/hooks/use-company-plan";
 import { cn } from "@/lib/utils";
 
 const t = fr.rounds;
@@ -46,6 +47,7 @@ export function RoundCard(props: RoundCardProps) {
   const { round, color, siblings, drivers, selected, busy, drag, onSelect, onAssign, onReorder, onMove, onOptimize, onDelete, onDragChange } = props;
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const editable = round.status === "DRAFT" || round.status === "ASSIGNED" || round.status === "IN_PROGRESS";
+  const autoRounds = useHasOption("autoRounds");
   const canDrop = (state: DragState | null) => editable && state !== null && (state.roundId === round.id || siblings.some((sibling) => sibling.id === state.roundId));
 
   /** L'arrêt glissé est lu dans le transfert (et non l'état React, pas encore à jour au premier survol). */
@@ -108,8 +110,17 @@ export function RoundCard(props: RoundCardProps) {
             </SelectContent>
           </Select>
           {editable && round.stops.length > 1 ? (
-            <Button variant="outline" size="sm" onClick={onOptimize} disabled={busy} aria-label={t.optimizeOf(round.name)}>
-              <ListOrdered aria-hidden />
+            // STRIPE-1 : sans l'option « Tournées automatiques », le bouton reste visible mais désactivé.
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onOptimize}
+              disabled={busy || !autoRounds}
+              aria-label={t.optimizeOf(round.name)}
+              title={autoRounds ? undefined : fr.plan.optimizeLocked}
+              data-option-locked={autoRounds ? undefined : "autoRounds"}
+            >
+              {autoRounds ? <ListOrdered aria-hidden /> : <Lock aria-hidden />}
               {t.optimize}
             </Button>
           ) : null}

@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { CompanyFileView } from "@/features/admin/company/company-file-view";
 import { CompanyConfigCard } from "@/features/admin/company/company-config-card";
+import { CompanyPlanCard } from "@/features/admin/company/company-plan-card";
 import { useAdminCompany } from "@/features/admin/hooks";
 import { isInitialQueryLoading } from "@/lib/query/is-initial-loading";
 
@@ -30,6 +31,7 @@ export default function CompanyDetailPage() {
       <CompanyFileView company={company} />
       {/* PLA-02 : configuration de départ (nom, heure limite, fuseau, rappel), hors fiche en lecture seule. */}
       <CompanyConfigCard companyId={company.id} />
+      <CompanyPlanCard companyId={company.id} />
     </div>
   );
 }
