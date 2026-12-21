@@ -73,6 +73,9 @@ html:has(.vitrine) { scroll-behavior: smooth; }
 .vitrine .hero-art .disc { position: absolute; left: 50%; bottom: 27%; width: 46%; aspect-ratio: 2 / 1; transform: translateX(-50%); background: var(--sun); border-radius: 999px 999px 0 0; }
 .vitrine .hero-art .bar { position: absolute; left: 9%; right: 9%; bottom: calc(27% - 12px); height: 12px; border-radius: 6px; background: var(--ink); }
 .vitrine .hero-art .legend { position: absolute; left: 9%; right: 9%; bottom: 9%; display: flex; justify-content: space-between; gap: 12px; font-family: var(--mono); font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* VITRINE-5 : sur une seule colonne (téléphone, tablette), l'illustration tomberait juste au-dessus de la frise de la
+   journée et la doublerait. Deux colonnes demandent 2 × 420 px + 56 px d'écart + 2 × 40 px de bord = 976 px. */
+@media (max-width: 975px) { .vitrine .hero > .hero-art { display: none; } }
 
 /* La journée */
 .vitrine .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; }
