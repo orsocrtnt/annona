@@ -105,6 +105,8 @@ export async function createCheckoutSession(
     subscription_data: { metadata: { companyId: actor.companyId }, default_tax_rates: [taxRate] },
     line_items: keys.map((key) => ({ price: prices.get(key)!, quantity: 1 })),
     tax_id_collection: { enabled: true },
+    // Prix HT en euros (PLA-05) : sans cela, Stripe convertit le total dans la devise supposée du visiteur (vu en dollars le 21 décembre).
+    adaptive_pricing: { enabled: false },
     customer_update: { name: "auto", address: "auto" },
     billing_address_collection: "required",
     locale: "fr",
