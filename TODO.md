@@ -4,16 +4,16 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**26 tâches terminées sur 51 — 51 %**
+**26 tâches terminées sur 52 — 50 %**
 
-`██████████░░░░░░░░░░` · 25 tâches restantes
+`██████████░░░░░░░░░░` · 26 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
 | Fait | **23** : DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **8** : DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **21** : AUDIT-MVP, UNIV-1, VIDEO-1, CARTE-1, DA-1, SEP-1, ACCES-1, MOBILE-1, AUTH-GOOGLE, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, RETOURS-2, DISPATCH-OPTIM | **4** : CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3 |
+| À faire | **22** : STRIPE-1, AUDIT-MVP, UNIV-1, VIDEO-1, CARTE-1, DA-1, SEP-1, ACCES-1, MOBILE-1, AUTH-GOOGLE, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, RETOURS-2, DISPATCH-OPTIM | **4** : CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3 |
 
 **À faire par Claude**
 
@@ -21,6 +21,7 @@
 
 **À faire par Orso**
 
+- STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (compte Stripe en mode test et décisions ci-dessous ; Claude — ensuite recette du paiement (carte 4242) et de la carte « Offre » du super-admin)
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - UNIV-1 — Annona universelle : vocabulaire neutre pour tous les métiers (glacier, boucherie, boissons…) (relire les nouveaux libellés, trancher avec Théo le vocabulaire « laboratoire » ajouté par RETOURS-3, et dire si les adresses de démo `…-boulanger@` doivent changer)
 - VIDEO-1 — Vidéo de présentation d'Annona pour les boulangeries, sur le modèle de la vidéo TutelLiv (v7 validée le 2 décembre (« c'est top ») : dire si la tâche se clôt avec la v7 ou s'il faut encore refaire les écrans restés anciens (clôture et stock du gérant, écrans du livreur pris de nuit). Claude — si oui, les capturer quand `annona-dev` répond normalement)
@@ -54,6 +55,11 @@ _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée
 <!-- TODO_PROGRESS_END -->
 
 ## Ce qu'il reste vraiment à faire (vue simple, à jour au 4 décembre 2026)
+
+**Offres, options et paiement Stripe (21 décembre 2026, STRIPE-1)** : options activables par fournisseur avec blocage serveur, section « Tarifs » sur la vitrine et abonnement Stripe en mode test, écrits et vérifiés (tests, build, recette navigateur de la vitrine et des écrans du gérant).
+- Orso : compte Stripe en mode test, trois clés dans `.env.local` et sur Vercel, `npm run stripe:sync`, webhook ; trancher les 8 décisions de la tâche (paiement à l'inscription, délai de grâce, autoliquidation de la TVA…).
+- Claude : recette du paiement avec la carte 4242 et de la carte « Offre » du super-admin, dès que les clés et le mot de passe des comptes de démo sont là.
+- À savoir : VITRINE-ADMIN et CGU-1, cités par le prompt, n'existent pas dans le dépôt ; Stripe reste en mode test tant que les CGV ne sont pas en ligne.
 
 **Démo en panne (4 décembre 2026, DEMO-1)** : la base gratuite `annona-dev` (taille Nano) a épuisé son crédit d'entrées-sorties disque, parce que chaque visite reconstruisait la démo en entier (environ 26 000 lignes effacées puis réécrites, jusqu'à trois fois par visite). Claude a réécrit la démo comme celle de TutelLiv (branche `orso/demo-synchro`) : une démo n'est plus reconstruite mais remise à l'heure (seules les lignes qui changent sont écrites), la réserve est préparée la nuit par un cron, les crons de verrouillage et de facturation ignorent les démos. **Réparée le 5 décembre** : base rechargée, les 6 démos réécrites au volume allégé et démo essayée en ligne (elle s'ouvre en moins de 8 s).
 - Fait le 4 décembre (feu vert d'Orso) : les 14 démos inutilisées (places 7 à 20, environ 330 000 lignes) sont effacées.
@@ -145,6 +151,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Fichiers partagés, à toucher en petits commits et PR courtes : `src/lib/i18n/fr.ts` (ajouter ses textes dans la section de sa zone, jamais réordonner), `package.json` et `package-lock.json` (Théo ajoute les paquets Capacitor ; Orso n'en ajoute pas sans prévenir), `TODO.md` et l'archive (garder les deux versions en cas de conflit).
 
 **1. Orso**
+- **STRIPE-1 (21 décembre)** : créer le compte Stripe en mode test, poser les trois clés (`.env.local` et Vercel), lancer `npm run stripe:sync`, déclarer le webhook, mettre le mot de passe des comptes de démo dans `outputs/comptes-demo.json`, trancher les 8 décisions de la tâche.
 - **Démo, 24 novembre (DEMO-1)** : pâtissier et vente en boutique ajoutés aux démos (deux boutiques, envois, stock, gâteaux ; code responsable 1234), essayés dans le navigateur ; **PR #83 fusionnée le 24 novembre (demande d'Orso) et en ligne** : `/demo` du site montre les six espaces.
 - **Démo, 23 novembre au soir (DEMO-1)** : 6 démos, bouton « Essayer la démo » sur la connexion, remise à neuf à la déconnexion, à minuit et par « Tout déconnecter » (page « Démos » du super admin). PR #83 fusionnée et en ligne le 24 novembre. À faire : essayer « Tout déconnecter » sur `/admin/demos` (pas cliqué par Claude, mot de passe du super admin de test périmé chez toi : voir la ligne suivante) ; confirmer que « 6 espaces » voulait bien dire 6 démos en même temps, et « fin de journée » minuit.
 - **Comptes de démo, mots de passe changés le 18 novembre (demande de Théo, repris de la PR #45 fermée le 22 novembre)** : les 12 comptes `demo-…@annona.fr` de `annona-dev` ont maintenant tous le même mot de passe simple, plus facile à taper sur téléphone (super-admin compris, choix de Théo). Il n'est pas écrit ici (dépôt public) : demande-le à Théo. Vérifié : les 12 comptes se connectent sur https://annona-gray.vercel.app. **À faire de ton côté** : mettre ce mot de passe dans ta copie de `outputs/comptes-demo.json` (et `.md`). Sinon, un seed relancé chez toi remettrait les anciens mots de passe, et tes recettes Playwright échoueraient. Avant les vrais clients : redonner un mot de passe solide au super-admin, puisque le site est public.
@@ -181,6 +188,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Conseillé : installer Node 22.18 comme la CI (Node 24.22.1 installé ; les tests passent avec les deux depuis WIN-1).
 
 **3. Claude**
+- STRIPE-1 : recette du paiement (carte 4242, webhook, portail) et de la carte « Offre » du super-admin, après les clés Stripe d'Orso.
 - RETOURS-2 / AUTH-GOOGLE : dès qu'Orso a posé les DNS, vérifier le domaine `mail.annona.fr` dans le compte Resend de Théo (connecteur Resend). La clé « envoi seulement » peut être créée par Théo lui-même (Resend › API Keys) ou par Claude. Image des étapes à envoyer à Orso : `outputs/smtp-etapes-orso.png` (hors Git).
 - DA-1 : verts retirés le 23 novembre ; reste la recette navigateur clair et sombre écran par écran, les logos PNG des e-mails et PDF, les icônes natives.
 - MOBILE-1 : application iOS compilée pour le simulateur le 16 novembre (iOS 26.5 installé sur le Mac d'Orso). Reste : la lancer sur le simulateur, essayer la connexion Google et le menu « Comment y aller ? » (Plans). En pause : Orso a demandé de garder son processeur libre ; lui demander le feu vert avant de relancer le simulateur ou le serveur local.
@@ -201,6 +209,28 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 ## Tâches ouvertes
 
 _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
+
+- [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
+
+  **Qui : Orso — compte Stripe en mode test et décisions ci-dessous ; Claude — ensuite recette du paiement (carte 4242) et de la carte « Offre » du super-admin.**
+
+  - **Demande d'Orso (21 décembre 2026)** : prompt « offres sur la vitrine, paiement Stripe et options activables par client », avec la grille `Annona - Grille tarifaire.pdf` du 18 décembre (coûts et marges internes, jamais sur le site). Les identifiants VITRINE-ADMIN et CGU-1 cités par le prompt n'existent ni dans `TODO.md` ni dans `docs/`. Branche `orso/offres-options-stripe`.
+  - **Étape 1, options par fournisseur (PLA-04)** : source unique `src/domains/company/plan.ts` (paliers Départ, Croissance, Établi ; prix de la grille ; `hasOption`, `assertOption` → 403 `OPTION_NOT_INCLUDED`). Offre rangée dans `Company.settings.plan` (aucune migration) ; toutes les options ouvertes par défaut. Blocage serveur : tournées automatiques (génération au verrouillage, `/api/rounds/[id]/optimize` ; déplacer un arrêt reste permis), suivi en direct (`/api/driver/location`, `/api/tracking`, carte), avis aux clients (rappel avant l'heure limite et approche du livreur ; la confirmation de commande reste), relances de paiement (`/api/invoices/[id]/remind`), points de vente et stock (routes et pages du module). Facture électronique : « Bientôt disponible », non achetable ; Factur-X reste pour tous. Écrans : « Option non incluse » avec un lien vers l'abonnement, entrées du menu marquées « Option », « Recalculer l'ordre » et « Relancer » désactivés. Super-admin : carte « Offre » sur `/companies/[id]` (palier et options). Gérant : Paramètres › Abonnement (`/settings/subscription`).
+  - **Étape 2, vitrine (PLA-02)** : section « Tarifs » avec ancre dans la barre : palier selon les clients livrés par jour, socle toujours compris, un interrupteur par option, total HT en direct, « Tout compris », « Démarrer » vers `/inscription?palier=…&options=…` (rappel de l'offre sur l'inscription, choix gardé dans le navigateur), « Plus de 300 clients par jour ? Nous contacter », mise en service « offerte avec un engagement d'un an ».
+  - **Étape 3, Stripe en mode test (PLA-05)** : clés de test seulement (une clé `sk_live` est refusée). `npm run stripe:sync` crée sans doublon un produit par pièce, un prix mensuel HT par palier (`annona_<pièce>_<palier>`), la TVA française à 20 % et la configuration du portail. Paiement par Stripe Checkout (abonnement, `companyId` sur le client et l'abonnement, numéro de TVA intracommunautaire, TVA 20 %). Webhook `/api/billing/webhook`, signature vérifiée et traitement idempotent : `checkout.session.completed` et `customer.subscription.created|updated|deleted` recalculent palier et options et passent l'entreprise en ACTIVE (depuis TRIAL ou INACTIVE) ; `invoice.payment_failed` prévient le gérant sans couper ; `invoice.paid` efface l'alerte. Portail client Stripe : moyen de paiement, factures, résiliation. Changement d'options dans l'application (`PATCH /api/billing/subscription`, au prorata).
+  - **Décisions prises par défaut, la plus prudente à chaque fois (à confirmer ou changer par Orso)** :
+    1. Paiement à l'inscription ou après la démo (PLA-02, PLA-05) : pas de paiement imposé à l'inscription. L'entreprise s'inscrit en essai (TRIAL) avec l'offre choisie en mémoire et paie quand elle veut depuis Paramètres › Abonnement.
+    2. Sans « Tournées automatiques » : une tournée par créneau (coupée à la taille maximale), arrêts dans l'ordre de la veille puis par nom, sans calcul de trajet ni heure estimée ; déplacements à la main toujours permis.
+    3. Prix des tournées automatiques : celui de la grille (19, 29, 39 €).
+    4. Essai gratuit : toutes les options ouvertes tant qu'aucune offre n'est réglée, sans durée codée.
+    5. Engagement d'un an : pas en ligne, seulement la mention de la mise en service offerte.
+    6. Petite offre sous 50 clients : pas créée.
+    7. Paiement en échec : aucune coupure automatique. Les options restent ouvertes pendant les relances de Stripe (`past_due`) et se coupent si l'abonnement est terminé ou impayé pour de bon ; `Company.status` n'est jamais passé en SUSPENDED automatiquement (délai de grâce à trancher).
+    8. TVA : taux manuel de 20 % ; l'autoliquidation d'un client européen avec numéro de TVA n'est pas gérée (Stripe Tax ou taux à 0 % : à trancher).
+  - **Vérifié** : `npm run check` vert (1 033 tests, 1 031 réussis, 0 échec, 1 « todo » déjà là) ; `tests/stripe1-plan-options.test.ts` 12/12 (grille, totaux « Tout compris » 243, 453 et 663 €, 403 et 200 par option, gardes et pages) ; `tests/stripe1-webhook.test.ts` 10/10 (événements simulés sans réseau, idempotence, événements périmés, échec puis paiement, résiliation) ; `npm run build` vert ; `npm run audit:prod` sans avis élevé.
+  - **Recette navigateur (21 décembre, serveur local sur `annona-dev`, commit `cd5bdd3b` puis correctif)** : vitrine 13/13 (1 280 et 390 px, clair et sombre : 79 → 98 → 178 → 324 €, facture électronique désactivée, lien « Démarrer », ancre « Tarifs », rappel sur l'inscription, console propre). Gérant sur une démo prêtée par « Essayer la démo » (options coupées puis rétablies sur cette seule démo, rendue ensuite) : abonnement par défaut ; carte et points de vente « Option non incluse » en clair et en sombre ; menu marqué « Option » ; `/api/tracking`, `/api/shops`, `/api/stock`, `/api/rounds/[id]/optimize` et `/api/driver/location` en 403 `OPTION_NOT_INCLUDED` ; `/api/orders` reste ouverte ; « Recalculer l'ordre » désactivé ; abonnement « Non incluse » ; options rétablies, puis 200 ; non-régression `/dashboard`, `/portal/orders` et `/driver` sans erreur console. Corrigé pendant la recette : badge « Non incluse » coupé sur deux lignes, coche sur la facture électronique (horloge à la place).
+  - **Non vérifié** : paiement Stripe avec la carte 4242, webhook réel et portail (aucune clé Stripe dans `.env.local`) ; carte « Offre » du super-admin dans le navigateur (les 12 comptes de `outputs/comptes-demo.json` sont refusés : mots de passe changés le 18 novembre) ; « Relancer » dans le navigateur (la démo n'a aucune facture ; le blocage serveur est couvert par les tests).
+  - **Suite (Orso)** : créer un compte Stripe en mode test ; mettre `STRIPE_SECRET_KEY` (`sk_test_…`), `STRIPE_WEBHOOK_SECRET` et `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` dans `.env.local` et sur Vercel ; lancer `npm run stripe:sync` ; déclarer le webhook `https://<site>/api/billing/webhook` (événements `checkout.session.completed`, `customer.subscription.*`, `invoice.payment_failed`, `invoice.paid`), ou en local `stripe listen --forward-to localhost:3110/api/billing/webhook` ; mettre le mot de passe des comptes de démo dans `outputs/comptes-demo.json` ; confirmer ou changer les décisions 1 à 8. Ensuite Claude fait la recette du paiement 4242 et du super-admin (`node outputs/recette-agents/stripe1/recette.mjs admin`).
 
 - [ ] **CADENCIER-1 — Cadencier : quantités suggérées pour les envois aux points de vente (lot 2, demande 5).**
 

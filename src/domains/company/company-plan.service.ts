@@ -1,0 +1,100 @@
+/**
+ * STRIPE-1 (PLA-04, PLA-05) — lecture et enregistrement de l'offre d'un fournisseur (`Company.settings.plan`)
+ * et blocage serveur des fonctions payantes. La grille et les règles pures sont dans `plan.ts`.
+ */
+import type { Prisma, PrismaClient } from "@prisma/client";
+import { prisma } from "@/services/prisma/client";
+import { DomainRuleError } from "@/lib/errors/domain-rule-error";
+import { updateSettingsWithClaim } from "@/lib/database/claimed-settings-update";
+import {
+  assertOption,
+  companyPlanSchema,
+  hasOption,
+  readCompanyPlan,
+  type CompanyPlan,
+  type PlanBilling,
+  type PlanOptionKey,
+  type PlanOptions,
+  type PlanTier,
+} from "@/domains/company/plan";
+
+export type CompanyPlanDb = Pick<PrismaClient, "company" | "auditLog">;
+type PlanReadDb = Pick<PrismaClient, "company">;
+const defaultDb = () => prisma as unknown as CompanyPlanDb;
+
+async function loadSettings(db: PlanReadDb, companyId: string) {
+  const company = await db.company.findUnique({ where: { id: companyId }, select: { id: true, settings: true, updatedAt: true } });
+  if (!company) throw new DomainRuleError(404, "Entreprise introuvable.", "COMPANY_NOT_FOUND");
+  return company;
+}
+
+export async function getCompanyPlan(companyId: string, db: PlanReadDb = defaultDb()): Promise<CompanyPlan> {
+  return readCompanyPlan((await loadSettings(db, companyId)).settings);
+}
+
+export async function companyHasOption(companyId: string, key: PlanOptionKey, db: PlanReadDb = defaultDb()): Promise<boolean> {
+  return hasOption(await loadSettings(db, companyId), key);
+}
+
+/** Refuse (403 `OPTION_NOT_INCLUDED`) une route ou un service dont l'option n'est pas incluse. */
+export async function assertCompanyOption(companyId: string, key: PlanOptionKey, db: PlanReadDb = defaultDb()): Promise<void> {
+  assertOption(await loadSettings(db, companyId), key);
+}
+
+export interface CompanyPlanUpdate {
+  tier?: PlanTier;
+  options?: Partial<PlanOptions>;
+  billing?: Partial<PlanBilling>;
+}
+
+export interface PlanActor {
+  userId: string | null;
+  /** `manual` : super-administrateur ; `stripe` : webhook de l'abonnement. */
+  source: "manual" | "stripe";
+}
+
+/**
+ * Enregistre l'offre (fusion avec l'offre actuelle, forme validée par `companyPlanSchema`) ; les autres
+ * réglages JSON sont gardés. Écriture par réclamation sur `updatedAt` (`updateSettingsWithClaim`).
+ */
+export async function saveCompanyPlan(
+  companyId: string,
+  update: CompanyPlanUpdate,
+  actor: PlanActor,
+  db: CompanyPlanDb = defaultDb(),
+  now: Date = new Date()
+): Promise<CompanyPlan> {
+  let before: CompanyPlan = readCompanyPlan(null);
+  let after: CompanyPlan = before;
+  const outcome = await updateSettingsWithClaim({
+    load: () => db.company.findUnique({ where: { id: companyId }, select: { settings: true, updatedAt: true } }),
+    save: async (next, claim) =>
+      (
+        await db.company.updateMany({
+          where: { id: companyId, updatedAt: claim.expected },
+          data: { settings: next as Prisma.InputJsonValue, updatedAt: claim.next },
+        })
+      ).count === 1,
+    apply: (current) => {
+      before = readCompanyPlan(current);
+      const billing: PlanBilling = { ...before.billing, ...update.billing, updatedAt: now.toISOString() };
+      // Une offre réglée à la main sur un abonnement Stripe reste « stripe » : le prochain événement la recalculera.
+      if (!update.billing?.source) billing.source = before.billing.source === "stripe" ? "stripe" : actor.source;
+      after = companyPlanSchema.parse({ tier: update.tier ?? before.tier, options: { ...before.options, ...update.options }, billing });
+      return { ...current, plan: after };
+    },
+  });
+  if (outcome === "missing") throw new DomainRuleError(404, "Entreprise introuvable.", "COMPANY_NOT_FOUND");
+  await db.auditLog.create({
+    data: {
+      companyId,
+      actorId: actor.userId,
+      entityType: "CompanyPlan",
+      entityId: companyId,
+      action: "UPDATE",
+      before: { tier: before.tier, options: before.options, source: before.billing.source } as unknown as Prisma.InputJsonObject,
+      after: { tier: after.tier, options: after.options, source: after.billing.source } as unknown as Prisma.InputJsonObject,
+    },
+  });
+  return after;
+}

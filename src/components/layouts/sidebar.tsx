@@ -70,7 +70,7 @@ function SidebarNavLink({
         </>
       )}
       {sidebarCollapsed && item.badge !== undefined && (
-        <span aria-hidden className={cn("absolute right-2 top-2 h-2 w-2 rounded-full", item.badgeTone === "alert" ? "bg-destructive" : "bg-brand")} />
+        <span aria-hidden className={cn("absolute right-2 top-2 h-2 w-2 rounded-full", item.badgeTone === "alert" ? "bg-destructive" : item.badgeTone === "muted" ? "bg-muted-foreground/50" : "bg-brand")} />
       )}
     </Link>
   );

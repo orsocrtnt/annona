@@ -43,7 +43,8 @@ import {
   orderCutoffInstant,
   toCalendarDate,
 } from "@/domains/order/order-deadline";
-import { planSlotRounds, type PlannedRound } from "@/domains/order/round-generation";
+import { planManualSlotRounds, planSlotRounds, type PlannedRound } from "@/domains/order/round-generation";
+import { hasOption } from "@/domains/company/plan";
 import { estimateTravelMatrix, type GeoPoint, type TravelMatrix } from "@/lib/dispatch/travel-time";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { NOT_DEMO_COMPANY } from "@/lib/demo/demo-constants";
@@ -303,7 +304,7 @@ type SlotPlan = { slot: SlotRow; mode: "create"; rounds: PlannedRound[] } | { sl
 /** Prépare les tournées hors transaction (le calcul des trajets peut appeler le réseau). */
 async function prepareRounds(
   db: LockDb,
-  company: { id: string; timezone: string; depotLatitude: number | null; depotLongitude: number | null },
+  company: { id: string; timezone: string; depotLatitude: number | null; depotLongitude: number | null; settings?: unknown },
   date: string,
   travelMatrix: NonNullable<LockOptions["travelMatrix"]>
 ): Promise<{ plans: SlotPlan[]; approximate: boolean }> {
@@ -342,9 +343,12 @@ async function prepareRounds(
   const nameOf = (merchantId: string) => merchantById.get(merchantId)?.name ?? "";
 
   const toPlan = pending.filter((order) => !slotsWithRounds.has(order.slotId));
+  // STRIPE-1 : sans l'option « Tournées automatiques », ni calcul d'itinéraire ni répartition (ordre de la veille).
+  const automatic = hasOption(company, "autoRounds");
+  const previousRank = automatic ? null : await previousMerchantRanks(db, companyId, dbDate, [...new Set(toPlan.map((order) => order.slotId))]);
   let approximate = false;
   let seconds: TravelMatrix["seconds"] | null = null;
-  if (toPlan.length > 0) {
+  if (automatic && toPlan.length > 0) {
     const points = [...(depot ? [depot] : []), ...toPlan.map((order) => pointOf(order.merchantId)).filter((point): point is GeoPoint => point !== null)];
     const matrix = await travelMatrix(points);
     seconds = matrix.seconds;
@@ -366,6 +370,17 @@ async function prepareRounds(
     const windowStart = zonedWallTimeToUtc(day, start, company.timezone).getTime();
     let windowEnd = zonedWallTimeToUtc(day, end, company.timezone).getTime();
     if (windowEnd <= windowStart) windowEnd = windowStart + 3_600_000;
+    if (previousRank) {
+      const ranks = previousRank.get(slot.id);
+      plans.push({
+        slot,
+        mode: "create",
+        rounds: planManualSlotRounds(
+          slotOrders.map((order) => ({ id: order.id, label: nameOf(order.merchantId), rank: ranks?.get(order.merchantId) ?? null }))
+        ),
+      });
+      continue;
+    }
     plans.push({
       slot,
       mode: "create",
@@ -379,6 +394,44 @@ async function prepareRounds(
     });
   }
   return { plans, approximate };
+}
+
+/** Recul maximal pour retrouver la dernière journée livrée d'un créneau (ordre « de la veille »). */
+const PREVIOUS_ORDER_LOOKBACK_DAYS = 14;
+
+/**
+ * STRIPE-1 : rang de chaque client dans la dernière journée livrée de chaque créneau (tournées par nom, puis
+ * ordre des arrêts). Sert à reprendre l'ordre de la veille quand les tournées ne sont pas calculées.
+ */
+async function previousMerchantRanks(db: LockDb, companyId: string, dbDate: Date, slotIds: string[]): Promise<Map<string, Map<string, number>>> {
+  const result = new Map<string, Map<string, number>>();
+  if (slotIds.length === 0) return result;
+  const since = new Date(dbDate.getTime() - PREVIOUS_ORDER_LOOKBACK_DAYS * 86_400_000);
+  const rounds = await db.round.findMany({
+    where: { companyId, slotId: { in: slotIds }, date: { lt: dbDate, gte: since }, status: { not: "CANCELLED" } },
+    select: { id: true, slotId: true, date: true, name: true },
+  });
+  const latest = new Map<string, number>();
+  for (const round of rounds) latest.set(round.slotId, Math.max(latest.get(round.slotId) ?? 0, round.date.getTime()));
+  const kept = rounds
+    .filter((round) => round.date.getTime() === latest.get(round.slotId))
+    .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "fr") || a.id.localeCompare(b.id));
+  if (kept.length === 0) return result;
+  const stops = await db.stop.findMany({ where: { companyId, roundId: { in: kept.map((round) => round.id) } }, select: { roundId: true, orderId: true, sequence: true } });
+  const orders = await db.order.findMany({ where: { companyId, id: { in: stops.map((stop) => stop.orderId) } }, select: { id: true, merchantId: true } });
+  const merchantOf = new Map(orders.map((order) => [order.id, order.merchantId]));
+  const roundIndex = new Map(kept.map((round, index) => [round.id, index]));
+  const slotOf = new Map(kept.map((round) => [round.id, round.slotId]));
+  for (const stop of stops) {
+    const slotId = slotOf.get(stop.roundId);
+    const merchantId = merchantOf.get(stop.orderId);
+    if (!slotId || !merchantId) continue;
+    const rank = (roundIndex.get(stop.roundId) ?? 0) * 100_000 + stop.sequence;
+    const ranks = result.get(slotId) ?? new Map<string, number>();
+    if (!ranks.has(merchantId) || rank < ranks.get(merchantId)!) ranks.set(merchantId, rank);
+    result.set(slotId, ranks);
+  }
+  return result;
 }
 
 /** Écrit les tournées préparées ; relit l'état sous verrou (une autre exécution a pu passer avant). */
@@ -456,7 +509,7 @@ async function writeRounds(tx: LockTx, companyId: string, date: string, plans: S
 async function loadCompany(db: LockDb, companyId: string) {
   const company = await db.company.findUnique({
     where: { id: companyId },
-    select: { id: true, cutoffTime: true, timezone: true, depotLatitude: true, depotLongitude: true },
+    select: { id: true, cutoffTime: true, timezone: true, depotLatitude: true, depotLongitude: true, settings: true },
   });
   if (!company) throw new DomainRuleError(404, "Entreprise introuvable.", "COMPANY_NOT_FOUND");
   return company;

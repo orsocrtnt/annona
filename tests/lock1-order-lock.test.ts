@@ -23,6 +23,7 @@ import { describeOrderAudit } from "../src/domains/order/order-audit";
 import { saveMerchantOrder, type OrderDb } from "../src/domains/order/merchant-order.service";
 import { straightLineSeconds } from "../src/lib/dispatch/travel-time";
 import { createMemoryDb } from "./helpers/memory-db";
+import { allOptions } from "../src/domains/company/plan";
 
 type Row = Record<string, unknown>;
 const PARIS = "Europe/Paris";
@@ -553,4 +554,32 @@ test("ACCES-1 RG-09 : un livreur = une tournée ; jusqu'à 110 arrêts proches d
   assert.ok(over.length >= 2, "111 arrêts : au-delà de la limite");
   assert.ok(over.every((round) => round.orderIds.length <= ROUND_MAX_STOPS));
   assert.equal(new Set(over.flatMap((round) => round.orderIds)).size, 111, "chaque commande une seule fois");
+});
+
+test("STRIPE-1 (PLA-04) : sans l'option « Tournées automatiques », une tournée par créneau dans l'ordre de la veille, sans calcul de trajet", async () => {
+  const { db, tables } = fixture();
+  tables.company!.find((row) => row.id === "A")!.settings = { plan: { tier: "start", options: { ...allOptions(true), autoRounds: false } } };
+  // Veille (9 novembre) : A1 livré avant A2 sur le créneau de 6 h.
+  const eve = day("2026-11-09");
+  tables.order!.push(
+    { id: "prevA2", companyId: "A", merchantId: "A2", reference: "C-PREV2", deliveryDate: eve, slotId: "s6", status: "DELIVERED", origin: "MANUAL" },
+    { id: "prevA1", companyId: "A", merchantId: "A1", reference: "C-PREV1", deliveryDate: eve, slotId: "s6", status: "DELIVERED", origin: "MANUAL" }
+  );
+  tables.round = [...(tables.round ?? []), { id: "prev", companyId: "A", date: eve, slotId: "s6", name: "Tournée 6h – 7h", status: "COMPLETED", driverId: null }];
+  tables.stop = [
+    ...(tables.stop ?? []),
+    { id: "prevS1", companyId: "A", roundId: "prev", orderId: "prevA1", sequence: 1, status: "DELIVERED", estimatedArrivalAt: null },
+    { id: "prevS2", companyId: "A", roundId: "prev", orderId: "prevA2", sequence: 2, status: "DELIVERED", estimatedArrivalAt: null },
+  ];
+  const noRouting = async () => {
+    throw new Error("calcul de trajet appelé sans l'option");
+  };
+  const summary = await lockDeliveryDate("A", J, { now: CUTOFF, db: lockDb(db), travelMatrix: noRouting });
+  assert.equal(summary.roundsCreated, 2, "une tournée par créneau");
+  const s6 = rows(tables, "round", { companyId: "A", slotId: "s6" }).find((round) => round.id !== "prev")!;
+  const s6Stops = rows(tables, "stop", { roundId: s6.id }).sort((a, b) => (a.sequence as number) - (b.sequence as number));
+  const generated = rows(tables, "order", { merchantId: "A2" }).find((row) => row.id !== "prevA2")!;
+  // Par nom, « Bistrot A2 » passerait avant « Café A1 » : l'ordre de la veille l'emporte.
+  assert.deepEqual(s6Stops.map((stop) => stop.orderId), ["oA1", generated.id]);
+  assert.ok(s6Stops.every((stop) => stop.estimatedArrivalAt === null), "pas d'heure estimée sans calcul d'itinéraire");
 });

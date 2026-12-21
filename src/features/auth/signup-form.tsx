@@ -12,6 +12,8 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { FormField } from "@/components/ui/form-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AuthShell } from "@/features/auth/auth-shell";
+import { PlanChoiceRecap } from "@/features/plan/plan-choice-recap";
+import type { PlanChoice } from "@/domains/company/plan";
 import { GoogleButton, GoogleDivider } from "@/features/auth/google-button";
 import { useApplyLoginSession } from "@/features/auth/login-session";
 import { AUTH_TIMEOUT_MESSAGE, RequestTimeoutError, requestJsonWithTimeout } from "@/features/auth/request-timeout";
@@ -25,9 +27,10 @@ import {
 /** Mêmes champs que la connexion : 52 px, bordure contrastée en Light comme en Dark. */
 const inputClass = "h-[52px] rounded-[14px] border-[#85858f] bg-card px-4 text-base dark:border-input";
 
-type SignupFormProps =
+type SignupFormProps = (
   | { step: "start" }
-  | { step: "company"; email: string; firstName: string; lastName: string };
+  | { step: "company"; email: string; firstName: string; lastName: string }
+) & { planChoice?: PlanChoice | null };
 
 function PrivacyNote() {
   return (
@@ -124,6 +127,7 @@ export function SignupForm(props: SignupFormProps) {
             ? `Connecté avec Google : ${props.email}`
             : "Commandes, tournées et clients au même endroit. Vous ajouterez ensuite vos clients et vos employés."}
         </p>
+        <PlanChoiceRecap choice={props.planChoice ?? null} />
 
         {error && (
           <Alert variant="destructive" className="mt-6">

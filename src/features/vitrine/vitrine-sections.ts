@@ -3,6 +3,7 @@ export const VITRINE_SECTIONS = [
   { id: "journee", label: "La journée" },
   { id: "avantages", label: "Avantages" },
   { id: "roles", label: "Rôles" },
+  { id: "tarifs", label: "Tarifs" },
   { id: "contact", label: "Contact" },
 ] as const;
 

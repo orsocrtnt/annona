@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 import { VitrineHeroAndDay } from "./vitrine-day";
 import { VitrineNav } from "./vitrine-nav";
+import { VitrinePricing } from "./vitrine-pricing";
 import "./vitrine.css";
 
 const GAINS: Array<[string, string]> = [
@@ -81,6 +82,8 @@ export function VitrinePage() {
             ))}
           </div>
         </section>
+
+        <VitrinePricing />
 
         <section className="wrap block">
           <div className="scope">

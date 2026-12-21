@@ -21,6 +21,7 @@ import { SyncBanner } from "@/features/driver/round/sync-banner";
 import { useDriverActionQueue } from "@/features/driver/round/use-driver-action-queue";
 import { useDriverLivePosition } from "@/features/driver/use-driver-live-position";
 import { useAuth } from "@/hooks/use-auth";
+import { useHasOption } from "@/hooks/use-company-plan";
 import { longDeliveryDateLabel } from "@/lib/format/delivery-date";
 import { fr } from "@/lib/i18n/fr";
 import { driverLocationAllowed } from "@/lib/native/location-policy";
@@ -76,7 +77,9 @@ export function DriverRoundContent() {
 
   // ENF-04 : position partagée seulement pendant une tournée démarrée (le serveur le vérifie aussi).
   // Statut confirmé par le serveur (pas l'affichage anticipé) : sinon la position partirait avant le démarrage.
-  const tracking = driverLocationAllowed(query.data?.rounds ?? []);
+  // STRIPE-1 : sans l'option « Suivi en direct », la position n'est ni lue ni envoyée (le serveur refuse aussi).
+  const liveTracking = useHasOption("liveTracking");
+  const tracking = driverLocationAllowed(query.data?.rounds ?? []) && liveTracking;
   const live = useDriverLivePosition(tracking);
 
   if (query.isLoading && !query.data) return <PageSkeleton />;

@@ -48,6 +48,8 @@ import { straightLineSeconds } from "../src/lib/dispatch/travel-time";
 import { appleMapsUrl, googleMapsUrl, navigationAppsFor, navigationUrl, wazeUrl } from "../src/lib/maps/navigation-links";
 import { getPageAccessRule } from "../src/lib/permissions/page-access";
 import { createMemoryDb } from "./helpers/memory-db";
+import { allOptions } from "../src/domains/company/plan";
+import { resolveApiError } from "../src/lib/api/route-handler";
 
 type Row = Record<string, unknown>;
 const PARIS = "Europe/Paris";
@@ -559,4 +561,28 @@ test("ADM-06 : « commandes verrouillées sans tournée » seulement après l'he
   const openDay: DayLockState = { ...closedDay, closed: false, lockedAt: null };
   assert.equal((await getRoundsDay("A", openDay, db)).unroutedOrders, 0);
   assert.equal((await getRoundsDay("A", closedDay, db)).unroutedOrders, 1);
+});
+
+test("STRIPE-1 (PLA-04) : « Recalculer l'ordre » refusé (403) sans l'option « Tournées automatiques », l'ordre à la main reste permis", async () => {
+  const { tables, db } = fixture();
+  tables.company!.find((row) => row.id === "A")!.settings = { plan: { tier: "start", options: { ...allOptions(true), autoRounds: false } } };
+  const travelMatrix = async () => ({ seconds: straightLineSeconds, approximate: true });
+  const error = await optimizeRound(ADMIN_A, "rA", { db, now: EVE, travelMatrix }).then(
+    () => null,
+    (reason: unknown) => reason
+  );
+  assert.ok(error, "le recalcul doit être refusé");
+  assert.deepEqual(resolveApiError(error), {
+    status: 403,
+    message: "Option non incluse dans votre abonnement : Tournées automatiques.",
+    code: "OPTION_NOT_INCLUDED",
+    details: { option: "autoRounds" },
+  });
+  // Déplacement à la main : toujours permis.
+  const reordered = await reorderRoundStops(ADMIN_A, "rA", ["st3", "st1", "st2"], { db, now: EVE });
+  assert.ok(reordered);
+  // Option rouverte : le recalcul passe de nouveau.
+  tables.company!.find((row) => row.id === "A")!.settings = { plan: { tier: "start", options: allOptions(true) } };
+  const result = await optimizeRound(ADMIN_A, "rA", { db, now: EVE, travelMatrix });
+  assert.equal(result.stopIds.length, 3);
 });

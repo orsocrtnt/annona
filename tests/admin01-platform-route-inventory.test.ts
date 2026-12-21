@@ -6,6 +6,7 @@ import test from "node:test";
 const expected = [
   "companies/[id]/access/route.ts",
   "companies/[id]/config/route.ts",
+  "companies/[id]/plan/route.ts",
   "companies/[id]/route.ts",
   "companies/create/route.ts",
   "companies/route.ts",

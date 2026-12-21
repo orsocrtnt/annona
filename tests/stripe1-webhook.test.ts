@@ -1,0 +1,179 @@
+/**
+ * STRIPE-1 (PLA-05, étape 3) — webhook Stripe avec des événements simulés (aucun appel réseau) : palier et
+ * options recalculés à partir des lignes de l'abonnement, entreprise activée, idempotence, ordre des
+ * événements, résiliation, échec de paiement sans coupure. Clés de test seulement.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { handleStripeEvent, type StripeEventLike, type StripeWebhookDb } from "../src/domains/billing/stripe-webhook.service";
+import { planFromSubscription, subscriptionItemChanges, type StripeSubscriptionLike } from "../src/domains/billing/stripe-plan";
+import { allOptions, readCompanyPlan, stripeLookupKey, type PlanOptionKey, type PlanTier } from "../src/domains/company/plan";
+import { planChoiceSchema } from "../src/lib/billing/billing-request";
+import { isStripeTestKey, readStripeConfig } from "../src/lib/billing/stripe-config";
+import { isOriginCheckExempt } from "../src/lib/security/origin-check";
+import { createMemoryDb } from "./helpers/memory-db";
+
+type Row = Record<string, unknown>;
+
+function subscription(id: string, tier: PlanTier, options: PlanOptionKey[], extra: Partial<StripeSubscriptionLike> = {}): StripeSubscriptionLike {
+  const lookups = [stripeLookupKey("base", tier), ...options.map((key) => stripeLookupKey(key, tier))];
+  return {
+    id,
+    status: "active",
+    customer: "cus_A",
+    metadata: { companyId: "A" },
+    items: { data: lookups.map((lookup, index) => ({ id: `si_${index}_${lookup}`, price: { id: `price_${lookup}`, lookup_key: lookup }, current_period_end: 1_798_000_000 })) },
+    ...extra,
+  };
+}
+
+function event(id: string, type: string, object: unknown, created: number): StripeEventLike {
+  return { id, type, created, data: { object } };
+}
+
+function fixture(status = "TRIAL") {
+  const tables: Record<string, Row[]> = {
+    company: [
+      { id: "A", name: "Fournisseur A", status, settings: { units: ["kg"] }, updatedAt: new Date("2026-12-01T00:00:00Z") },
+      { id: "B", name: "Fournisseur B", status: "ACTIVE", settings: {}, updatedAt: new Date("2026-12-01T00:00:00Z") },
+    ],
+    auditLog: [],
+  };
+  const db = createMemoryDb(tables) as unknown as StripeWebhookDb;
+  const remote = new Map<string, StripeSubscriptionLike>();
+  const deps = { db, retrieveSubscription: async (id: string) => remote.get(id)!, now: new Date("2026-12-21T10:00:00Z") };
+  const plan = (id = "A") => readCompanyPlan(tables.company!.find((row) => row.id === id)!.settings);
+  const company = (id = "A") => tables.company!.find((row) => row.id === id)!;
+  return { tables, db, remote, deps, plan, company };
+}
+
+test("STRIPE-1 PLA-05 : paiement terminé → palier et options tirés des lignes de l'abonnement, entreprise active", async () => {
+  const { remote, deps, plan, company } = fixture();
+  remote.set("sub_1", subscription("sub_1", "growth", ["autoRounds", "liveTracking"]));
+  const session = { mode: "subscription", subscription: "sub_1", customer: "cus_A", client_reference_id: "A", metadata: { companyId: "A" } };
+  const result = await handleStripeEvent(event("evt_1", "checkout.session.completed", session, 1_000), deps);
+  assert.deepEqual(result, { outcome: "applied", companyId: "A" });
+  const after = plan();
+  assert.equal(after.tier, "growth");
+  assert.deepEqual(after.options, { ...allOptions(false), autoRounds: true, liveTracking: true });
+  assert.equal(after.billing.source, "stripe");
+  assert.equal(after.billing.stripeCustomerId, "cus_A");
+  assert.equal(after.billing.stripeSubscriptionId, "sub_1");
+  assert.equal(after.billing.subscriptionStatus, "active");
+  assert.equal(after.billing.currentPeriodEnd, new Date(1_798_000_000 * 1000).toISOString());
+  assert.equal(company().status, "ACTIVE", "essai → active après paiement");
+  assert.deepEqual((company().settings as Row).units, ["kg"], "les autres réglages sont gardés");
+  // Même événement reçu deux fois : rien ne change.
+  assert.deepEqual(await handleStripeEvent(event("evt_1", "checkout.session.completed", session, 1_000), deps), { outcome: "duplicate", companyId: "A" });
+});
+
+test("STRIPE-1 PLA-05 : changement d'options et de palier par le portail ou l'écran Abonnement ; événement plus ancien ignoré", async () => {
+  const { deps, plan } = fixture("ACTIVE");
+  await handleStripeEvent(event("evt_c", "customer.subscription.created", subscription("sub_1", "start", ["autoRounds"]), 1_000), deps);
+  assert.deepEqual(plan().options, { ...allOptions(false), autoRounds: true });
+  const updated = subscription("sub_1", "established", ["shops", "customerNotices"]);
+  assert.equal((await handleStripeEvent(event("evt_u2", "customer.subscription.updated", updated, 3_000), deps)).outcome, "applied");
+  assert.equal(plan().tier, "established");
+  assert.deepEqual(plan().options, { ...allOptions(false), shops: true, customerNotices: true });
+  // Un événement arrivé en retard (créé avant le dernier appliqué) ne revient pas en arrière.
+  const late = subscription("sub_1", "start", ["autoRounds"]);
+  assert.deepEqual(await handleStripeEvent(event("evt_u1", "customer.subscription.updated", late, 2_000), deps), { outcome: "stale", companyId: "A" });
+  assert.equal(plan().tier, "established");
+});
+
+test("STRIPE-1 PLA-05 : la facture électronique transmise (bientôt disponible) n'est pas ouverte par une ligne d'abonnement", async () => {
+  const { deps, plan } = fixture("ACTIVE");
+  await handleStripeEvent(event("evt_e", "customer.subscription.created", subscription("sub_1", "start", ["einvoicing", "paymentReminders"]), 1_000), deps);
+  assert.equal(plan().options.einvoicing, false);
+  assert.equal(plan().options.paymentReminders, true);
+});
+
+test("STRIPE-1 PLA-05 : échec de paiement → gérant prévenu, aucune coupure ; paiement régularisé → échec effacé", async () => {
+  const { deps, plan, company } = fixture("ACTIVE");
+  await handleStripeEvent(event("evt_c", "customer.subscription.created", subscription("sub_1", "growth", ["liveTracking"]), 1_000), deps);
+  const invoice = { id: "in_1", customer: "cus_A", parent: { subscription_details: { subscription: "sub_1", metadata: { companyId: "A" } } } };
+  assert.equal((await handleStripeEvent(event("evt_f", "invoice.payment_failed", invoice, 2_000), deps)).outcome, "applied");
+  assert.equal(plan().billing.paymentFailedAt, new Date(2_000_000).toISOString());
+  assert.equal(plan().billing.subscriptionStatus, "past_due");
+  assert.equal(plan().options.liveTracking, true, "les fonctions restent ouvertes");
+  assert.equal(company().status, "ACTIVE", "pas de suspension automatique");
+  // Deuxième échec : la date du premier échec est gardée (départ du délai de grâce).
+  await handleStripeEvent(event("evt_f2", "invoice.payment_failed", invoice, 5_000), deps);
+  assert.equal(plan().billing.paymentFailedAt, new Date(2_000_000).toISOString());
+  await handleStripeEvent(event("evt_p", "invoice.paid", invoice, 6_000), deps);
+  assert.equal(plan().billing.paymentFailedAt, null);
+  // L'événement de facture n'empêche pas l'abonnement mis à jour juste après.
+  const recovered = subscription("sub_1", "growth", ["liveTracking"]);
+  assert.equal((await handleStripeEvent(event("evt_u", "customer.subscription.updated", recovered, 6_001), deps)).outcome, "applied");
+  assert.equal(plan().billing.subscriptionStatus, "active");
+});
+
+test("STRIPE-1 PLA-05 : facture sans métadonnée → fournisseur retrouvé par le client Stripe", async () => {
+  const { deps, plan } = fixture("ACTIVE");
+  const withCustomer = { ...deps, retrieveCustomerCompanyId: async (id: string) => (id === "cus_A" ? "A" : null) };
+  assert.equal((await handleStripeEvent(event("evt_f", "invoice.payment_failed", { id: "in_1", customer: "cus_A" }, 2_000), withCustomer)).outcome, "applied");
+  assert.ok(plan().billing.paymentFailedAt);
+  assert.deepEqual(await handleStripeEvent(event("evt_g", "invoice.payment_failed", { id: "in_2", customer: "cus_X" }, 2_000), withCustomer), { outcome: "ignored", reason: "NO_COMPANY" });
+});
+
+test("STRIPE-1 PLA-05 : résiliation → plus aucune option payée, entreprise ni supprimée ni suspendue", async () => {
+  const { deps, plan, company } = fixture("ACTIVE");
+  await handleStripeEvent(event("evt_c", "customer.subscription.created", subscription("sub_1", "growth", ["autoRounds", "shops"]), 1_000), deps);
+  const ended = subscription("sub_1", "growth", ["autoRounds", "shops"], { status: "canceled" });
+  await handleStripeEvent(event("evt_d", "customer.subscription.deleted", ended, 2_000), deps);
+  assert.deepEqual(plan().options, allOptions(false));
+  assert.equal(plan().billing.subscriptionStatus, "canceled");
+  assert.equal(company().status, "ACTIVE");
+});
+
+test("STRIPE-1 PLA-05 : suspension posée par l'équipe gardée ; fournisseur inconnu, autre entreprise et autres événements ignorés", async () => {
+  const { deps, company, plan } = fixture("SUSPENDED");
+  await handleStripeEvent(event("evt_c", "customer.subscription.created", subscription("sub_1", "start", []), 1_000), deps);
+  assert.equal(company().status, "SUSPENDED");
+  const stranger = subscription("sub_9", "start", [], { metadata: { companyId: "Z" } });
+  assert.deepEqual(await handleStripeEvent(event("evt_z", "customer.subscription.created", stranger, 1_000), deps), { outcome: "ignored", reason: "COMPANY_NOT_FOUND" });
+  const anonymous = subscription("sub_8", "start", [], { metadata: {} });
+  assert.deepEqual(await handleStripeEvent(event("evt_y", "customer.subscription.created", anonymous, 1_000), deps), { outcome: "ignored", reason: "NO_COMPANY" });
+  assert.deepEqual(await handleStripeEvent(event("evt_x", "customer.created", {}, 1_000), deps), { outcome: "ignored", reason: "UNHANDLED_TYPE" });
+  assert.deepEqual(await handleStripeEvent(event("evt_w", "checkout.session.completed", { mode: "payment" }, 1_000), deps), { outcome: "ignored", reason: "NOT_SUBSCRIPTION" });
+  assert.equal(readCompanyPlan(company("B").settings).billing.source, "default", "l'entreprise B n'est pas touchée");
+  assert.equal(plan().billing.source, "stripe");
+});
+
+test("STRIPE-1 PLA-05 : paiement initial en attente (incomplete) → options inchangées", () => {
+  const pending = planFromSubscription(subscription("sub_1", "growth", ["shops"], { status: "incomplete" }));
+  assert.equal(pending.options, null);
+  assert.equal(pending.tier, "growth");
+  assert.equal(planFromSubscription(subscription("sub_1", "growth", ["shops"], { status: "past_due" })).options?.shops, true, "délai de grâce de Stripe");
+  assert.deepEqual(planFromSubscription(subscription("sub_1", "growth", ["shops"], { status: "unpaid" })).options, allOptions(false));
+});
+
+test("STRIPE-1 PLA-05 : changement d'offre → lignes gardées, retirées et ajoutées", () => {
+  const current = subscription("sub_1", "start", ["autoRounds", "shops"]).items.data;
+  const prices = new Map(["base", "autoRounds", "liveTracking", "shops"].flatMap((piece) =>
+    (["start", "growth"] as const).map((tier) => [stripeLookupKey(piece as "base", tier), `price_${piece}_${tier}`] as [string, string])
+  ));
+  const sameTier = subscriptionItemChanges(current, { tier: "start", options: ["autoRounds", "liveTracking"] }, prices);
+  assert.deepEqual(sameTier, [{ id: current[2]!.id, deleted: true }, { price: "price_liveTracking_start" }]);
+  const nextTier = subscriptionItemChanges(current, { tier: "growth", options: ["autoRounds"] }, prices);
+  assert.equal(nextTier.filter((change) => "deleted" in change).length, 3);
+  assert.deepEqual(nextTier.filter((change) => "price" in change), [{ price: "price_base_growth" }, { price: "price_autoRounds_growth" }]);
+  assert.deepEqual(subscriptionItemChanges(current, { tier: "start", options: ["shops", "autoRounds"] }, prices), [], "rien à changer");
+  assert.throws(() => subscriptionItemChanges(current, { tier: "established", options: [] }, prices), /STRIPE_PRICE_MISSING/);
+});
+
+test("STRIPE-1 : mode test seulement, choix validé, webhook signé et exempté du contrôle d'origine", () => {
+  assert.equal(isStripeTestKey("sk_test_abc123"), true);
+  assert.equal(isStripeTestKey("sk_live_abc123"), false, "clé de production refusée tant que les CGV ne sont pas en ligne");
+  assert.equal(readStripeConfig({ STRIPE_SECRET_KEY: "sk_live_abc123", STRIPE_WEBHOOK_SECRET: "whsec_1" }), null);
+  assert.equal(readStripeConfig({}), null);
+  assert.deepEqual(readStripeConfig({ STRIPE_SECRET_KEY: "sk_test_abc123", STRIPE_WEBHOOK_SECRET: "whsec_1" }), { secretKey: "sk_test_abc123", webhookSecret: "whsec_1" });
+  assert.deepEqual(planChoiceSchema.parse({ tier: "growth", options: ["autoRounds", "einvoicing", "autoRounds"] }), { tier: "growth", options: ["autoRounds"] });
+  assert.throws(() => planChoiceSchema.parse({ tier: "growth", options: ["inconnue"] }));
+  assert.equal(isOriginCheckExempt("/api/billing/webhook"), true);
+  const route = readFileSync("src/app/api/billing/webhook/route.ts", "utf8");
+  assert.match(route, /webhooks\.constructEvent\(payload, signature, config\.webhookSecret\)/);
+  assert.match(route, /"Signature invalide\." \}, \{ status: 400 \}/);
+  assert.match(route, /await request\.text\(\)/, "signature vérifiée sur le corps brut");
+});

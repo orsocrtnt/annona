@@ -178,6 +178,26 @@ export function planSlotRounds(input: SlotRoundInput): PlannedRound[] {
     .sort((a, b) => (a.arrivals[0] ?? Number.POSITIVE_INFINITY) - (b.arrivals[0] ?? Number.POSITIVE_INFINITY));
 }
 
+/**
+ * STRIPE-1 — sans l'option « Tournées automatiques » : une tournée par créneau (coupée à `ROUND_MAX_STOPS`
+ * arrêts), sans calcul d'itinéraire ni heure estimée. Les clients livrés la dernière journée du créneau gardent
+ * leur ordre (`rank`), les nouveaux suivent par nom ; le gérant déplace ensuite les arrêts à la main.
+ */
+export function planManualSlotRounds(orders: ReadonlyArray<{ id: string; label: string; rank: number | null }>): PlannedRound[] {
+  const sorted = [...orders].sort(
+    (a, b) =>
+      (a.rank ?? Number.POSITIVE_INFINITY) - (b.rank ?? Number.POSITIVE_INFINITY) ||
+      a.label.localeCompare(b.label, "fr") ||
+      a.id.localeCompare(b.id)
+  );
+  const rounds: PlannedRound[] = [];
+  for (let start = 0; start < sorted.length; start += ROUND_MAX_STOPS) {
+    const chunk = sorted.slice(start, start + ROUND_MAX_STOPS);
+    rounds.push({ orderIds: chunk.map((order) => order.id), arrivals: chunk.map(() => null) });
+  }
+  return rounds;
+}
+
 export interface RoundStopPoint {
   id: string;
   point: GeoPoint | null;
