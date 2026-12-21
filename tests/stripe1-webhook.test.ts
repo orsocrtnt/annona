@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { handleStripeEvent, type StripeEventLike, type StripeWebhookDb } from "../src/domains/billing/stripe-webhook.service";
-import { planFromSubscription, subscriptionItemChanges, type StripeSubscriptionLike } from "../src/domains/billing/stripe-plan";
+import { createCheckoutSession, type StripeBillingClient } from "../src/domains/billing/stripe-billing.service";
+import { STRIPE_VAT_RATE_KEY, planFromSubscription, subscriptionItemChanges, type StripeSubscriptionLike } from "../src/domains/billing/stripe-plan";
 import { allOptions, readCompanyPlan, stripeLookupKey, type PlanOptionKey, type PlanTier } from "../src/domains/company/plan";
 import { planChoiceSchema } from "../src/lib/billing/billing-request";
 import { isStripeTestKey, readStripeConfig } from "../src/lib/billing/stripe-config";
@@ -161,6 +162,32 @@ test("STRIPE-1 PLA-05 : changement d'offre → lignes gardées, retirées et ajo
   assert.deepEqual(nextTier.filter((change) => "price" in change), [{ price: "price_base_growth" }, { price: "price_autoRounds_growth" }]);
   assert.deepEqual(subscriptionItemChanges(current, { tier: "start", options: ["shops", "autoRounds"] }, prices), [], "rien à changer");
   assert.throws(() => subscriptionItemChanges(current, { tier: "established", options: [] }, prices), /STRIPE_PRICE_MISSING/);
+});
+
+test("STRIPE-1 PLA-05 : session Checkout en euros HT (sans conversion de devise), TVA 20 %, numéro de TVA et fournisseur en métadonnées", async () => {
+  const { tables, db } = fixture();
+  const sessions: Record<string, unknown>[] = [];
+  const stripe = {
+    customers: { create: async () => ({ id: "cus_new" }) },
+    prices: { list: async ({ lookup_keys }: { lookup_keys: string[] }) => ({ data: lookup_keys.map((key) => ({ id: `price_${key}`, lookup_key: key })) }) },
+    taxRates: { list: async () => ({ data: [{ id: "txr_fr", metadata: { annona: STRIPE_VAT_RATE_KEY } }] }) },
+    checkout: { sessions: { create: async (params: Record<string, unknown>) => { sessions.push(params); return { url: "https://checkout.stripe.test/s" }; } } },
+  } as unknown as StripeBillingClient;
+  const result = await createCheckoutSession(stripe, { companyId: "A", userId: "u1", email: "a@example.test" }, { tier: "growth", options: ["autoRounds"] }, "http://app.test", db as never);
+  assert.equal(result.url, "https://checkout.stripe.test/s");
+  const params = sessions[0]!;
+  assert.deepEqual(params.adaptive_pricing, { enabled: false }, "prix affichés et payés en euros");
+  assert.equal(params.mode, "subscription");
+  assert.deepEqual(params.tax_id_collection, { enabled: true });
+  assert.deepEqual(params.subscription_data, { metadata: { companyId: "A" }, default_tax_rates: ["txr_fr"] });
+  assert.deepEqual(params.metadata, { companyId: "A" });
+  assert.deepEqual(params.line_items, [{ price: "price_annona_base_growth", quantity: 1 }, { price: "price_annona_autoRounds_growth", quantity: 1 }]);
+  assert.equal(params.success_url, "http://app.test/settings/subscription?paiement=ok");
+  assert.equal(readCompanyPlan(tables.company!.find((row) => row.id === "A")!.settings).billing.stripeCustomerId, "cus_new");
+  await assert.rejects(
+    createCheckoutSession(stripe, { companyId: "demopool_01_company", userId: "u1", email: null }, { tier: "start", options: [] }, "http://app.test", db as never),
+    (error: { status?: number }) => error.status === 403
+  );
 });
 
 test("STRIPE-1 : mode test seulement, choix validé, webhook signé et exempté du contrôle d'origine", () => {
