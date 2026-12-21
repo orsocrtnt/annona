@@ -235,3 +235,38 @@ test("STRIPE-1 PLA-05 : une offre payée par Stripe reste « stripe » quand le 
   assert.equal(saved.options.shops, true);
   assert.equal(saved.options.autoRounds, false);
 });
+
+// ---------------------------------------------------------------------------
+// Étape 2 : tarifs de la vitrine
+// ---------------------------------------------------------------------------
+
+test("STRIPE-1 vitrine : prix lus dans le module de la grille, affichés HT, jamais les coûts ni les marges", () => {
+  const pricing = read("src/features/vitrine/vitrine-pricing.tsx");
+  assert.match(pricing, /from "@\/domains\/company\/plan"/);
+  assert.match(pricing, /hors taxes \(HT\), par mois/);
+  assert.match(pricing, /href=\{`\/inscription\?\$\{search\}`\}/, "« Démarrer » mène à l'inscription avec le choix");
+  assert.match(pricing, /href="#contact"/, "au-delà de 300 clients : nous contacter");
+  assert.match(pricing, /offerte avec un engagement d&apos;un an/);
+  assert.match(pricing, /role="switch"/);
+  // Aucun prix écrit en dur hors du module : pas de nombre suivi de « € » dans les écrans.
+  const screens = [
+    "src/features/vitrine/vitrine-pricing.tsx",
+    "src/features/vitrine/vitrine-page.tsx",
+    "src/features/plan/subscription-content.tsx",
+    "src/features/plan/plan-choice-recap.tsx",
+    "src/features/admin/company/company-plan-card.tsx",
+  ];
+  for (const path of screens) assert.doesNotMatch(read(path), /\b\d{2,3}\s?€/, `${path} : prix écrit en dur`);
+  // Les coûts et les marges de la grille sont internes.
+  const publicFiles = [...files(join(SRC, "features", "vitrine"), () => true), join(SRC, "domains", "company", "plan.ts"), join(SRC, "features", "plan", "subscription-content.tsx")];
+  for (const path of publicFiles) {
+    const text = readFileSync(path, "utf8").toLowerCase();
+    for (const word of ["marge", "coût annona", "cout annona", "marge brute"]) {
+      // plan.ts explique qu'il ne contient pas les coûts : seule cette mention est permise.
+      const occurrences = text.split(word).length - 1;
+      const allowed = path.endsWith("plan.ts") && word === "marge" ? 1 : 0;
+      assert.ok(occurrences <= allowed, `${relative(SRC, path)} mentionne « ${word} »`);
+    }
+  }
+  assert.ok(read("src/features/vitrine/vitrine-sections.ts").includes('{ id: "tarifs", label: "Tarifs" }'));
+});

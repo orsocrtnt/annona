@@ -35,7 +35,8 @@ test("VITRINE-4 : flèche commune vers /, masquée dans l'application mobile", (
 });
 
 test("VITRINE-3 : rubriques de la barre dans l'ordre de la page", () => {
-  assert.deepEqual(VITRINE_SECTIONS.map((s) => s.id), ["journee", "avantages", "roles", "contact"]);
+  // STRIPE-1 : rubrique « Tarifs » ajoutée entre les rôles et le contact.
+  assert.deepEqual(VITRINE_SECTIONS.map((s) => s.id), ["journee", "avantages", "roles", "tarifs", "contact"]);
 });
 
 test("VITRINE-3 : rubrique en cours selon le défilement", () => {
@@ -44,8 +45,9 @@ test("VITRINE-3 : rubrique en cours selon le défilement", () => {
   assert.equal(activeVitrineSection([90, 1300, 2400, 3300], line, false), "journee");
   assert.equal(activeVitrineSection([-900, 40, 1100, 2000], line, false), "avantages");
   assert.equal(activeVitrineSection([-2000, -900, 100, 900], line, false), "roles", "le haut pile sur la ligne compte");
-  assert.equal(activeVitrineSection([-3000, -2000, -900, 300], line, true), "contact", "bas de page : dernière rubrique");
-  assert.equal(activeVitrineSection([Infinity, Infinity, Infinity, Infinity], line, false), null, "rubriques absentes");
+  assert.equal(activeVitrineSection([-4000, -3000, -2000, -900, 300], line, true), "contact", "bas de page : dernière rubrique");
+  assert.equal(activeVitrineSection([-4000, -3000, -2000, 60, 900], line, false), "tarifs");
+  assert.equal(activeVitrineSection([Infinity, Infinity, Infinity, Infinity, Infinity], line, false), null, "rubriques absentes");
 });
 
 test("VITRINE-3 : la rubrique en cours est grisée comme au survol", () => {
