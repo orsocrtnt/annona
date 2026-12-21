@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check, CreditCard, Lock } from "lucide-react";
+import { Check, Clock, CreditCard, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -150,12 +150,18 @@ export function SubscriptionContent() {
                 <li key={key} className="flex items-center justify-between gap-4 px-4 py-3">
                   <span className="min-w-0">
                     <span className="flex items-center gap-2 text-sm font-medium">
-                      {included ? <Check className="h-4 w-4 text-success" aria-hidden /> : <Lock className="h-4 w-4 text-muted-foreground" aria-hidden />}
+                      {!info.available ? (
+                        <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
+                      ) : included ? (
+                        <Check className="h-4 w-4 text-success" aria-hidden />
+                      ) : (
+                        <Lock className="h-4 w-4 text-muted-foreground" aria-hidden />
+                      )}
                       {info.label}
                     </span>
                     <span className="block text-xs text-muted-foreground">{info.description}</span>
                   </span>
-                  <Badge variant={!info.available ? "outline" : included ? "success" : "secondary"}>
+                  <Badge className="shrink-0 whitespace-nowrap" variant={!info.available ? "outline" : included ? "success" : "secondary"}>
                     {!info.available ? t.soon : included ? t.included : t.notIncludedShort}
                   </Badge>
                 </li>
