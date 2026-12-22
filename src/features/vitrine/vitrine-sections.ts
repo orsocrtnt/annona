@@ -19,3 +19,14 @@ export function activeVitrineSection(tops: number[], line: number, atBottom: boo
   });
   return current;
 }
+
+/**
+ * VITRINE-6 : lien d'une rubrique de la barre. Sur l'accueil, l'ancre ; sur /tarifs, « Tarifs » est la page elle-même,
+ * « Contact » reste sur la page (elle a sa carte de contact) et les autres rubriques ramènent sur l'accueil.
+ */
+export function vitrineNavHref(id: (typeof VITRINE_SECTIONS)[number]["id"], home: boolean): string {
+  if (home) return `#${id}`;
+  if (id === "tarifs") return "/tarifs";
+  if (id === "contact") return "#contact";
+  return `/#${id}`;
+}

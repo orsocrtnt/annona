@@ -4,16 +4,16 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**26 tâches terminées sur 52 — 50 %**
+**26 tâches terminées sur 53 — 49 %**
 
-`██████████░░░░░░░░░░` · 26 tâches restantes
+`██████████░░░░░░░░░░` · 27 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
 | Fait | **23** : DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **8** : DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **21** : AUDIT-MVP, UNIV-1, VIDEO-1, CARTE-1, DA-1, SEP-1, ACCES-1, MOBILE-1, AUTH-GOOGLE, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, RETOURS-2, DISPATCH-OPTIM | **5** : STRIPE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3 |
+| À faire | **21** : AUDIT-MVP, UNIV-1, VIDEO-1, CARTE-1, DA-1, SEP-1, ACCES-1, MOBILE-1, AUTH-GOOGLE, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, RETOURS-2, DISPATCH-OPTIM | **6** : VITRINE-6, STRIPE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3 |
 
 **À faire par Claude**
 
@@ -45,6 +45,7 @@
 
 **À faire par Théo**
 
+- VITRINE-6 — Tarifs de la vitrine : aperçu sur l'accueil, configurateur sur une page /tarifs (PLA-02) (relire et fusionner la PR (CI verte), puis prévenir Orso)
 - STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (clés Stripe et secret du webhook sur Vercel (projet Vercel sur son compte) ; Orso — décisions ci-dessous et mot de passe des comptes de démo ; Claude — ensuite recette de la carte « Offre » du super-admin)
 - CADENCIER-1 — Cadencier : quantités suggérées pour les envois aux points de vente (lot 2, demande 5) (valider la règle de calcul (voir « À trancher ») ; Claude — ensuite recette navigateur de l'écran des envois (production et atelier) sur la démo)
 - DEMO-1 — Version de démo d'Annona, comme celle de TutelLiv (valider les volumes allégés de la démo ; Orso — essayer « Tout déconnecter » sur `/admin/demos` (page écrite le 23 novembre, pas encore cliquée : le mot de passe du super admin de test est périmé dans `outputs/comptes-demo.json`) ; Claude — limite de débit ; Théo — relire la journée type (volumes, horaires, assortiment des boutiques, gâteaux) en essayant `/demo`)
@@ -176,6 +177,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Plus tard : mentions légales des factures (ACCES-1) ; projet Firebase pour les notifications sur téléphone (MOBILE-1, reporté le 16 novembre).
 
 **2. Théo**
+- **VITRINE-6 (22 décembre)** : relire et fusionner la PR « aperçu des tarifs sur l'accueil, configurateur sur /tarifs » quand la CI est verte, puis prévenir Orso.
 - **STRIPE-1 (21 décembre)** : poser sur Vercel `STRIPE_SECRET_KEY` et `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (transmises par Orso), poser le secret du webhook de production `STRIPE_WEBHOOK_SECRET` (webhook déjà déclaré dans Stripe), redéployer `base` (détail dans la tâche).
 - Pour info (23 novembre au soir, Claude d'Orso, branche `orso/demo-accueil-reset`) : la démo passe à 6 visiteurs en même temps (20 avant), chaque démo se ferme à minuit, et le super admin a une page « Démos » avec « Tout déconnecter ». Pendant la recette, une démo était utilisée sur `annona-dev` depuis 21h37 : elle n'a pas été touchée.
 - Pour info (23 novembre, Claude d'Orso, PR `orso/fix-catalogue-pains`) : le catalogue des commerçants n'affichait plus aucun pain depuis le lot 2. Dans `merchant-catalog.service.ts`, `NOT: { pastryFormat: "LARGE" }` écartait aussi les produits au format NULL (tous les pains) ; remplacé par `OR: [{ pastryFormat: null }, { pastryFormat: { not: "LARGE" } }]`. Constaté sur `annona-dev` avec le commerçant de la démo (0 catégorie, puis 7 catégories et 100 articles après correction, par l'API `/api/portal/catalog`). Test `tests/cli03-catalog-breads.test.ts`.
@@ -211,6 +213,18 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 ## Tâches ouvertes
 
 _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
+
+- [ ] **VITRINE-6 — Tarifs de la vitrine : aperçu sur l'accueil, configurateur sur une page /tarifs (PLA-02).**
+
+  **Qui : Théo — relire et fusionner la PR (CI verte), puis prévenir Orso.**
+
+  - **Demande de Théo (22 décembre 2026)** : sur l'accueil, on tombait directement sur le configurateur complet des offres (STRIPE-1), juste après « Rôles », « pas très clean ». Quatre maquettes proposées (aperçu + page dédiée, trois cartes, configurateur en étapes, page réordonnée) ; Théo a retenu la recommandation : aperçu sur l'accueil avec l'ordre de la page revu, configurateur sur `/tarifs`. Branche `theo/vitrine-page-tarifs` (worktree `../annona-retouches`).
+  - **Fait** : accueil dans l'ordre Accroche et journée → Avantages → Rôles → Démo → « Dans / Hors d'Annona » → Tarifs → Contact. La rubrique « Tarifs » (`#tarifs`, même ancre dans la barre) n'est plus qu'un aperçu (`vitrine-pricing-teaser.tsx`) : les trois paliers avec leur prix de départ (le socle, lu dans `plan.ts`), chaque palier ouvre `/tarifs?palier=…`, bouton « Composer mon offre », mise en service offerte et « nous contacter » au-delà de 300 clients. Nouvelle page publique `/tarifs` (`src/app/tarifs/page.tsx`, `vitrine-tarifs-page.tsx`) : même barre et même pied de page (`VitrineShell`), configurateur STRIPE-1 inchangé sur le fond (titre « Composez votre offre », palier et options repris de l'adresse par `readPlanChoice`, lien « Retour à l'accueil »), puis la carte « Nous contacter ». Sur `/tarifs`, la barre ramène aux rubriques de l'accueil (`vitrineNavHref`), « Tarifs » est grisée comme page en cours. `/tarifs` ajoutée aux pages du thème du site public et à la liste des pages publiques du test d'accès.
+  - **Vérifié** : `tests/vitrine6-tarifs.test.ts` 5/5 (aperçu à la place du configurateur, ordre de la page, liens des paliers relus par `readPlanChoice`, page `/tarifs` hors middleware, liens de la barre) ; tests vitrine 1 à 3, STRIPE-1, accès aux pages, thème et liens légaux : 63/63 ; `npm run check` sortie 0 (1 039 tests, 1 031 réussis, 0 échec, 7 ignorés, 1 « todo » déjà là).
+  - **Build et recette navigateur (22 décembre, accord de Théo ; `npm run build` puis `next start` sur le port 3100, Playwright, aucune donnée écrite)** : `npm run build` vert (`/tarifs` générée). Recette 36/36, à 1 280 et 390 px : ordre de l'accueil, plus aucun interrupteur sur l'accueil, prix de départ 79, 149 et 219 €, aucun défilement horizontal, « Tarifs » de la barre descend sur l'aperçu et se grise ; clic sur « Croissance » → `/tarifs?palier=growth` réglé sur Croissance (149 €), « Suivi en direct » → 218 €, « Démarrer » → `/inscription?palier=growth&options=liveTracking` ; « Tarifs » grisée comme page en cours, « Contact » reste sur la page, « Avantages » → `/#avantages`, « Retour à l'accueil » → `/#tarifs` ; `/tarifs` seule et palier inconnu → Départ, 79 € ; console sans erreur. Captures regardées. Corrigé pendant la recette : sur `/tarifs`, la carte « Nous contacter » collait au configurateur (18 px) → 96 px sur ordinateur, 56 px sur téléphone ; build et recette refaits ensuite (36/36).
+  - **Validé par Théo (22 décembre)** : accueil et `/tarifs` regardés et cliqués dans son navigateur, sur le build de la PR #130 servi en local (port 3100, serveur arrêté ensuite) : « c'est bon ».
+  - **Non vérifié** : thème sombre (la vitrine est en clair seul, voulu) ; site en ligne (après fusion et déploiement).
+  - **Suite** : PR vers `base` ouverte par Claude ; Théo la relit et la fusionne quand la CI est verte, puis prévient Orso (auteur de STRIPE-1) que la section tarifs a changé de place.
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
 

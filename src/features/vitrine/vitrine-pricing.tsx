@@ -15,6 +15,7 @@ import {
   PURCHASABLE_OPTION_KEYS,
   planChoiceToSearch,
   planMonthlyTotal,
+  type PlanChoice,
   type PlanOptionKey,
   type PlanTier,
 } from "@/domains/company/plan";
@@ -26,10 +27,11 @@ const euros = (value: number) => `${value} €`;
  * STRIPE-1 (étape 2) : tarifs publics de la vitrine. Palier selon le nombre de clients livrés par jour, socle
  * toujours compris, un interrupteur par option et un total mensuel HT mis à jour en direct. Prix lus dans
  * `src/domains/company/plan.ts` ; seuls les prix de vente sont affichés (données internes de la grille exclues).
+ * VITRINE-6 : servi seul sur /tarifs (titre de la page) ; `initial` reprend le palier choisi sur l'accueil (`?palier=…`).
  */
-export function VitrinePricing() {
-  const [tier, setTier] = useState<PlanTier>("start");
-  const [chosen, setChosen] = useState<PlanOptionKey[]>([]);
+export function VitrinePricing({ initial = null }: { initial?: PlanChoice | null }) {
+  const [tier, setTier] = useState<PlanTier>(initial?.tier ?? "start");
+  const [chosen, setChosen] = useState<PlanOptionKey[]>(initial?.options ?? []);
   const total = useMemo(() => planMonthlyTotal(tier, chosen), [tier, chosen]);
   const allChosen = PURCHASABLE_OPTION_KEYS.every((key) => chosen.includes(key));
   const search = planChoiceToSearch({ tier, options: chosen });
@@ -37,8 +39,9 @@ export function VitrinePricing() {
     setChosen((list) => (list.includes(key) ? list.filter((value) => value !== key) : [...list, key]));
 
   return (
-    <section id="tarifs" className="wrap block pricing" aria-labelledby="tarifs-titre">
-      <h2 id="tarifs-titre">Tarifs</h2>
+    <section id="tarifs" className="wrap pricing pricing-page" aria-labelledby="tarifs-titre">
+      <Link className="pricing-back" href="/#tarifs">← Retour à l&apos;accueil</Link>
+      <h1 id="tarifs-titre">Composez votre offre</h1>
       <p className="intro">
         Un prix selon le nombre de clients livrés chaque jour, avec articles et utilisateurs illimités. Le socle est toujours
         compris ; ajoutez seulement les options utiles. <strong>Prix hors taxes (HT), par mois.</strong>
