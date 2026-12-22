@@ -252,6 +252,8 @@ test("STRIPE-1 vitrine : prix lus dans le module de la grille, affichés HT, jam
   const screens = [
     "src/features/vitrine/vitrine-pricing.tsx",
     "src/features/vitrine/vitrine-page.tsx",
+    "src/features/vitrine/vitrine-pricing-teaser.tsx",
+    "src/features/vitrine/vitrine-tarifs-page.tsx",
     "src/features/plan/subscription-content.tsx",
     "src/features/plan/plan-choice-recap.tsx",
     "src/features/admin/company/company-plan-card.tsx",

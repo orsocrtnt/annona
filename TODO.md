@@ -4,9 +4,9 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**26 tâches terminées sur 52 — 50 %**
+**26 tâches terminées sur 53 — 49 %**
 
-`██████████░░░░░░░░░░` · 26 tâches restantes
+`██████████░░░░░░░░░░` · 27 tâches restantes
 
 **Qui a fait quoi**
 
@@ -17,7 +17,7 @@
 
 **À faire par Claude**
 
-- Rien pour l'instant
+- VITRINE-6 — Tarifs de la vitrine : aperçu sur l'accueil, configurateur sur une page /tarifs (PLA-02) (recette navigateur, après l'accord de Théo pour lancer le serveur local)
 
 **À faire par Orso**
 
@@ -190,6 +190,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Conseillé : installer Node 22.18 comme la CI (Node 24.22.1 installé ; les tests passent avec les deux depuis WIN-1).
 
 **3. Claude**
+- VITRINE-6 : recette navigateur de l'accueil et de `/tarifs`, `npm run build`, puis PR, dès l'accord de Théo pour lancer le serveur local.
 - STRIPE-1 : recette de la carte « Offre » du super-admin, après le mot de passe des comptes de démo.
 - RETOURS-2 / AUTH-GOOGLE : dès qu'Orso a posé les DNS, vérifier le domaine `mail.annona.fr` dans le compte Resend de Théo (connecteur Resend). La clé « envoi seulement » peut être créée par Théo lui-même (Resend › API Keys) ou par Claude. Image des étapes à envoyer à Orso : `outputs/smtp-etapes-orso.png` (hors Git).
 - DA-1 : verts retirés le 23 novembre ; reste la recette navigateur clair et sombre écran par écran, les logos PNG des e-mails et PDF, les icônes natives.
@@ -211,6 +212,16 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 ## Tâches ouvertes
 
 _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
+
+- [ ] **VITRINE-6 — Tarifs de la vitrine : aperçu sur l'accueil, configurateur sur une page /tarifs (PLA-02).**
+
+  **Qui : Claude — recette navigateur, après l'accord de Théo pour lancer le serveur local.**
+
+  - **Demande de Théo (22 décembre 2026)** : sur l'accueil, on tombait directement sur le configurateur complet des offres (STRIPE-1), juste après « Rôles », « pas très clean ». Quatre maquettes proposées (aperçu + page dédiée, trois cartes, configurateur en étapes, page réordonnée) ; Théo a retenu la recommandation : aperçu sur l'accueil avec l'ordre de la page revu, configurateur sur `/tarifs`. Branche `theo/vitrine-page-tarifs` (worktree `../annona-retouches`).
+  - **Fait** : accueil dans l'ordre Accroche et journée → Avantages → Rôles → Démo → « Dans / Hors d'Annona » → Tarifs → Contact. La rubrique « Tarifs » (`#tarifs`, même ancre dans la barre) n'est plus qu'un aperçu (`vitrine-pricing-teaser.tsx`) : les trois paliers avec leur prix de départ (le socle, lu dans `plan.ts`), chaque palier ouvre `/tarifs?palier=…`, bouton « Composer mon offre », mise en service offerte et « nous contacter » au-delà de 300 clients. Nouvelle page publique `/tarifs` (`src/app/tarifs/page.tsx`, `vitrine-tarifs-page.tsx`) : même barre et même pied de page (`VitrineShell`), configurateur STRIPE-1 inchangé sur le fond (titre « Composez votre offre », palier et options repris de l'adresse par `readPlanChoice`, lien « Retour à l'accueil »), puis la carte « Nous contacter ». Sur `/tarifs`, la barre ramène aux rubriques de l'accueil (`vitrineNavHref`), « Tarifs » est grisée comme page en cours. `/tarifs` ajoutée aux pages du thème du site public et à la liste des pages publiques du test d'accès.
+  - **Vérifié** : `tests/vitrine6-tarifs.test.ts` 5/5 (aperçu à la place du configurateur, ordre de la page, liens des paliers relus par `readPlanChoice`, page `/tarifs` hors middleware, liens de la barre) ; tests vitrine 1 à 3, STRIPE-1, accès aux pages, thème et liens légaux : 63/63 ; `npm run check` sortie 0 (1 039 tests, 1 031 réussis, 0 échec, 7 ignorés, 1 « todo » déjà là).
+  - **Non vérifié** : rendu et clics dans le navigateur (accueil et `/tarifs`, 1 280 et 390 px, palier présélectionné depuis l'accueil, « Démarrer » vers l'inscription, liens de la barre depuis `/tarifs`) ; `npm run build`. Rien n'est lancé sans l'accord de Théo (demande du 22 décembre).
+  - **Suite** : accord de Théo → serveur local, recette navigateur, `npm run build`, puis PR vers `base`. Prévenir Orso, auteur de STRIPE-1, que la section tarifs a changé de place.
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
 

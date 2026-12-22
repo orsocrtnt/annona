@@ -52,7 +52,8 @@ test("VITRINE-3 : rubrique en cours selon le défilement", () => {
 
 test("VITRINE-3 : la rubrique en cours est grisée comme au survol", () => {
   const nav = read("src/features/vitrine/vitrine-nav.tsx");
-  assert.match(nav, /aria-current=\{active === id \? "location" : undefined\}/);
+  // VITRINE-6 : sur l'accueil seulement ; sur /tarifs, « Tarifs » est grisée comme page en cours.
+  assert.match(nav, /aria-current=\{home \? \(active === id \? "location" : undefined\) : id === "tarifs" \? "page" : undefined\}/);
   const css = read("src/features/vitrine/vitrine.css");
-  assert.match(css, /\.vitrine \.topnav a\.link\[aria-current="location"\] \{ background: var\(--mist\);/);
+  assert.match(css, /\.vitrine \.topnav a\.link\[aria-current="location"\], \.vitrine \.topnav a\.link\[aria-current="page"\] \{ background: var\(--mist\);/);
 });
