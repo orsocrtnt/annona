@@ -272,3 +272,9 @@ test("STRIPE-1 vitrine : prix lus dans le module de la grille, affichés HT, jam
   }
   assert.ok(read("src/features/vitrine/vitrine-sections.ts").includes('{ id: "tarifs", label: "Tarifs" }'));
 });
+
+test("STRIPE-1 : carte « Offre » du super-admin, libellé du palier affiché en entier (recette du 23 décembre)", () => {
+  const card = readFileSync(new URL("../src/features/admin/company/company-plan-card.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(card, /SelectTrigger aria-label=\{t\.tier\} className="w-64"/, "plus de largeur fixe qui coupe le libellé");
+  assert.match(card, /\[&>span\]:line-clamp-none/, "retour à la ligne permis sur téléphone");
+});

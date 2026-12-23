@@ -81,9 +81,10 @@ export function CompanyPlanCard({ companyId }: { companyId: string }) {
           }}
         >
           <div className="flex flex-wrap items-end gap-4">
-            <FormField label={t.tier}>
+            <FormField label={t.tier} className="w-full sm:w-auto">
               <Select value={tier} onValueChange={(value) => setTier(value as PlanTier)}>
-                <SelectTrigger aria-label={t.tier} className="w-64"><SelectValue /></SelectTrigger>
+                {/* Libellé du palier en entier : largeur selon le texte, retour à la ligne sur téléphone. */}
+                <SelectTrigger aria-label={t.tier} className="h-auto min-h-11 w-full gap-3 text-left sm:w-auto [&>span]:line-clamp-none"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {PLAN_TIERS.map((value) => (
                     <SelectItem key={value} value={value}>
