@@ -1,7 +1,8 @@
 /**
  * STRIPE-1 (étape 3) — crée ou retrouve le catalogue Stripe d'Annona, **en mode test seulement** :
- * un produit par morceau (socle et chaque option achetable), un prix mensuel HT en euros par palier (clé de
- * recherche `annona_<morceau>_<palier>`), le taux de TVA française à 20 % et la configuration du portail client.
+ * un produit par morceau (socle et chaque option achetable), un prix mensuel en euros par palier (clé de
+ * recherche `annona_<morceau>_<palier>`), la configuration du portail client et, hors franchise de TVA
+ * (`subscription-vat.ts`), le taux de TVA française à 20 %.
  * Idempotent : relancé, il ne crée que ce qui manque ; un prix changé dans la grille crée un nouveau prix,
  * reprend la clé de recherche et archive l'ancien (les abonnements en cours gardent leur prix).
  *
@@ -20,6 +21,7 @@ import {
   stripeProductId,
   type PlanPiece,
 } from "../../src/domains/company/plan";
+import { SUBSCRIPTION_VAT_REGIME } from "../../src/domains/billing/subscription-vat";
 import { STRIPE_PORTAL_KEY, STRIPE_VAT_RATE_KEY } from "../../src/domains/billing/stripe-plan";
 
 async function main() {
@@ -75,12 +77,12 @@ async function main() {
         metadata: { piece, tier },
       });
       if (current) await stripe.prices.update(current.id, { active: false });
-      report.push(`prix ${current ? "remplacé" : "créé"} : ${lookupKey} = ${amount / 100} € HT/mois (${price.id})`);
+      report.push(`prix ${current ? "remplacé" : "créé"} : ${lookupKey} = ${amount / 100} €/mois (${price.id})`);
     }
   }
 
   const rates = await stripe.taxRates.list({ active: true, limit: 100 });
-  if (!rates.data.some((rate) => rate.metadata?.annona === STRIPE_VAT_RATE_KEY)) {
+  if (SUBSCRIPTION_VAT_REGIME === "standard" && !rates.data.some((rate) => rate.metadata?.annona === STRIPE_VAT_RATE_KEY)) {
     const rate = await stripe.taxRates.create({
       display_name: "TVA",
       description: "TVA française 20 %",

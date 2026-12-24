@@ -19,13 +19,16 @@ import {
   type PlanOptionKey,
   type PlanTier,
 } from "@/domains/company/plan";
+import { subscriptionVatWording } from "@/domains/billing/subscription-vat";
+import { TRIAL_DAYS } from "@/domains/company/trial";
 import { storePlanChoice } from "@/features/plan/plan-choice-storage";
 
 const euros = (value: number) => `${value} €`;
+const vat = subscriptionVatWording();
 
 /**
  * STRIPE-1 (étape 2) : tarifs publics de la vitrine. Palier selon le nombre de clients livrés par jour, socle
- * toujours compris, un interrupteur par option et un total mensuel HT mis à jour en direct. Prix lus dans
+ * toujours compris, un interrupteur par option et un total mensuel mis à jour en direct. Prix lus dans
  * `src/domains/company/plan.ts` ; seuls les prix de vente sont affichés (données internes de la grille exclues).
  * VITRINE-6 : servi seul sur /tarifs (titre de la page) ; `initial` reprend le palier choisi sur l'accueil (`?palier=…`).
  */
@@ -44,7 +47,7 @@ export function VitrinePricing({ initial = null }: { initial?: PlanChoice | null
       <h1 id="tarifs-titre">Composez votre offre</h1>
       <p className="intro">
         Un prix selon le nombre de clients livrés chaque jour, avec articles et utilisateurs illimités. Le socle est toujours
-        compris ; ajoutez seulement les options utiles. <strong>Prix hors taxes (HT), par mois.</strong>
+        compris ; ajoutez seulement les options utiles. <strong>Prix {vat.perMonth}.</strong> {vat.note}.
       </p>
 
       <div className="tiers" role="radiogroup" aria-label="Clients livrés par jour">
@@ -113,7 +116,7 @@ export function VitrinePricing({ initial = null }: { initial?: PlanChoice | null
           <span className="eyebrow">Palier {PLAN_TIER_INFO[tier].label}</span>
           <p className="total">
             <span className="amount">{euros(total)}</span>
-            <span className="per">HT / mois</span>
+            <span className="per">{vat.perMonthShort}</span>
           </p>
           <p className="summary-line">
             Socle{chosen.length > 0 ? ` + ${chosen.length} option${chosen.length > 1 ? "s" : ""}` : " seul"}
@@ -131,6 +134,7 @@ export function VitrinePricing({ initial = null }: { initial?: PlanChoice | null
               {allChosen ? "Retirer les options" : "Tout compris"}
             </button>
           </div>
+          <p className="summary-note">{TRIAL_DAYS} jours d&apos;essai avec toutes les options, sans carte bancaire.</p>
           <p className="summary-note">
             Mise en service (import du catalogue et des clients, formation) : {PLAN_ONBOARDING_FEE.min} à {PLAN_ONBOARDING_FEE.max} €,
             offerte avec un engagement d&apos;un an.

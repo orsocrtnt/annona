@@ -2,7 +2,7 @@
  * STRIPE-1 (PLA-05, étape 3) — paiement de l'abonnement (Stripe Checkout, mode `subscription`), portail client
  * et changement d'options. Une ligne par morceau ; `companyId` dans les `metadata` du client et de
  * l'abonnement (le webhook retrouve le fournisseur sans migration) ; numéro de TVA intracommunautaire
- * demandé, TVA française à 20 % appliquée (taux créé par `npm run stripe:sync`). Prix HT.
+ * demandé. Pas de TVA (franchise) : mention légale en pied de chaque facture, régime dans `subscription-vat.ts`.
  *
  * Le client Stripe est injecté (interface réduite) : aucune dépendance au SDK ici.
  */
@@ -11,6 +11,7 @@ import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { isDemoCompanyId } from "@/lib/demo/demo-constants";
 import { getCompanyPlan, saveCompanyPlan, type CompanyPlanDb } from "@/domains/company/company-plan.service";
 import type { PlanChoice } from "@/domains/company/plan";
+import { SUBSCRIPTION_VAT_REGIME, VAT_EXEMPTION_NOTE, type SubscriptionVatRegime } from "@/domains/billing/subscription-vat";
 import {
   STRIPE_PORTAL_KEY,
   STRIPE_VAT_RATE_KEY,
@@ -62,6 +63,15 @@ async function vatRateId(stripe: StripeBillingClient): Promise<string> {
   return rate.id;
 }
 
+/**
+ * Réglage de TVA d'un nouvel abonnement. Le pied de page posé sur l'abonnement est repris par la première
+ * facture et par les suivantes (vérifié en mode test le 23 décembre 2026).
+ */
+async function subscriptionTaxParams(stripe: StripeBillingClient, regime: SubscriptionVatRegime): Promise<Record<string, unknown>> {
+  if (regime === "franchise") return { invoice_settings: { footer: VAT_EXEMPTION_NOTE } };
+  return { default_tax_rates: [await vatRateId(stripe)] };
+}
+
 export interface BillingActor {
   companyId: string;
   userId: string;
@@ -87,7 +97,8 @@ export async function createCheckoutSession(
   actor: BillingActor,
   choice: PlanChoice,
   appUrl: string,
-  db: BillingDb = defaultDb()
+  db: BillingDb = defaultDb(),
+  vatRegime: SubscriptionVatRegime = SUBSCRIPTION_VAT_REGIME
 ): Promise<{ url: string }> {
   if (!stripe) throw notConfigured();
   if (isDemoCompanyId(actor.companyId)) throw new DomainRuleError(403, "Pas de paiement depuis une démo.", "DEMO_READ_ONLY");
@@ -96,16 +107,16 @@ export async function createCheckoutSession(
     throw new DomainRuleError(409, "Un abonnement existe déjà : changez vos options depuis l'écran Abonnement.", "SUBSCRIPTION_EXISTS");
   }
   const keys = choiceLookupKeys(choice);
-  const [prices, taxRate, customer] = await Promise.all([priceIds(stripe, keys), vatRateId(stripe), ensureCustomer(stripe, actor, db)]);
+  const [prices, taxParams, customer] = await Promise.all([priceIds(stripe, keys), subscriptionTaxParams(stripe, vatRegime), ensureCustomer(stripe, actor, db)]);
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer,
     client_reference_id: actor.companyId,
     metadata: { companyId: actor.companyId },
-    subscription_data: { metadata: { companyId: actor.companyId }, default_tax_rates: [taxRate] },
+    subscription_data: { metadata: { companyId: actor.companyId }, ...taxParams },
     line_items: keys.map((key) => ({ price: prices.get(key)!, quantity: 1 })),
     tax_id_collection: { enabled: true },
-    // Prix HT en euros (PLA-05) : sans cela, Stripe convertit le total dans la devise supposée du visiteur (vu en dollars le 21 décembre).
+    // Prix en euros (PLA-05) : sans cela, Stripe convertit le total dans la devise supposée du visiteur (vu en dollars le 21 décembre).
     adaptive_pricing: { enabled: false },
     customer_update: { name: "auto", address: "auto" },
     billing_address_collection: "required",

@@ -1,7 +1,7 @@
 /**
  * STRIPE-1 (PLA-04, PLA-05) — offre d'un fournisseur : palier, options payantes et abonnement.
  *
- * Source unique de la grille tarifaire (« Annona - Grille tarifaire », 18 décembre 2026, € HT par mois) :
+ * Source unique de la grille tarifaire (« Annona - Grille tarifaire », 18 décembre 2026, € par mois ; TVA : `subscription-vat.ts`) :
  * la vitrine, l'écran Abonnement, le super-administrateur et Stripe lisent ce module ; aucun prix n'est écrit
  * ailleurs. Les coûts et les marges de la grille sont internes : ils ne figurent pas ici et ne doivent jamais
  * apparaître sur le site.
@@ -35,7 +35,7 @@ export const PLAN_TIER_INFO: Record<PlanTier, PlanTierInfo> = {
   established: { label: "Établi", maxClientsPerDay: 300 },
 };
 
-/** Prix mensuels HT en euros, par morceau et par palier (grille du 18 décembre 2026). */
+/** Prix mensuels en euros, par morceau et par palier (grille du 18 décembre 2026). */
 export const PLAN_PRICES: Record<PlanPiece, Record<PlanTier, number>> = {
   base: { start: 79, growth: 149, established: 219 },
   autoRounds: { start: 19, growth: 29, established: 39 },
@@ -230,7 +230,7 @@ function isOptionList(value: Partial<PlanOptions> | readonly PlanOptionKey[]): v
   return Array.isArray(value);
 }
 
-/** Total mensuel HT : socle + options choisies. */
+/** Total mensuel : socle + options choisies. */
 export function planMonthlyTotal(tier: PlanTier, options: Partial<PlanOptions> | readonly PlanOptionKey[]): number {
   const chosen: readonly PlanOptionKey[] = isOptionList(options) ? options : PLAN_OPTION_KEYS.filter((key) => options[key]);
   return [...new Set(chosen)].reduce((sum, key) => sum + PLAN_PRICES[key][tier], PLAN_PRICES.base[tier]);
