@@ -178,7 +178,7 @@ L'inventaire local en lecture seule se lance avec `npm run audit:ops03a`. La pro
 
 ## Publication
 
-Le workflow `.github/workflows/ci.yml` exécute automatiquement les contrôles sans secret sur les changements de `main` et les demandes de fusion. Son job local installe depuis le lockfile, recherche les secrets accidentels, vérifie types/lint/tests/documentation/dépendances puis construit l'application avec des valeurs publiques factices sous le domaine réservé `.invalid`.
+Le workflow `.github/workflows/ci.yml` exécute automatiquement les contrôles sans secret sur les demandes de fusion. Son job local installe depuis le lockfile, recherche les secrets accidentels, vérifie types/lint/tests/documentation/dépendances puis construit l'application avec des valeurs publiques factices sous le domaine réservé `.invalid`.
 
 La recette connectée n'est disponible que par lancement manuel dans l'environnement GitHub protégé `preproduction`. Elle exige les secrets `PREPROD_*` décrits dans `operations/ci1/README.md`, crée uniquement les fixtures temporaires de TEST-2 et conserve ses trois preuves nettoyées si toute la recette réussit. Ne jamais relier ce job à la production.
 

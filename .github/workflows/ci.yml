@@ -1,11 +1,9 @@
 name: Annona CI
 
 on:
-  push:
-    branches: [main, preproduction]
   pull_request:
-  # Plus de déclenchement nocturne (10 novembre 2026, décision d'Orso) : la préproduction porte encore
-  # l'ancien produit ; sa recette connectée (AUDIT-0111, C6) ne part plus qu'à la main (run_connected).
+  # Plus de déclenchement nocturne (10 novembre 2026, décision d'Orso) ni sur `main` et `preproduction`,
+  # branches de l'ancien produit archivées le 23 décembre 2026 (SEP-1) ; la recette connectée (AUDIT-0111, C6) ne part plus qu'à la main (run_connected).
   workflow_dispatch:
     inputs:
       run_connected:
