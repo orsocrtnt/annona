@@ -10,6 +10,7 @@ import { handleStripeEvent, type StripeEventLike, type StripeWebhookDb } from ".
 import { createCheckoutSession, type StripeBillingClient } from "../src/domains/billing/stripe-billing.service";
 import { STRIPE_VAT_RATE_KEY, planFromSubscription, subscriptionItemChanges, type StripeSubscriptionLike } from "../src/domains/billing/stripe-plan";
 import { allOptions, readCompanyPlan, stripeLookupKey, type PlanOptionKey, type PlanTier } from "../src/domains/company/plan";
+import { SUBSCRIPTION_VAT_REGIME, subscriptionVatWording } from "../src/domains/billing/subscription-vat";
 import { planChoiceSchema } from "../src/lib/billing/billing-request";
 import { isStripeTestKey, readStripeConfig } from "../src/lib/billing/stripe-config";
 import { isOriginCheckExempt } from "../src/lib/security/origin-check";
@@ -164,22 +165,32 @@ test("STRIPE-1 PLA-05 : changement d'offre → lignes gardées, retirées et ajo
   assert.throws(() => subscriptionItemChanges(current, { tier: "established", options: [] }, prices), /STRIPE_PRICE_MISSING/);
 });
 
-test("STRIPE-1 PLA-05 : session Checkout en euros HT (sans conversion de devise), TVA 20 %, numéro de TVA et fournisseur en métadonnées", async () => {
-  const { tables, db } = fixture();
+function checkoutStripe() {
   const sessions: Record<string, unknown>[] = [];
+  let taxRateReads = 0;
   const stripe = {
     customers: { create: async () => ({ id: "cus_new" }) },
     prices: { list: async ({ lookup_keys }: { lookup_keys: string[] }) => ({ data: lookup_keys.map((key) => ({ id: `price_${key}`, lookup_key: key })) }) },
-    taxRates: { list: async () => ({ data: [{ id: "txr_fr", metadata: { annona: STRIPE_VAT_RATE_KEY } }] }) },
+    taxRates: { list: async () => { taxRateReads += 1; return { data: [{ id: "txr_fr", metadata: { annona: STRIPE_VAT_RATE_KEY } }] }; } },
     checkout: { sessions: { create: async (params: Record<string, unknown>) => { sessions.push(params); return { url: "https://checkout.stripe.test/s" }; } } },
   } as unknown as StripeBillingClient;
+  return { stripe, sessions, taxRateReads: () => taxRateReads };
+}
+
+test("STRIPE-1 PLA-05 : session Checkout en euros (sans conversion de devise), sans TVA, mention 293 B sur les factures", async () => {
+  const { tables, db } = fixture();
+  const { stripe, sessions, taxRateReads } = checkoutStripe();
   const result = await createCheckoutSession(stripe, { companyId: "A", userId: "u1", email: "a@example.test" }, { tier: "growth", options: ["autoRounds"] }, "http://app.test", db as never);
   assert.equal(result.url, "https://checkout.stripe.test/s");
   const params = sessions[0]!;
   assert.deepEqual(params.adaptive_pricing, { enabled: false }, "prix affichés et payés en euros");
   assert.equal(params.mode, "subscription");
   assert.deepEqual(params.tax_id_collection, { enabled: true });
-  assert.deepEqual(params.subscription_data, { metadata: { companyId: "A" }, default_tax_rates: ["txr_fr"] });
+  assert.deepEqual(params.subscription_data, {
+    metadata: { companyId: "A" },
+    invoice_settings: { footer: "TVA non applicable, art. 293 B du CGI" },
+  });
+  assert.equal(taxRateReads(), 0, "aucun taux de TVA cherché chez Stripe");
   assert.deepEqual(params.metadata, { companyId: "A" });
   assert.deepEqual(params.line_items, [{ price: "price_annona_base_growth", quantity: 1 }, { price: "price_annona_autoRounds_growth", quantity: 1 }]);
   assert.equal(params.success_url, "http://app.test/settings/subscription?paiement=ok");
@@ -188,6 +199,16 @@ test("STRIPE-1 PLA-05 : session Checkout en euros HT (sans conversion de devise)
     createCheckoutSession(stripe, { companyId: "demopool_01_company", userId: "u1", email: null }, { tier: "start", options: [] }, "http://app.test", db as never),
     (error: { status?: number }) => error.status === 403
   );
+});
+
+test("STRIPE-1 PLA-05 : seuil dépassé, un seul réglage remet la TVA de 20 % et les prix « HT »", async () => {
+  const { db } = fixture();
+  const { stripe, sessions } = checkoutStripe();
+  await createCheckoutSession(stripe, { companyId: "A", userId: "u1", email: null }, { tier: "start", options: [] }, "http://app.test", db as never, "standard");
+  assert.deepEqual(sessions[0]!.subscription_data, { metadata: { companyId: "A" }, default_tax_rates: ["txr_fr"] });
+  assert.equal(SUBSCRIPTION_VAT_REGIME, "franchise");
+  assert.deepEqual(subscriptionVatWording("franchise"), { perMonth: "par mois", perMonthShort: "/ mois", note: "TVA non applicable, art. 293 B du CGI" });
+  assert.deepEqual(subscriptionVatWording("standard"), { perMonth: "HT par mois", perMonthShort: "HT / mois", note: "TVA 20 % en plus" });
 });
 
 test("STRIPE-1 : mode test seulement, choix validé, webhook signé et exempté du contrôle d'origine", () => {

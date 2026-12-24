@@ -1,5 +1,6 @@
 "use client";
 
+import { subscriptionVatWording } from "@/domains/billing/subscription-vat";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -108,7 +109,7 @@ export function CompanyPlanCard({ companyId }: { companyId: string }) {
                     {PLAN_OPTION_INFO[option].label}
                     {!PLAN_OPTION_INFO[option].available ? <span className="ml-2 text-xs font-normal text-muted-foreground">({t.soon})</span> : null}
                   </span>
-                  <span className="block text-xs text-muted-foreground tabular-nums">{euros(PLAN_PRICES[option][tier])} HT / mois</span>
+                  <span className="block text-xs text-muted-foreground tabular-nums">{euros(PLAN_PRICES[option][tier])} {subscriptionVatWording().perMonthShort}</span>
                 </label>
                 <Switch
                   id={`plan-${option}`}

@@ -59,7 +59,7 @@ async function rejection(promise: Promise<unknown>): Promise<unknown> {
 // Grille tarifaire (« Annona - Grille tarifaire », 18 décembre 2026)
 // ---------------------------------------------------------------------------
 
-test("STRIPE-1 grille : prix du socle et des options par palier, totaux « Tout compris » 243 / 453 / 663 € HT", () => {
+test("STRIPE-1 grille : prix du socle et des options par palier, totaux « Tout compris » 243 / 453 / 663 €", () => {
   assert.deepEqual(PLAN_PRICES.base, { start: 79, growth: 149, established: 219 });
   assert.deepEqual(PLAN_PRICES.autoRounds, { start: 19, growth: 29, established: 39 });
   assert.deepEqual(PLAN_PRICES.liveTracking, { start: 39, growth: 69, established: 99 });
@@ -240,10 +240,18 @@ test("STRIPE-1 PLA-05 : une offre payée par Stripe reste « stripe » quand le 
 // Étape 2 : tarifs de la vitrine
 // ---------------------------------------------------------------------------
 
-test("STRIPE-1 vitrine : prix lus dans le module de la grille, affichés HT, jamais les coûts ni les marges", () => {
+test("STRIPE-1 vitrine : prix lus dans le module de la grille, affichés sans TVA, jamais les coûts ni les marges", () => {
   const pricing = read("src/features/vitrine/vitrine-pricing.tsx");
   assert.match(pricing, /from "@\/domains\/company\/plan"/);
-  assert.match(pricing, /hors taxes \(HT\), par mois/);
+  // Franchise de TVA (23 décembre 2026) : ni « HT » ni « hors taxes » écrits en dur, le régime vient de `subscription-vat.ts`.
+  for (const path of [
+    "src/features/vitrine/vitrine-pricing.tsx", "src/features/vitrine/vitrine-pricing-teaser.tsx", "src/app/tarifs/page.tsx",
+    "src/features/plan/subscription-content.tsx", "src/features/plan/plan-choice-recap.tsx", "src/features/admin/company/company-plan-card.tsx",
+  ]) {
+    assert.match(read(path), /subscriptionVatWording\(\)/, path);
+    assert.doesNotMatch(read(path), /\bHT\b|hors taxes|TVA 20/, path);
+  }
+  assert.doesNotMatch(read("src/lib/i18n/fr.ts").match(/\n  plan: \{[\s\S]*?\n  \},/)![0], /\bHT\b|hors taxes/);
   assert.match(pricing, /href=\{`\/inscription\?\$\{search\}`\}/, "« Démarrer » mène à l'inscription avec le choix");
   assert.match(pricing, /href="#contact"/, "au-delà de 300 clients : nous contacter");
   assert.match(pricing, /offerte avec un engagement d&apos;un an/);

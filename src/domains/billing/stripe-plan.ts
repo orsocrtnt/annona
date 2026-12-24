@@ -1,7 +1,7 @@
 /**
  * STRIPE-1 (PLA-05, étape 3) — passage entre l'offre Annona et un abonnement Stripe, sans dépendance au SDK :
  * lignes de l'abonnement → palier et options, choix → clés de prix, changement d'options → lignes à ajouter
- * ou retirer. Une ligne par morceau (socle et chaque option), prix mensuel HT par palier, reconnu par sa clé
+ * ou retirer. Une ligne par morceau (socle et chaque option), prix mensuel par palier, reconnu par sa clé
  * de recherche (`lookup_key`, voir `stripeLookupKey`).
  */
 import {
