@@ -13,7 +13,7 @@ Décision d'Orso du 24 novembre 2026 : Annona s'adresse à tout fournisseur qui 
 | Boutique (magasin de l'entreprise) | Point de vente |
 | Commerçant (client professionnel) | Client |
 | Livreur | Livreur (inchangé) |
-| Labo, laboratoire, fournil | Production |
+| Labo, laboratoire, fournil | Production. Le gérant peut renommer ses deux espaces dans Paramètres › Espaces de production ; par défaut « Production » et « Atelier » (décision d'Orso du 23 décembre 2026). La démo, boulangerie exemple, nomme les siens « Laboratoire boulanger » et « Laboratoire de pâtisserie ». |
 | Pâtisseries (produits de l'atelier) | Produits de l'atelier ; « Mes pâtisseries » → « Mes produits » |
 | Gâteaux sur commande, commandes de gâteaux (des particuliers) | Commandes sur mesure |
 | Cagette | Caisse (ou « colis ») |

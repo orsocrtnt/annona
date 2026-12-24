@@ -50,7 +50,7 @@ test("RETOURS-3 : noms des laboratoires lus dans les réglages de l'entreprise, 
   assert.equal(getNavItemsForRole("BAKER")[0]!.title, DEFAULT_SPACE_NAMES.production);
 });
 
-test("RETOURS-3 : Paramètres › Laboratoires — validation, enregistrement journalisé, autres réglages gardés", async () => {
+test("RETOURS-3 : Paramètres › Espaces de production — validation, enregistrement journalisé, autres réglages gardés", async () => {
   assert.equal(companySettingsSchema.safeParse({ spaceNames: { production: "Labo A", atelier: "Labo B" } }).success, true);
   assert.equal(companySettingsSchema.safeParse({ spaceNames: { production: "Labo A", atelier: " labo  a " } }).success, false, "deux noms identiques");
   assert.equal(companySettingsSchema.safeParse({ spaceNames: { production: "", atelier: "Labo B" } }).success, false, "nom vide");

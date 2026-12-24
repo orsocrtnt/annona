@@ -188,7 +188,7 @@ test("ADM-09, PLA-04 : heure limite, fuseau, délai du rappel, nom et unités ; 
     reminderLeadMinutes: 90,
     units: ["pièce", "kg", "barquette"],
     // RETOURS-3 : noms des laboratoires par défaut tant que le gérant ne les a pas choisis.
-    spaceNames: { production: "Laboratoire de production", atelier: "Second laboratoire" },
+    spaceNames: { production: "Production", atelier: "Atelier" },
   });
   assert.deepEqual((tables.company![0]!.settings as Row).billing, { invoice: { vatRate: 5.5 } });
   assert.equal(tables.auditLog!.filter((row) => row.entityType === "CompanySettings").length, 1);

@@ -113,16 +113,16 @@ export const companySettingsSchema = z
     // RETOURS-3 : sans valeur par défaut. Avec `.default([])`, enregistrer seulement le nom ou l'heure limite envoyait
     // `units: []` au service, qui vidait la liste des unités (défaut présent depuis ADM-1).
     units: z.array(required("Unité", 40)).max(30, "30 unités au plus."),
-    /** RETOURS-3 : noms des deux laboratoires (espaces `BAKER` et `PASTRY_CHEF`), choisis par le gérant. */
+    /** RETOURS-3 : noms des deux espaces de production (rôles `BAKER` et `PASTRY_CHEF`), choisis par le gérant. */
     spaceNames: z
       .object({
-        production: required("Nom du premier laboratoire", SPACE_NAME_MAX),
-        atelier: required("Nom du second laboratoire", SPACE_NAME_MAX),
+        production: required("Nom du premier espace", SPACE_NAME_MAX),
+        atelier: required("Nom du second espace", SPACE_NAME_MAX),
       })
       .strict()
       .refine(
         (names) => names.production.replace(/\s+/g, " ").trim().toLocaleLowerCase("fr") !== names.atelier.replace(/\s+/g, " ").trim().toLocaleLowerCase("fr"),
-        "Les deux laboratoires doivent porter des noms différents."
+        "Les deux espaces doivent porter des noms différents."
       ),
   })
   .partial()
