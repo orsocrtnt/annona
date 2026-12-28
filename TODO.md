@@ -37,11 +37,11 @@
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
 <!-- TODO_PROGRESS_END -->
 
-## Ce qu'il reste vraiment à faire (vue simple, à jour au 23 décembre 2026)
+## Ce qu'il reste vraiment à faire (vue simple, à jour au 28 décembre 2026)
 
 _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le met à jour à chaque fin de tâche (simples tirets ici : seules les cases des tâches comptent dans la jauge). Deux développeurs : Orso (propriétaire) et Théo ; règles du travail à deux dans `AGENTS.md`. Les tâches sont communes : « Qui » dit seulement qui doit agir ensuite. Garder ce bloc court : les anciens points datés vont dans le journal de `docs/TODO-ARCHIVE.md`._
 
-**Point du 23 décembre 2026, soir (Claude d'Orso)** : questionnaire rempli par Orso, 15 tâches closes (LOT2-D1 à D10, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM). Anciennes branches `main` et `preproduction` archivées. STRIPE-1 codé et vérifié : essai de 30 jours puis lecture seule, abonnements sans TVA. La mise à jour de Théo du 18 décembre a été reprise le même jour.
+**Point du 23 décembre 2026, soir (Claude d'Orso)** : questionnaire rempli par Orso, 15 tâches closes (LOT2-D1 à D10, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM). Anciennes branches `main` et `preproduction` archivées. STRIPE-1 codé et vérifié : essai de 30 jours puis lecture seule, abonnements sans TVA (en ligne depuis le 28 décembre, PR #142). La mise à jour de Théo du 18 décembre a été reprise le même jour.
 
 **Orso**
 - STRIPE-1 : dire si une entreprise qui résilie passe en lecture seule (aujourd'hui elle garde le socle sans payer) ; passer Stripe en réel dès que les CGV sont en ligne.
@@ -128,6 +128,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **Webhook de production vérifié** : un nouvel abonnement de test a été appliqué en 2 secondes par `we_1UpDm7…` (entreprise ACTIVE, offre « stripe », bonnes options), puis la résiliation. Lève le « Non vérifié » des 22 et 23 décembre.
   - **Non vérifié** : arrivée réelle des e-mails de fin d'essai (envoi désactivé en local ; en ligne, il faut le domaine d'envoi, à Théo dans RETOURS-2, et le passage quotidien du cron, AUDIT-MVP). Le bandeau ne dépend ni de l'un ni de l'autre.
   - **Effet au déploiement** : l'entreprise « TEST 1 » (13 novembre, en essai sur `annona-dev`) passe en lecture seule. Pour la rouvrir : enregistrer une offre sur sa fiche super-admin. `test-theo-stripe` garde les 20 % de TVA de sa souscription.
+  - **En ligne le 28 décembre (Claude d'Orso, accord d'Orso)** : PR #142 fusionnée dans `base` (`01d60e4e`), action « Mise en ligne (Vercel) » réussie (exécution `52354742910`) ; `/`, `/tarifs` et `/inscription` en 200, webhook sans signature en 400.
   - **À décider par Orso** : après une résiliation, l'entreprise reste active sans aucune option et garde donc le socle sans payer (constaté le 23 décembre). Proposition : lecture seule à la fin de la période payée, comme après l'essai.
   - **Suite** : « Payer en ligne » est visible sur le site public, en mode test, tant que les CGV (CGU-1) ne sont pas en ligne : un vrai fournisseur inscrit aujourd'hui passerait en lecture seule vers le 22 janvier sans pouvoir payer pour de bon (d'ici là, régler son offre à la main depuis le super-admin). Repères : webhook de production `https://annona-gray.vercel.app/api/billing/webhook`, `we_1UpDm7E7AdXbp9H5wornU8it`, version d'API `2026-12-16.endive`, 6 événements.
 
