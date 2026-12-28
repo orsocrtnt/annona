@@ -24,7 +24,7 @@
 
 **À faire par Orso**
 
-- STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (dire ce qui se passe après une résiliation (voir « À décider »), puis passer Stripe en réel une fois les CGV en ligne (CGU-1), avant la fin du premier essai de 30 jours d'un vrai fournisseur)
+- STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (passer Stripe en réel une fois les CGV en ligne (CGU-1), avant la fin du premier essai de 30 jours d'un vrai fournisseur)
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - MOBILE-1 — Applications iOS et Android (Capacitor) (comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — compilation iOS sur le simulateur du Mac d'Orso ; Firebase plus tard)
 
@@ -44,8 +44,8 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 **Point du 23 décembre 2026, soir (Claude d'Orso)** : questionnaire rempli par Orso, 15 tâches closes (LOT2-D1 à D10, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM). Anciennes branches `main` et `preproduction` archivées. STRIPE-1 codé et vérifié : essai de 30 jours puis lecture seule, abonnements sans TVA (en ligne depuis le 28 décembre, PR #142). La mise à jour de Théo du 18 décembre a été reprise le même jour.
 
 **Orso**
-- STRIPE-1 : dire si une entreprise qui résilie passe en lecture seule (aujourd'hui elle garde le socle sans payer) ; passer Stripe en réel dès que les CGV sont en ligne.
-- CGU-1 : donner le SIREN et l'adresse de la micro-entreprise ; relire les textes une fois prêts.
+- STRIPE-1 : passer Stripe en réel dès que les CGV sont en ligne.
+- CGU-1 : donner un téléphone et un e-mail à publier ; relire les textes une fois prêts.
 - AUDIT-MVP : secret `PREPROD_CRON_SECRET` dans l'environnement GitHub `preproduction` (valeur à demander à Théo).
 - Comptes de démo : mettre le mot de passe actuel (à demander à Théo) dans ta copie de `outputs/comptes-demo.json`, qui date du 10 novembre ; la recette visuelle de DA-1 en dépend.
 - MOBILE-1 : ouvrir les comptes Apple Developer et Google Play.
@@ -90,7 +90,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
 
-  **Qui : Orso — dire ce qui se passe après une résiliation (voir « À décider »), puis passer Stripe en réel une fois les CGV en ligne (CGU-1), avant la fin du premier essai de 30 jours d'un vrai fournisseur.**
+  **Qui : Orso — passer Stripe en réel une fois les CGV en ligne (CGU-1), avant la fin du premier essai de 30 jours d'un vrai fournisseur.**
 
   - **Demande d'Orso (21 décembre 2026)** : prompt « offres sur la vitrine, paiement Stripe et options activables par client », avec la grille `Annona - Grille tarifaire.pdf` du 18 décembre (coûts et marges internes, jamais sur le site). VITRINE-ADMIN et CGU-1, cités par le prompt, sont les deux tâches ci-dessous (écrites par Théo le 18 décembre, arrivées dans `base` le 23). Branche `orso/offres-options-stripe`.
   - **Étape 1, options par fournisseur (PLA-04)** : source unique `src/domains/company/plan.ts` (paliers Départ, Croissance, Établi ; prix de la grille ; `hasOption`, `assertOption` → 403 `OPTION_NOT_INCLUDED`). Offre rangée dans `Company.settings.plan` (aucune migration) ; toutes les options ouvertes par défaut. Blocage serveur : tournées automatiques (génération au verrouillage, `/api/rounds/[id]/optimize` ; déplacer un arrêt reste permis), suivi en direct (`/api/driver/location`, `/api/tracking`, carte), avis aux clients (rappel avant l'heure limite et approche du livreur ; la confirmation de commande reste), relances de paiement (`/api/invoices/[id]/remind`), points de vente et stock (routes et pages du module). Facture électronique : « Bientôt disponible », non achetable ; Factur-X reste pour tous. Écrans : « Option non incluse » avec un lien vers l'abonnement, entrées du menu marquées « Option », « Recalculer l'ordre » et « Relancer » désactivés. Super-admin : carte « Offre » sur `/companies/[id]` (palier et options). Gérant : Paramètres › Abonnement (`/settings/subscription`).
@@ -129,7 +129,11 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **Non vérifié** : arrivée réelle des e-mails de fin d'essai (envoi désactivé en local ; en ligne, il faut le domaine d'envoi, à Théo dans RETOURS-2, et le passage quotidien du cron, AUDIT-MVP). Le bandeau ne dépend ni de l'un ni de l'autre.
   - **Effet au déploiement** : l'entreprise « TEST 1 » (13 novembre, en essai sur `annona-dev`) passe en lecture seule. Pour la rouvrir : enregistrer une offre sur sa fiche super-admin. `test-theo-stripe` garde les 20 % de TVA de sa souscription.
   - **En ligne le 28 décembre (Claude d'Orso, accord d'Orso)** : PR #142 fusionnée dans `base` (`01d60e4e`), action « Mise en ligne (Vercel) » réussie (exécution `52354742910`) ; `/`, `/tarifs` et `/inscription` en 200, webhook sans signature en 400.
-  - **À décider par Orso** : après une résiliation, l'entreprise reste active sans aucune option et garde donc le socle sans payer (constaté le 23 décembre). Proposition : lecture seule à la fin de la période payée, comme après l'essai.
+  - **Décision d'Orso (28 décembre)** : après une résiliation, lecture seule à la fin de la période payée, comme après l'essai. Abonnement au mois, sans engagement, sans remboursement du mois entamé ; l'engagement d'un an se signe à part, sur devis. Données gardées 3 mois après la fin, puis supprimées (factures : 10 ans).
+  - **Résiliation → lecture seule (28 décembre, Claude d'Orso, branche `orso/stripe-resiliation`)** : règle dans `src/domains/company/read-only.ts`, commune à l'essai et à l'abonnement. À la fin annoncée par Stripe, le webhook pose `billing.endedAt` (dans `Company.settings.plan`, aucune migration) ; seul un paiement réussi l'efface, un nouvel abonnement en attente ou refusé ne rouvre rien. Vaut aussi pour un abonnement impayé pour de bon (`unpaid`, après les relances de Stripe) ; un simple échec de paiement ne coupe toujours rien. Mêmes écritures ouvertes que l'essai (payer, finir les commandes déjà prises), récurrentes et rappels arrêtés, code `SUBSCRIPTION_ENDED`. Bandeau et écran Abonnement avec la date de fin ; le client du fournisseur lit seulement que les commandes en ligne sont fermées. Une offre enregistrée par le super-admin rouvre l'entreprise.
+  - **Vérifié** : `stripe1-webhook` 14/14 et `stripe1-trial` 12/12 ; types et lint verts, 1 056 tests (1 054 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là) ; `npm run build` vert. Recette navigateur 18/18 sur ce build en local (`annona-dev`, démo prêtée puis remise en état, événements signés envoyés au vrai webhook local) : période payée ouverte, fin → 403, lecture et annulation ouvertes, bandeau clair, sombre et 390 px, écran Abonnement, client, boulanger, paiement en attente, paiement réussi, impayé ; console sans erreur.
+  - **Non vérifié** : fin réelle d'un abonnement chez Stripe avec ce code (événements simulés ici) ; réouverture par le super-admin dans le navigateur (couverte par un test).
+  - **Suite (Claude)** : suppression des données 3 mois après `billing.endedAt` : rien n'est codé, à concevoir avec une remise des données au client avant l'effacement. Les options payantes restent coupées après la fin (décision 7) : points de vente et stock ne se lisent donc plus pendant ces 3 mois.
   - **Suite** : « Payer en ligne » est visible sur le site public, en mode test, tant que les CGV (CGU-1) ne sont pas en ligne : un vrai fournisseur inscrit aujourd'hui passerait en lecture seule vers le 22 janvier sans pouvoir payer pour de bon (d'ici là, régler son offre à la main depuis le super-admin). Repères : webhook de production `https://annona-gray.vercel.app/api/billing/webhook`, `we_1UpDm7E7AdXbp9H5wornU8it`, version d'API `2026-12-16.endive`, 6 événements.
 
 - [ ] **VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo).**

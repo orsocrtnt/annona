@@ -97,7 +97,7 @@ export function CompanyPlanCard({ companyId }: { companyId: string }) {
             </FormField>
             {source ? (
               <Badge variant="outline">
-                {source === "stripe" ? t.sourceStripe : source === "manual" ? t.sourceManual : t.sourceDefault}
+                {source === "stripe" ? (plan.data?.billing.endedAt ? t.sourceStripeEnded : t.sourceStripe) : source === "manual" ? t.sourceManual : t.sourceDefault}
               </Badge>
             ) : null}
           </div>

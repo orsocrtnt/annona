@@ -27,6 +27,7 @@ import {
   type PlanTier,
 } from "@/domains/company/plan";
 import { subscriptionVatWording } from "@/domains/billing/subscription-vat";
+import type { ReadOnlyState } from "@/domains/company/read-only";
 import { formatTrialDay, type TrialState } from "@/domains/company/trial";
 import { clearStoredPlanChoice, readStoredPlanChoice } from "@/features/plan/plan-choice-storage";
 import { fr } from "@/lib/i18n/fr";
@@ -36,7 +37,7 @@ const euros = (value: number) => `${value} €`;
 
 const vat = subscriptionVatWording();
 
-type PlanResponse = CompanyPlanView & { onlinePayment: boolean; trial: TrialState | null };
+type PlanResponse = CompanyPlanView & { onlinePayment: boolean; trial: TrialState | null; readOnly: ReadOnlyState | null };
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init });
@@ -107,6 +108,7 @@ export function SubscriptionContent() {
   if (!plan.data) return <PageSkeleton />;
   const current = plan.data;
   const trial = current.trial;
+  const readOnly = current.readOnly;
   const sourceText = trial && !trial.ended ? t.trialRunning(trial.daysLeft, formatTrialDay(trial.lastDay)) : current.source === "stripe" ? t.sourceStripe : current.source === "manual" ? t.sourceManual : t.sourceDefault;
   const toggle = (key: PlanOptionKey, on: boolean) =>
     setChosen((list) => (on ? [...new Set([...list, key])] : list.filter((value) => value !== key)));
@@ -118,13 +120,23 @@ export function SubscriptionContent() {
         <p className="text-sm text-muted-foreground">{t.subscriptionHint}</p>
       </div>
 
-      {trial?.ended ? (
-        <Alert variant="destructive" data-testid="trial-ended">
-          <AlertDescription>{t.trialEnded(formatTrialDay(trial.lastDay))}</AlertDescription>
+      {readOnly ? (
+        <Alert variant="destructive" data-testid={readOnly.reason === "TRIAL_ENDED" ? "trial-ended" : "subscription-ended"}>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              {readOnly.reason === "TRIAL_ENDED" ? t.trialEnded(formatTrialDay(readOnly.since)) : t.subscriptionEnded(formatTrialDay(readOnly.since))}
+            </span>
+            {/* Impayé pour de bon : l'abonnement existe encore chez Stripe, régler la facture suffit. */}
+            {current.onlinePayment && current.hasSubscription ? (
+              <Button size="sm" variant="outline" loading={portal.isPending} onClick={() => portal.mutate()}>
+                Mettre à jour le paiement
+              </Button>
+            ) : null}
+          </AlertDescription>
         </Alert>
       ) : null}
 
-      {current.paymentFailedAt ? (
+      {current.paymentFailedAt && !readOnly ? (
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
             <span>
@@ -140,8 +152,8 @@ export function SubscriptionContent() {
         </Alert>
       ) : null}
 
-      {/* Essai terminé : aucune offre en cours à montrer, seulement le choix à faire. */}
-      {trial?.ended ? null : (
+      {/* Lecture seule : aucune offre en cours à montrer, seulement le choix à faire. */}
+      {readOnly ? null : (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">

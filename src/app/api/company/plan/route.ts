@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCompanyPlan } from "@/domains/company/company-plan.service";
 import { companyPlanView } from "@/domains/company/plan";
+import { readOnlyState } from "@/domains/company/read-only";
 import { trialState } from "@/domains/company/trial";
 import { withApiHandler } from "@/lib/api/route-handler";
 import { requireCompanyAdmin } from "@/lib/api/tenant-auth";
@@ -13,7 +14,15 @@ export async function GET() {
     if ("error" in guard) return guard.error;
     const plan = await getCompanyPlan(guard.actor.companyId);
     return NextResponse.json(
-      { data: { ...companyPlanView(plan), onlinePayment: stripeConfigured(), trial: trialState(guard.actor.user.company) }, success: true },
+      {
+        data: {
+          ...companyPlanView(plan),
+          onlinePayment: stripeConfigured(),
+          trial: trialState(guard.actor.user.company),
+          readOnly: readOnlyState(guard.actor.user.company),
+        },
+        success: true,
+      },
       { headers: { "Cache-Control": "no-store" } }
     );
   });

@@ -48,7 +48,7 @@ import { hasOption } from "@/domains/company/plan";
 import { estimateTravelMatrix, type GeoPoint, type TravelMatrix } from "@/lib/dispatch/travel-time";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { NOT_DEMO_COMPANY } from "@/lib/demo/demo-constants";
-import { isTrialEnded } from "@/domains/company/trial";
+import { readOnlyState, type ReadOnlyReason } from "@/domains/company/read-only";
 import { fr } from "@/lib/i18n/fr";
 import { addCalendarDays, formatCalendarDate, parseWallClockTime, zonedTodayDate, zonedWallTimeToUtc } from "@/lib/time/paris";
 
@@ -85,8 +85,8 @@ export type RecurringSkipReason =
   | "MERCHANT_INACTIVE"
   | "SLOT_INACTIVE"
   | "NO_AVAILABLE_PRODUCT"
-  /** STRIPE-1 (PLA-05) : essai terminé sans offre, aucune nouvelle commande. */
-  | "TRIAL_ENDED";
+  /** STRIPE-1 (PLA-05) : essai ou abonnement terminé, aucune nouvelle commande. */
+  | ReadOnlyReason;
 
 export interface LockSummary {
   companyId: string;
@@ -150,7 +150,7 @@ export function roundName(slot: { label: string | null; startTime: string; endTi
 // Étapes
 // ---------------------------------------------------------------------------
 
-async function generateRecurringOrders(tx: LockTx, companyId: string, date: string, now: Date, timeZone: string, trialEnded: boolean) {
+async function generateRecurringOrders(tx: LockTx, companyId: string, date: string, now: Date, timeZone: string, readOnly: ReadOnlyReason | null) {
   const dbDate = deliveryDateToDb(date);
   const weekday = isoWeekday(date);
   const recurrings = (await tx.recurringOrder.findMany({ where: { companyId, active: true } }))
@@ -158,7 +158,7 @@ async function generateRecurringOrders(tx: LockTx, companyId: string, date: stri
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id));
   const skipped: LockSummary["recurringSkipped"] = [];
   if (recurrings.length === 0) return { generated: 0, skipped };
-  if (trialEnded) return { generated: 0, skipped: recurrings.map((row) => ({ recurringOrderId: row.id, reason: "TRIAL_ENDED" as const })) };
+  if (readOnly) return { generated: 0, skipped: recurrings.map((row) => ({ recurringOrderId: row.id, reason: readOnly })) };
 
   const merchantIds = [...new Set(recurrings.map((row) => row.merchantId))];
   const [merchants, slots, existingRows, templateLines] = await Promise.all([
@@ -552,7 +552,7 @@ export async function lockDeliveryDate(companyId: string, deliveryDate: string |
 
   const first = await db.$transaction(async (tx) => {
     await acquireDayLock(tx, companyId, date);
-    const recurring = await generateRecurringOrders(tx, companyId, date, now, company.timezone, isTrialEnded(company, now));
+    const recurring = await generateRecurringOrders(tx, companyId, date, now, company.timezone, readOnlyState(company, now)?.reason ?? null);
     const locked = await lockAndFreeze(tx, companyId, date, now);
     return { recurring, locked };
   }, TX_OPTIONS);

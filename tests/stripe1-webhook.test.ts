@@ -10,6 +10,8 @@ import { handleStripeEvent, type StripeEventLike, type StripeWebhookDb } from ".
 import { createCheckoutSession, type StripeBillingClient } from "../src/domains/billing/stripe-billing.service";
 import { STRIPE_VAT_RATE_KEY, planFromSubscription, subscriptionItemChanges, type StripeSubscriptionLike } from "../src/domains/billing/stripe-plan";
 import { allOptions, readCompanyPlan, stripeLookupKey, type PlanOptionKey, type PlanTier } from "../src/domains/company/plan";
+import { saveCompanyPlan } from "../src/domains/company/company-plan.service";
+import { readOnlyState } from "../src/domains/company/read-only";
 import { SUBSCRIPTION_VAT_REGIME, subscriptionVatWording } from "../src/domains/billing/subscription-vat";
 import { planChoiceSchema } from "../src/lib/billing/billing-request";
 import { isStripeTestKey, readStripeConfig } from "../src/lib/billing/stripe-config";
@@ -127,6 +129,46 @@ test("STRIPE-1 PLA-05 : résiliation → plus aucune option payée, entreprise n
   assert.deepEqual(plan().options, allOptions(false));
   assert.equal(plan().billing.subscriptionStatus, "canceled");
   assert.equal(company().status, "ACTIVE");
+  assert.equal(plan().billing.endedAt, new Date(2_000_000).toISOString(), "fin de l'abonnement gardée");
+});
+
+test("STRIPE-1 PLA-05 : fin d'abonnement → lecture seule, levée par un nouveau paiement réussi seulement, ou par l'équipe", async () => {
+  const { db, deps, plan, company } = fixture("ACTIVE");
+  const reason = () => readOnlyState(company())?.reason ?? null;
+  await handleStripeEvent(event("evt_1", "customer.subscription.created", subscription("sub_1", "growth", ["shops"]), 1_000), deps);
+  assert.equal(reason(), null, "abonnement payé");
+  // Résiliation demandée : l'abonnement reste actif jusqu'à la fin de la période payée.
+  await handleStripeEvent(event("evt_2", "customer.subscription.updated", subscription("sub_1", "growth", ["shops"]), 2_000), deps);
+  assert.equal(reason(), null, "période déjà payée");
+  await handleStripeEvent(event("evt_3", "customer.subscription.deleted", subscription("sub_1", "growth", ["shops"], { status: "canceled", ended_at: 2_900 }), 3_000), deps);
+  assert.equal(reason(), "SUBSCRIPTION_ENDED");
+  assert.equal(plan().billing.endedAt, new Date(2_900_000).toISOString());
+  // Nouvel abonnement dont le premier paiement n'aboutit pas : toujours en lecture seule.
+  await handleStripeEvent(event("evt_4", "customer.subscription.created", subscription("sub_2", "start", [], { status: "incomplete" }), 4_000), deps);
+  assert.equal(reason(), "SUBSCRIPTION_ENDED", "paiement en attente");
+  await handleStripeEvent(event("evt_5", "invoice.payment_failed", { id: "in_2", customer: "cus_A", metadata: { companyId: "A" } }, 4_100), deps);
+  assert.equal(reason(), "SUBSCRIPTION_ENDED", "paiement refusé");
+  await handleStripeEvent(event("evt_6", "customer.subscription.updated", subscription("sub_2", "start", [], { status: "incomplete_expired" }), 4_200), deps);
+  assert.equal(plan().billing.endedAt, new Date(2_900_000).toISOString(), "première date de fin gardée");
+  await handleStripeEvent(event("evt_7", "customer.subscription.created", subscription("sub_3", "start", ["shops"]), 5_000), deps);
+  assert.equal(reason(), null, "paiement réussi");
+  assert.equal(plan().billing.endedAt, null);
+  // Impayé pour de bon, après les relances de Stripe ; un simple échec ne coupe rien.
+  await handleStripeEvent(event("evt_8", "customer.subscription.updated", subscription("sub_3", "start", ["shops"], { status: "past_due" }), 6_000), deps);
+  assert.equal(reason(), null, "relances en cours");
+  await handleStripeEvent(event("evt_9", "customer.subscription.updated", subscription("sub_3", "start", ["shops"], { status: "unpaid" }), 7_000), deps);
+  assert.equal(reason(), "SUBSCRIPTION_ENDED");
+  // Geste de l'équipe Annona : une offre enregistrée à la main rouvre l'entreprise.
+  await saveCompanyPlan("A", { tier: "start", options: { shops: true } }, { userId: "root", source: "manual" }, db);
+  assert.equal(reason(), null);
+  assert.equal(plan().billing.source, "manual");
+});
+
+test("STRIPE-1 PLA-05 : offre modifiée par l'équipe pendant un abonnement en cours → toujours « stripe »", async () => {
+  const { db, deps, plan } = fixture("ACTIVE");
+  await handleStripeEvent(event("evt_1", "customer.subscription.created", subscription("sub_1", "start", []), 1_000), deps);
+  await saveCompanyPlan("A", { options: { shops: true } }, { userId: "root", source: "manual" }, db);
+  assert.equal(plan().billing.source, "stripe");
 });
 
 test("STRIPE-1 PLA-05 : suspension posée par l'équipe gardée ; fournisseur inconnu, autre entreprise et autres événements ignorés", async () => {

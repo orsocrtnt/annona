@@ -49,7 +49,7 @@ import type { EmailContentFreezer, ReplayWindowStart } from "@/lib/email/transac
 import { addDaysToDateKey, deadlineLabel, longDeliveryDateLabel } from "@/lib/format/delivery-date";
 import { formatCents } from "@/lib/format/money";
 import { fr } from "@/lib/i18n/fr";
-import { isTrialEnded } from "@/domains/company/trial";
+import { readOnlyState } from "@/domains/company/read-only";
 import { hasOption } from "@/domains/company/plan";
 
 const t = fr.notifications;
@@ -101,8 +101,8 @@ export async function queueOrderReminders(options: { now?: Date; db?: Notificati
     if (!(company.reminderLeadMinutes > 0)) continue;
     // STRIPE-1 : rappel avant l'heure limite réservé à l'option « Avis aux clients ».
     if (!hasOption(company, "customerNotices")) continue;
-    // STRIPE-1 (PLA-05) : essai terminé, les clients ne peuvent plus commander.
-    if (isTrialEnded(company, now)) continue;
+    // STRIPE-1 (PLA-05) : essai ou abonnement terminé, les clients ne peuvent plus commander.
+    if (readOnlyState(company, now)) continue;
     const date = addDaysToDateKey(companyToday(now, company.timezone), 1);
     const cutoff = orderCutoffInstant(date, company.cutoffTime, company.timezone);
     const remindAt = new Date(cutoff.getTime() - company.reminderLeadMinutes * 60_000);

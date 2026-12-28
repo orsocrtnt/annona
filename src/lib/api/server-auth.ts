@@ -18,11 +18,11 @@ export interface ServerAuthContext {
   authId: string;
   user: UserWithRole;
   permissions: string[];
-  /** STRIPE-1 (PLA-05) : essai terminé, cette requête écrit : refusée par `requireAuth`. */
+  /** STRIPE-1 (PLA-05) : essai ou abonnement terminé, cette requête écrit : refusée par `requireAuth`. */
   trialDenial?: TrialDenial | null;
 }
 
-/** Lecture seule d'un essai terminé, sur l'entreprise relue en base et la requête décrite par le middleware. */
+/** Lecture seule d'un essai ou d'un abonnement terminé, sur l'entreprise relue en base et la requête décrite par le middleware. */
 function withTrialDenial(auth: ServerAuthContext | null, requestLine: string | null): ServerAuthContext | null {
   if (!auth) return null;
   const subject = { role: auth.user.role.systemRole, company: auth.user.company };

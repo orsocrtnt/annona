@@ -1,16 +1,17 @@
 /**
- * STRIPE-1 (PLA-05) — lecture seule d'un essai terminé, appliquée par la garde commune des API
- * (`requireAuth`) : toute écriture est refusée, sauf la courte liste ci-dessous. Une route ajoutée plus tard
+ * STRIPE-1 (PLA-05) — lecture seule d'un essai ou d'un abonnement terminé (`read-only.ts`), appliquée par la
+ * garde commune des API (`requireAuth`) : toute écriture est refusée, sauf la courte liste ci-dessous. Une route ajoutée plus tard
  * est donc refusée par défaut.
  *
  * Restent ouverts : payer, son compte, le support, et la fin de ce qui était déjà commandé (préparer, livrer,
- * annuler, facturer, remettre au client), pour que personne n'attende une commande prise pendant l'essai.
+ * annuler, facturer, remettre au client), pour que personne n'attende une commande déjà prise.
  *
  * Module sans dépendance serveur.
  */
-import { isTrialEnded, type TrialSubject } from "@/domains/company/trial";
+import { readOnlyState, type ReadOnlyReason } from "@/domains/company/read-only";
+import type { TrialSubject } from "@/domains/company/trial";
 
-export const TRIAL_ENDED_CODE = "TRIAL_ENDED";
+export const TRIAL_ENDED_CODE: ReadOnlyReason = "TRIAL_ENDED";
 
 interface OpenWrite {
   prefix: string;
@@ -70,24 +71,26 @@ function isOpenWrite({ method, path }: RequestLine): boolean {
 }
 
 /** Le client d'un fournisseur n'a pas à connaître l'état de son abonnement. */
-export function trialEndedMessage(role: string): string {
+export function readOnlyMessage(role: string, reason: ReadOnlyReason): string {
   if (role === "MERCHANT") return "Les commandes en ligne sont fermées pour le moment. Contactez votre fournisseur.";
-  if (role === "ADMIN") return "Votre essai est terminé : Annona est en lecture seule. Choisissez une offre dans Paramètres › Abonnement pour reprendre.";
-  return "L'essai de votre entreprise est terminé : Annona est en lecture seule. Parlez-en à votre gérant.";
+  const what = reason === "TRIAL_ENDED" ? "essai" : "abonnement";
+  if (role === "ADMIN") return `Votre ${what} est terminé : Annona est en lecture seule. Choisissez une offre dans Paramètres › Abonnement pour reprendre.`;
+  return `L'${what} de votre entreprise est terminé : Annona est en lecture seule. Parlez-en à votre gérant.`;
 }
 
 export interface TrialDenial {
   status: 403;
-  body: { error: string; success: false; code: typeof TRIAL_ENDED_CODE };
+  body: { error: string; success: false; code: ReadOnlyReason };
 }
 
-/** Refus d'une écriture quand l'essai est terminé ; sinon `null`. */
+/** Refus d'une écriture quand l'essai ou l'abonnement est terminé ; sinon `null`. */
 export function trialWriteDenial(
   request: RequestLine | null,
   subject: { role: string; company: TrialSubject | null | undefined },
   now: Date = new Date()
 ): TrialDenial | null {
   if (!request || READ_METHODS.has(request.method) || isOpenWrite(request)) return null;
-  if (!isTrialEnded(subject.company, now)) return null;
-  return { status: 403, body: { error: trialEndedMessage(subject.role), success: false, code: TRIAL_ENDED_CODE } };
+  const readOnly = readOnlyState(subject.company, now);
+  if (!readOnly) return null;
+  return { status: 403, body: { error: readOnlyMessage(subject.role, readOnly.reason), success: false, code: readOnly.reason } };
 }

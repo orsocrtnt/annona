@@ -41,10 +41,6 @@ export function trialState(company: TrialSubject | null | undefined, now: Date =
   return { lastDay: formatCalendarDate(addCalendarDays(firstDay, TRIAL_DAYS - 1)), daysLeft, ended: daysLeft === 0 };
 }
 
-export function isTrialEnded(company: TrialSubject | null | undefined, now: Date = new Date()): boolean {
-  return trialState(company, now)?.ended === true;
-}
-
 /** Avis au gérant : 7 jours puis 1 jour avant la fin. Un passage manqué est rattrapé le lendemain. */
 export type TrialNotice = 7 | 1;
 
