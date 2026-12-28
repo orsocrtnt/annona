@@ -207,6 +207,12 @@ async function executeJob(job: OperationJob, context: { previouslyAttempted: boo
       await deliverTrialNoticeJob(job.payload, job.jobKey, { replayWindowStart: emailWindow(), freezeContent });
       return;
     }
+    // STRIPE-1 (ENF-04) : suppression prochaine des données d'un abonnement terminé, au gérant.
+    if (readString(job.payload, "kind") === "ERASURE_NOTICE") {
+      const { deliverErasureNoticeJob } = await import("@/domains/data-lifecycle/company-erasure-notice.service");
+      await deliverErasureNoticeJob(job.payload, job.jobKey, { replayWindowStart: emailWindow(), freezeContent });
+      return;
+    }
     // NOTIF-1 : rappel (NOT-01), confirmation (NOT-02), livreur en approche (NOT-03).
     const merchantKind = readString(job.payload, "kind");
     if (merchantKind === "ORDER_REMINDER" || merchantKind === "ORDER_CONFIRMATION" || merchantKind === "STOP_APPROACH") {

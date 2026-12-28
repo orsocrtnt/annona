@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check, Clock, CreditCard, Lock } from "lucide-react";
+import { Check, Clock, CreditCard, Download, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +27,7 @@ import {
   type PlanTier,
 } from "@/domains/company/plan";
 import { subscriptionVatWording } from "@/domains/billing/subscription-vat";
-import type { ReadOnlyState } from "@/domains/company/read-only";
+import { dataKeptUntil, type ReadOnlyState } from "@/domains/company/read-only";
 import { formatTrialDay, type TrialState } from "@/domains/company/trial";
 import { clearStoredPlanChoice, readStoredPlanChoice } from "@/features/plan/plan-choice-storage";
 import { fr } from "@/lib/i18n/fr";
@@ -44,6 +44,21 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json.error ?? "Erreur serveur");
   return json.data as T;
+}
+
+/** Copie des données : reçue en entier avant d'être enregistrée, une coupure ne laisse donc pas un fichier incomplet. */
+async function downloadCompanyData(): Promise<void> {
+  const res = await fetch("/api/company/export", { cache: "no-store" });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Erreur serveur");
+  const file = await res.blob().catch(() => {
+    throw new Error("Le téléchargement a été interrompu. Réessayez.");
+  });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "annona-donnees.json";
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /** STRIPE-1 (PLA-05) : l'offre du fournisseur, et le paiement ou la gestion de l'abonnement Stripe (mode test). */
@@ -103,12 +118,18 @@ export function SubscriptionContent() {
     onSuccess: ({ url }) => window.location.assign(url),
     onError: (error: Error) => toast.error(error.message),
   });
+  const download = useMutation({
+    mutationFn: downloadCompanyData,
+    onSuccess: () => toast.success(t.dataDownloaded),
+    onError: (error: Error) => toast.error(error.message),
+  });
   const total = useMemo(() => planMonthlyTotal(tier, chosen), [tier, chosen]);
 
   if (!plan.data) return <PageSkeleton />;
   const current = plan.data;
   const trial = current.trial;
   const readOnly = current.readOnly;
+  const keptUntil = dataKeptUntil(readOnly);
   const sourceText = trial && !trial.ended ? t.trialRunning(trial.daysLeft, formatTrialDay(trial.lastDay)) : current.source === "stripe" ? t.sourceStripe : current.source === "manual" ? t.sourceManual : t.sourceDefault;
   const toggle = (key: PlanOptionKey, on: boolean) =>
     setChosen((list) => (on ? [...new Set([...list, key])] : list.filter((value) => value !== key)));
@@ -266,6 +287,20 @@ export function SubscriptionContent() {
           </CardContent>
         </Card>
       ) : null}
+
+      <Card data-testid="company-data">
+        <CardHeader>
+          <CardTitle className="text-base">{t.dataTitle}</CardTitle>
+          <CardDescription>{t.dataHint}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {keptUntil ? <p className="text-sm font-medium">{t.dataKeptUntil(formatTrialDay(keptUntil))}</p> : null}
+          <Button variant="outline" loading={download.isPending} onClick={() => download.mutate()}>
+            <Download className="mr-2 h-4 w-4" aria-hidden />
+            {t.dataDownload}
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }

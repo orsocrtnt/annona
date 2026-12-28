@@ -1,6 +1,6 @@
 # DATA-02 — inventaire technique
 
-Date : 2026-10-25, mis à jour le 2026-11-06 (SCHEMA-1, modèle boulangerie, export version 2). Inventaire des modèles Prisma observés. Aucune durée de conservation n'est choisie ici. Aucune suppression n'est décidée. Auth et Storage ne sont pas lus.
+Date : 2026-10-25, mis à jour le 2026-11-06 (SCHEMA-1, modèle boulangerie, export version 2) et le 2026-12-28 (STRIPE-1 : points de vente ajoutés à l'export, code responsable des boutiques et identifiants Stripe retirés). Inventaire des modèles Prisma observés. Aucune durée de conservation n'est choisie ici. La suppression après un abonnement est décrite dans `README.md`. Auth et Storage ne sont pas lus.
 
 Classes : directe (activité de l'entreprise), indirecte (trace rattachée), plateforme (hors entreprise cliente), partagée (à la fois entreprise et plateforme), technique (mécanisme).
 
@@ -14,11 +14,11 @@ L'export existant est `exportCompanyData` dans `src/domains/data-lifecycle/compa
 | Category | directe | companyId | oui |
 | Product | directe | companyId | oui |
 | MerchantPrice | directe | companyId | oui |
-| ProductSize | directe | companyId | non |
-| ShopPrice | directe | companyId | non |
-| ShopStockLot | directe | companyId | non |
-| ShopDayClose | directe | companyId | non |
-| CakeOrder | directe | companyId | non |
+| ProductSize | directe | companyId | oui |
+| ShopPrice | directe | companyId | oui |
+| ShopStockLot | directe | companyId | oui |
+| ShopDayClose | directe | companyId | oui |
+| CakeOrder | directe | companyId | oui |
 | Promotion | directe | companyId | oui |
 | PromotionMerchant | directe | companyId | oui |
 | DeliveryZone | directe | companyId | oui |

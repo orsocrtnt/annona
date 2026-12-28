@@ -1,4 +1,4 @@
-import { Prisma, type AuditLog, type Category, type DeliveryZone, type Product, type Slot } from "@prisma/client";
+import { Prisma, type AuditLog, type CakeOrder, type Category, type DeliveryZone, type ShopDayClose, type ShopPrice, type ShopStockLot, type Slot } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
 
 /**
@@ -8,6 +8,8 @@ import { prisma } from "@/services/prisma/client";
  * les identifiants Supabase Auth, clés d'idempotence, empreintes de requête,
  * charges de jobs et erreurs internes sont exclus.
  * Version 2 (SCHEMA-1) : modèle boulangerie (commerçants, catalogue, commandes, tournées, factures de période).
+ * STRIPE-1 (ENF-04) : aussi téléchargé par le gérant. Points de vente ajoutés ; code responsable des boutiques et
+ * identifiants Stripe retirés.
  *
  * Les collections sont relues par pages (clé `createdAt`, `id`) dans une seule
  * transaction en lecture répétable : l'instantané reste cohérent et la mémoire
@@ -29,7 +31,18 @@ const COMPANY_SELECT = {
   city: true,
   country: true,
   status: true,
+  cutoffTime: true,
+  timezone: true,
+  reminderLeadMinutes: true,
   settings: true,
+  legalName: true,
+  siren: true,
+  siret: true,
+  billingAddress: true,
+  billingPostalCode: true,
+  billingCity: true,
+  depotLatitude: true,
+  depotLongitude: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.CompanySelect;
@@ -66,6 +79,10 @@ const USER_SELECT = {
 const MERCHANT_INCLUDE = {
   prices: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
 } satisfies Prisma.MerchantInclude;
+
+const PRODUCT_INCLUDE = {
+  sizes: { orderBy: [{ servings: "asc" }, { id: "asc" }] },
+} satisfies Prisma.ProductInclude;
 
 /** Lot 1, demande 2 : promotions et clients choisis. */
 const PROMOTION_INCLUDE = {
@@ -110,12 +127,28 @@ const OPERATION_JOB_SELECT = {
 
 export type ExportedCompany = Prisma.CompanyGetPayload<{ select: typeof COMPANY_SELECT }>;
 
+const MANAGER_CODE_FIELDS = ["managerCodeHash", "managerCodeFailures", "managerCodeLockedUntil"] as const;
+type ManagerCodeField = (typeof MANAGER_CODE_FIELDS)[number];
+
+function withoutManagerCode<T extends object>(merchant: T): Omit<T, ManagerCodeField> {
+  const copy = { ...merchant } as Record<string, unknown>;
+  for (const field of MANAGER_CODE_FIELDS) delete copy[field];
+  return copy as Omit<T, ManagerCodeField>;
+}
+
+/** Réglages sans les identifiants Stripe ni le journal du webhook : de l'offre, seuls le palier et les options sortent. */
+function exportedSettings(settings: Prisma.JsonValue): Prisma.JsonValue {
+  if (!settings || typeof settings !== "object" || Array.isArray(settings) || !settings.plan) return settings;
+  const { tier, options } = settings.plan as Prisma.JsonObject;
+  return { ...settings, plan: { tier, options } };
+}
+
 /** Collections dans l'ordre d'écriture : référentiel, commandes, tournées, factures, échanges. */
 export interface CompanyExportRows {
   users: Prisma.UserGetPayload<{ select: typeof USER_SELECT }>[];
-  merchants: Prisma.MerchantGetPayload<{ include: typeof MERCHANT_INCLUDE }>[];
+  merchants: Omit<Prisma.MerchantGetPayload<{ include: typeof MERCHANT_INCLUDE }>, ManagerCodeField>[];
   categories: Category[];
-  products: Product[];
+  products: Prisma.ProductGetPayload<{ include: typeof PRODUCT_INCLUDE }>[];
   /** Lot 1, demande 2 : promotions (les lignes de commande portent leur part promo). */
   promotions: Prisma.PromotionGetPayload<{ include: typeof PROMOTION_INCLUDE }>[];
   /** Lot 1, demande 1 : tournées (zone, plage du matin, plage du soir). */
@@ -125,6 +158,11 @@ export interface CompanyExportRows {
   orders: Prisma.OrderGetPayload<{ include: typeof ORDER_INCLUDE }>[];
   rounds: Prisma.RoundGetPayload<{ include: typeof ROUND_INCLUDE }>[];
   invoices: Prisma.InvoiceGetPayload<{ include: typeof INVOICE_INCLUDE }>[];
+  /** Lot 2 : points de vente (prix, stock, clôtures du soir, commandes sur mesure). */
+  shopPrices: ShopPrice[];
+  shopStockLots: ShopStockLot[];
+  shopDayCloses: ShopDayClose[];
+  cakeOrders: CakeOrder[];
   supportTickets: Prisma.SupportTicketGetPayload<{ include: typeof SUPPORT_TICKET_INCLUDE }>[];
   auditLogs: AuditLog[];
   operationJobs: Prisma.OperationJobGetPayload<{ select: typeof OPERATION_JOB_SELECT }>[];
@@ -147,8 +185,9 @@ export interface CompanyExportProofObject {
 
 export interface CompanyExportSummary extends CompanyExportHeader {
   counts: Record<
-    | "users" | "notifications" | "merchants" | "merchantPrices" | "categories" | "products" | "promotions" | "deliveryZones" | "slots"
+    | "users" | "notifications" | "merchants" | "merchantPrices" | "categories" | "products" | "productSizes" | "promotions" | "deliveryZones" | "slots"
     | "recurringOrders" | "orders" | "orderLines" | "rounds" | "stops" | "invoices" | "invoiceLines" | "payments"
+    | "shopPrices" | "shopStockLots" | "shopDayCloses" | "cakeOrders"
     | "supportTickets" | "supportMessages" | "auditLogs" | "operationJobs" | "proofObjects",
     number
   >;
@@ -201,8 +240,9 @@ export async function visitCompanyExport(
     exportedAt: new Date().toISOString(),
   };
   const counts: CompanyExportSummary["counts"] = {
-    users: 0, notifications: 0, merchants: 0, merchantPrices: 0, categories: 0, products: 0, promotions: 0, deliveryZones: 0, slots: 0,
+    users: 0, notifications: 0, merchants: 0, merchantPrices: 0, categories: 0, products: 0, productSizes: 0, promotions: 0, deliveryZones: 0, slots: 0,
     recurringOrders: 0, orders: 0, orderLines: 0, rounds: 0, stops: 0, invoices: 0, invoiceLines: 0, payments: 0,
+    shopPrices: 0, shopStockLots: 0, shopDayCloses: 0, cakeOrders: 0,
     supportTickets: 0, supportMessages: 0, auditLogs: 0, operationJobs: 0, proofObjects: 0,
   };
   const proofObjects: CompanyExportProofObject[] = [];
@@ -211,7 +251,7 @@ export async function visitCompanyExport(
   const found = await prisma.$transaction(async (tx) => {
     const company = await tx.company.findUnique({ where: { id: companyId }, select: COMPANY_SELECT });
     if (!company) return false;
-    await visitor.start(header, company);
+    await visitor.start(header, { ...company, settings: exportedSettings(company.settings) });
 
     await forEachPage(pageSize, (after) => tx.user.findMany({ where: pageWhere(companyId, after), ...page, select: USER_SELECT }),
       async (rows) => {
@@ -223,12 +263,16 @@ export async function visitCompanyExport(
       async (rows) => {
         counts.merchants += rows.length;
         for (const merchant of rows) counts.merchantPrices += merchant.prices.length;
-        await visitor.page("merchants", rows);
+        await visitor.page("merchants", rows.map(withoutManagerCode));
       });
     await forEachPage(pageSize, (after) => tx.category.findMany({ where: pageWhere(companyId, after), ...page }),
       async (rows) => { counts.categories += rows.length; await visitor.page("categories", rows); });
-    await forEachPage(pageSize, (after) => tx.product.findMany({ where: pageWhere(companyId, after), ...page }),
-      async (rows) => { counts.products += rows.length; await visitor.page("products", rows); });
+    await forEachPage(pageSize, (after) => tx.product.findMany({ where: pageWhere(companyId, after), ...page, include: PRODUCT_INCLUDE }),
+      async (rows) => {
+        counts.products += rows.length;
+        for (const product of rows) counts.productSizes += product.sizes.length;
+        await visitor.page("products", rows);
+      });
     await forEachPage(pageSize, (after) => tx.promotion.findMany({ where: pageWhere(companyId, after), ...page, include: PROMOTION_INCLUDE }),
       async (rows) => { counts.promotions += rows.length; await visitor.page("promotions", rows); });
     await forEachPage(pageSize, (after) => tx.deliveryZone.findMany({ where: pageWhere(companyId, after), ...page }),
@@ -263,6 +307,14 @@ export async function visitCompanyExport(
         }
         await visitor.page("invoices", rows);
       });
+    await forEachPage(pageSize, (after) => tx.shopPrice.findMany({ where: pageWhere(companyId, after), ...page }),
+      async (rows) => { counts.shopPrices += rows.length; await visitor.page("shopPrices", rows); });
+    await forEachPage(pageSize, (after) => tx.shopStockLot.findMany({ where: pageWhere(companyId, after), ...page }),
+      async (rows) => { counts.shopStockLots += rows.length; await visitor.page("shopStockLots", rows); });
+    await forEachPage(pageSize, (after) => tx.shopDayClose.findMany({ where: pageWhere(companyId, after), ...page }),
+      async (rows) => { counts.shopDayCloses += rows.length; await visitor.page("shopDayCloses", rows); });
+    await forEachPage(pageSize, (after) => tx.cakeOrder.findMany({ where: pageWhere(companyId, after), ...page }),
+      async (rows) => { counts.cakeOrders += rows.length; await visitor.page("cakeOrders", rows); });
     await forEachPage(pageSize, (after) => tx.supportTicket.findMany({ where: pageWhere(companyId, after), ...page, include: SUPPORT_TICKET_INCLUDE }),
       async (rows) => {
         counts.supportTickets += rows.length;
@@ -307,6 +359,10 @@ export async function exportCompanyData(companyId: string, options: { pageSize?:
     orders: [],
     rounds: [],
     invoices: [],
+    shopPrices: [],
+    shopStockLots: [],
+    shopDayCloses: [],
+    cakeOrders: [],
     supportTickets: [],
     auditLogs: [],
     operationJobs: [],
