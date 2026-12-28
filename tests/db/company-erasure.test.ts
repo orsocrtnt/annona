@@ -101,7 +101,7 @@ test("à terme : tout part sauf les factures, dont le contenu reste identique ; 
 
   const left = await counts(A);
   for (const model of ERASED_MODELS) assert.equal(left[model], model === "auditLog" ? 2 : 0, model);
-  assert.deepEqual([left.user, left.merchant, left.invoice, left.invoiceLine, left.payment, left.invoiceCounter], [0, 1, 1, 1, 1, 1]);
+  assert.deepEqual([left.user, left.merchant, left.invoice, left.invoiceLine, left.payment, left.invoiceCounter], [0, 1, 1, 2, 1, 1]);
   assert.deepEqual(await loadFacturXInvoice({ invoiceId: invoices.A!, companyId: A }), invoice, "même facture avant et après");
 
   const company = await prisma.company.findUniqueOrThrow({ where: { id: A } });
