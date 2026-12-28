@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { queueTrialNotices } from "@/domains/company/trial-notice.service";
 import { generateDueInvoices } from "@/domains/invoice/invoice-generation.service";
+import { kickOperationJobs } from "@/domains/operations/operation-job.service";
 import { reportOperationalIncident } from "@/lib/operations/incident-reporter";
 
 /**
@@ -8,11 +10,27 @@ import { reportOperationalIncident } from "@/lib/operations/incident-reporter";
  * 1er janvier), retards compris, et met chaque facture créée dans la file d'envoi par e-mail.
  * Idempotent : un appel de plus ne crée aucun doublon ni aucun trou de numérotation.
  *
+ * STRIPE-1 (PLA-05) : ce passage quotidien met aussi en file les avis de fin d'essai aux gérants.
+ *
  * Déclenchement : cron Vercel quotidien (vercel.json, 6 h 10 UTC) et GitHub Actions
  * (.github/workflows/cron-daily.yml, 6 h UTC) pour la préproduction. Même secret que les autres crons.
  * Recette locale seulement : `?now=AAAA-MM-JJTHH:MM:SSZ` simule l'heure (refusé en production).
  */
 export const maxDuration = 60;
+
+/** Avis de fin d'essai : une panne ici n'empêche jamais la facturation. */
+async function sendTrialNotices(now: Date) {
+  try {
+    kickOperationJobs((await queueTrialNotices({ now })).jobIds);
+  } catch {
+    await reportOperationalIncident({
+      source: "cron.billing",
+      fingerprint: "trial-notices-crash",
+      summary: "Avis de fin d'essai non envoyés aux gérants",
+      severity: "error",
+    });
+  }
+}
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -29,6 +47,7 @@ export async function GET(request: Request) {
     if (Number.isNaN(now.getTime())) return NextResponse.json({ error: "Paramètre « now » invalide." }, { status: 400 });
   }
 
+  await sendTrialNotices(now);
   try {
     // Compteurs seulement : aucune donnée de facture ni de client.
     const data = await generateDueInvoices({ now });

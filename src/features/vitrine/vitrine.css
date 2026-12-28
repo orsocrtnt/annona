@@ -181,7 +181,7 @@ html:has(.vitrine) { scroll-behavior: smooth; }
 .vitrine footer a { color: var(--muted); }
 .vitrine footer a:hover { color: var(--ink); }
 
-/* STRIPE-1 : tarifs (palier, socle, options, total HT en direct) */
+/* STRIPE-1 : tarifs (palier, socle, options, total en direct) */
 .vitrine .pricing .intro strong { color: var(--ink); font-weight: 600; }
 .vitrine .tiers { margin-top: 36px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .vitrine .tier {

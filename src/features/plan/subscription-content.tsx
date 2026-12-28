@@ -26,13 +26,17 @@ import {
   type PlanOptionKey,
   type PlanTier,
 } from "@/domains/company/plan";
+import { subscriptionVatWording } from "@/domains/billing/subscription-vat";
+import { formatTrialDay, type TrialState } from "@/domains/company/trial";
 import { clearStoredPlanChoice, readStoredPlanChoice } from "@/features/plan/plan-choice-storage";
 import { fr } from "@/lib/i18n/fr";
 
 const t = fr.plan;
 const euros = (value: number) => `${value} €`;
 
-type PlanResponse = CompanyPlanView & { onlinePayment: boolean };
+const vat = subscriptionVatWording();
+
+type PlanResponse = CompanyPlanView & { onlinePayment: boolean; trial: TrialState | null };
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init });
@@ -102,7 +106,8 @@ export function SubscriptionContent() {
 
   if (!plan.data) return <PageSkeleton />;
   const current = plan.data;
-  const sourceText = current.source === "stripe" ? t.sourceStripe : current.source === "manual" ? t.sourceManual : t.sourceDefault;
+  const trial = current.trial;
+  const sourceText = trial && !trial.ended ? t.trialRunning(trial.daysLeft, formatTrialDay(trial.lastDay)) : current.source === "stripe" ? t.sourceStripe : current.source === "manual" ? t.sourceManual : t.sourceDefault;
   const toggle = (key: PlanOptionKey, on: boolean) =>
     setChosen((list) => (on ? [...new Set([...list, key])] : list.filter((value) => value !== key)));
 
@@ -112,6 +117,12 @@ export function SubscriptionContent() {
         <h1 className="text-2xl font-semibold tracking-tight">{t.subscription}</h1>
         <p className="text-sm text-muted-foreground">{t.subscriptionHint}</p>
       </div>
+
+      {trial?.ended ? (
+        <Alert variant="destructive" data-testid="trial-ended">
+          <AlertDescription>{t.trialEnded(formatTrialDay(trial.lastDay))}</AlertDescription>
+        </Alert>
+      ) : null}
 
       {current.paymentFailedAt ? (
         <Alert variant="destructive">
@@ -129,69 +140,72 @@ export function SubscriptionContent() {
         </Alert>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            {t.tier} {PLAN_TIER_INFO[current.tier].label}
-            <span className="ml-2 text-sm font-normal text-muted-foreground">{t.clientsPerDay(PLAN_TIER_INFO[current.tier].maxClientsPerDay)}</span>
-          </CardTitle>
-          <CardDescription>{sourceText}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ul className="divide-y rounded-lg border" data-testid="plan-current">
-            <li className="flex items-center justify-between gap-4 px-4 py-3">
-              <span className="text-sm font-medium">{t.base}</span>
-              <Badge variant="success">{t.baseHint}</Badge>
-            </li>
-            {PLAN_OPTION_KEYS.map((key) => {
-              const info = PLAN_OPTION_INFO[key];
-              const included = current.options[key];
-              return (
-                <li key={key} className="flex items-center justify-between gap-4 px-4 py-3">
-                  <span className="min-w-0">
-                    <span className="flex items-center gap-2 text-sm font-medium">
-                      {!info.available ? (
-                        <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
-                      ) : included ? (
-                        <Check className="h-4 w-4 text-success" aria-hidden />
-                      ) : (
-                        <Lock className="h-4 w-4 text-muted-foreground" aria-hidden />
-                      )}
-                      {info.label}
+      {/* Essai terminé : aucune offre en cours à montrer, seulement le choix à faire. */}
+      {trial?.ended ? null : (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">
+              {t.tier} {PLAN_TIER_INFO[current.tier].label}
+              <span className="ml-2 text-sm font-normal text-muted-foreground">{t.clientsPerDay(PLAN_TIER_INFO[current.tier].maxClientsPerDay)}</span>
+            </CardTitle>
+            <CardDescription>{sourceText}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y rounded-lg border" data-testid="plan-current">
+              <li className="flex items-center justify-between gap-4 px-4 py-3">
+                <span className="text-sm font-medium">{t.base}</span>
+                <Badge variant="success">{t.baseHint}</Badge>
+              </li>
+              {PLAN_OPTION_KEYS.map((key) => {
+                const info = PLAN_OPTION_INFO[key];
+                const included = current.options[key];
+                return (
+                  <li key={key} className="flex items-center justify-between gap-4 px-4 py-3">
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-2 text-sm font-medium">
+                        {!info.available ? (
+                          <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
+                        ) : included ? (
+                          <Check className="h-4 w-4 text-success" aria-hidden />
+                        ) : (
+                          <Lock className="h-4 w-4 text-muted-foreground" aria-hidden />
+                        )}
+                        {info.label}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">{info.description}</span>
                     </span>
-                    <span className="block text-xs text-muted-foreground">{info.description}</span>
-                  </span>
-                  <Badge className="shrink-0 whitespace-nowrap" variant={!info.available ? "outline" : included ? "success" : "secondary"}>
-                    {!info.available ? t.soon : included ? t.included : t.notIncludedShort}
-                  </Badge>
-                </li>
-              );
-            })}
-          </ul>
-          {current.onlinePayment && current.hasSubscription ? (
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Button variant="outline" loading={portal.isPending} onClick={() => portal.mutate()}>
-                <CreditCard className="mr-2 h-4 w-4" aria-hidden />
-                Gérer l&apos;abonnement
-              </Button>
-              <p className="text-xs text-muted-foreground">Ajouter ou retirer une option, changer de palier, factures et moyen de paiement.</p>
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
+                    <Badge className="shrink-0 whitespace-nowrap" variant={!info.available ? "outline" : included ? "success" : "secondary"}>
+                      {!info.available ? t.soon : included ? t.included : t.notIncludedShort}
+                    </Badge>
+                  </li>
+                );
+              })}
+            </ul>
+            {current.onlinePayment && current.hasSubscription ? (
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Button variant="outline" loading={portal.isPending} onClick={() => portal.mutate()}>
+                  <CreditCard className="mr-2 h-4 w-4" aria-hidden />
+                  Gérer l&apos;abonnement
+                </Button>
+                <p className="text-xs text-muted-foreground">Ajouter ou retirer une option, changer de palier, factures et moyen de paiement.</p>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      )}
 
       {!current.hasSubscription || current.onlinePayment ? (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">{current.hasSubscription ? "Changer d'offre" : "Choisir mon offre"}</CardTitle>
             <CardDescription>
-              Le socle est toujours compris ; ajoutez les options utiles. Prix hors taxes, par mois, TVA 20 % en plus, sans engagement. Mise en service
+              Le socle est toujours compris ; ajoutez les options utiles. Prix {vat.perMonth}, sans engagement. {vat.note}. Mise en service
               (import du catalogue et des clients, formation) : {PLAN_ONBOARDING_FEE.min} à {PLAN_ONBOARDING_FEE.max} €, offerte avec un engagement d&apos;un an.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Select value={tier} onValueChange={(value) => setTier(value as PlanTier)}>
-              <SelectTrigger aria-label={t.tier} className="w-full sm:w-80"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={t.tier} className="h-auto min-h-11 w-full gap-3 text-left sm:w-auto [&>span]:line-clamp-none"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {PLAN_TIERS.map((value) => (
                   <SelectItem key={value} value={value}>

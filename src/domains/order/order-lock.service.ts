@@ -48,6 +48,7 @@ import { hasOption } from "@/domains/company/plan";
 import { estimateTravelMatrix, type GeoPoint, type TravelMatrix } from "@/lib/dispatch/travel-time";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { NOT_DEMO_COMPANY } from "@/lib/demo/demo-constants";
+import { isTrialEnded } from "@/domains/company/trial";
 import { fr } from "@/lib/i18n/fr";
 import { addCalendarDays, formatCalendarDate, parseWallClockTime, zonedTodayDate, zonedWallTimeToUtc } from "@/lib/time/paris";
 
@@ -83,7 +84,9 @@ export type RecurringSkipReason =
   | "ORDER_EXISTS_ON_SLOT"
   | "MERCHANT_INACTIVE"
   | "SLOT_INACTIVE"
-  | "NO_AVAILABLE_PRODUCT";
+  | "NO_AVAILABLE_PRODUCT"
+  /** STRIPE-1 (PLA-05) : essai terminé sans offre, aucune nouvelle commande. */
+  | "TRIAL_ENDED";
 
 export interface LockSummary {
   companyId: string;
@@ -147,7 +150,7 @@ export function roundName(slot: { label: string | null; startTime: string; endTi
 // Étapes
 // ---------------------------------------------------------------------------
 
-async function generateRecurringOrders(tx: LockTx, companyId: string, date: string, now: Date, timeZone: string) {
+async function generateRecurringOrders(tx: LockTx, companyId: string, date: string, now: Date, timeZone: string, trialEnded: boolean) {
   const dbDate = deliveryDateToDb(date);
   const weekday = isoWeekday(date);
   const recurrings = (await tx.recurringOrder.findMany({ where: { companyId, active: true } }))
@@ -155,6 +158,7 @@ async function generateRecurringOrders(tx: LockTx, companyId: string, date: stri
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id));
   const skipped: LockSummary["recurringSkipped"] = [];
   if (recurrings.length === 0) return { generated: 0, skipped };
+  if (trialEnded) return { generated: 0, skipped: recurrings.map((row) => ({ recurringOrderId: row.id, reason: "TRIAL_ENDED" as const })) };
 
   const merchantIds = [...new Set(recurrings.map((row) => row.merchantId))];
   const [merchants, slots, existingRows, templateLines] = await Promise.all([
@@ -509,7 +513,7 @@ async function writeRounds(tx: LockTx, companyId: string, date: string, plans: S
 async function loadCompany(db: LockDb, companyId: string) {
   const company = await db.company.findUnique({
     where: { id: companyId },
-    select: { id: true, cutoffTime: true, timezone: true, depotLatitude: true, depotLongitude: true, settings: true },
+    select: { id: true, status: true, createdAt: true, cutoffTime: true, timezone: true, depotLatitude: true, depotLongitude: true, settings: true },
   });
   if (!company) throw new DomainRuleError(404, "Entreprise introuvable.", "COMPANY_NOT_FOUND");
   return company;
@@ -548,7 +552,7 @@ export async function lockDeliveryDate(companyId: string, deliveryDate: string |
 
   const first = await db.$transaction(async (tx) => {
     await acquireDayLock(tx, companyId, date);
-    const recurring = await generateRecurringOrders(tx, companyId, date, now, company.timezone);
+    const recurring = await generateRecurringOrders(tx, companyId, date, now, company.timezone, isTrialEnded(company, now));
     const locked = await lockAndFreeze(tx, companyId, date, now);
     return { recurring, locked };
   }, TX_OPTIONS);

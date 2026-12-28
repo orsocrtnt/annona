@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { subscriptionVatWording } from "@/domains/billing/subscription-vat";
 import { readPlanChoice } from "@/domains/company/plan";
 import { VitrineTarifsPage } from "@/features/vitrine/vitrine-tarifs-page";
 
 export const metadata: Metadata = {
   title: { absolute: "Tarifs — Annona" },
   description:
-    "Composez votre offre Annona : un prix selon le nombre de clients livrés par jour, le socle toujours compris et les options utiles. Prix HT par mois.",
+    `Composez votre offre Annona : un prix selon le nombre de clients livrés par jour, le socle toujours compris et les options utiles. Prix ${subscriptionVatWording().perMonth}.`,
 };
 
 /**

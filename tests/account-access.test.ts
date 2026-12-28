@@ -13,6 +13,7 @@ import * as userService from "../src/domains/user/user.service";
 import * as authValidation from "../src/lib/validations/auth";
 import * as normalize from "../src/lib/auth/normalize-email";
 import { prisma } from "../src/services/prisma/client";
+import * as trialAccess from "../src/lib/permissions/trial-access";
 import * as demoConstants from "../src/lib/demo/demo-constants";
 
 // Real TS modules, isolated instances, external I/O replaced explicitly.
@@ -60,6 +61,7 @@ test("entreprise manquante ou incohérente : refus, sauf super-admin sans entrep
 function environment() {
   let current: UserWithRole | null = user();
   let headerId: string | null = "auth";
+  let requestLine: string | null = "GET /api/orders";
   let readError = false;
   let syncError: Error | null = null;
   let reads = 0;
@@ -73,22 +75,39 @@ function environment() {
     const server = load<typeof import("../src/lib/api/server-auth")>("src/lib/api/server-auth.ts", {
       ...deps,
       react: { cache: (fn: unknown) => fn },
-      "next/headers": { headers: async () => ({ get: () => headerId }), cookies: async () => ({ get: () => undefined }) },
+      "next/headers": { headers: async () => ({ get: (name: string) => (name === "x-test-request" ? requestLine : headerId) }), cookies: async () => ({ get: () => undefined }) },
       // DEMO-1 : garde des comptes de démo (sans cookie de prêt, jamais ouverts).
       "@/lib/demo/demo-constants": demoConstants,
       "@/domains/demo/demo-pool.service": { hasActiveDemoLease: async () => false },
-      "@/lib/auth/auth-headers": { ANNONA_AUTH_ID_HEADER: "x-test-auth" },
+      "@/lib/auth/auth-headers": { ANNONA_AUTH_ID_HEADER: "x-test-auth", ANNONA_REQUEST_HEADER: "x-test-request" },
+      "@/lib/permissions/trial-access": trialAccess,
       "@/domains/auth/auth.service": { ...authService, syncUserFromSupabase: async () => { if (syncError) throw syncError; return current; } },
       "@/lib/permissions/rbac": rbac,
     });
     const guard = load<typeof import("../src/lib/api/auth-guard")>("src/lib/api/auth-guard.ts", { "./server-auth": server, "@/lib/permissions/rbac": rbac });
     return { server, guard };
   }
-  return { instance, deps, get current() { return current!; }, set current(u: UserWithRole | null) { current = u; }, set headerId(id: string | null) { headerId = id; }, set readError(v: boolean) { readError = v; }, set syncError(e: Error) { syncError = e; }, reads: () => reads };
+  return { instance, deps, get current() { return current!; }, set current(u: UserWithRole | null) { current = u; }, set headerId(id: string | null) { headerId = id; }, set requestLine(line: string | null) { requestLine = line; }, set readError(v: boolean) { readError = v; }, set syncError(e: Error) { syncError = e; }, reads: () => reads };
 }
 function status(result: Awaited<ReturnType<typeof import("../src/lib/api/auth-guard").requireAuth>>) {
   return "error" in result ? result.error.status : 200;
 }
+
+test("STRIPE-1 PLA-05 : essai terminé, la garde refuse les écritures et laisse lire, payer et livrer", async () => {
+  const e = environment(); const { guard } = e.instance();
+  const company = e.current!.company!;
+  Object.assign(company, { status: "TRIAL", timezone: "Europe/Paris", settings: {}, createdAt: new Date(Date.now() - 31 * 86_400_000) });
+  const call = async (line: string | null) => { e.requestLine = line; return guard.requireAuth("orders:read"); };
+  const refused = await call("PUT /api/portal/orders");
+  assert.ok("error" in refused);
+  assert.equal(refused.error.status, 403);
+  assert.equal((await refused.error.json()).code, "TRIAL_ENDED");
+  for (const line of ["GET /api/orders", "POST /api/billing/checkout", "POST /api/driver/stops/s1/delivered"]) assert.equal(status(await call(line)), 200, line);
+  company.createdAt = new Date(Date.now() - 20 * 86_400_000);
+  assert.equal(status(await call("PUT /api/portal/orders")), 200, "essai en cours");
+  Object.assign(company, { status: "ACTIVE", createdAt: new Date(Date.now() - 400 * 86_400_000) });
+  assert.equal(status(await call("PUT /api/portal/orders")), 200, "offre payée");
+});
 
 test("deux instances : retrait de permission effectif à la requête suivante, sans attendre", async () => {
   const e = environment(); const a = e.instance(); const b = e.instance();

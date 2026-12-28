@@ -1076,7 +1076,7 @@ export const fr = {
     navBadge: "Option",
     navBadgeLabel: "option non incluse",
     subscription: "Abonnement",
-    subscriptionHint: "Votre palier, le socle et les options incluses. Prix hors taxes, par mois.",
+    subscriptionHint: "Votre palier, le socle et les options incluses.",
     tier: "Palier",
     clientsPerDay: (max: number) => `jusqu'à ${max} clients livrés par jour`,
     base: "Socle",
@@ -1084,13 +1084,22 @@ export const fr = {
     included: "Incluse",
     notIncludedShort: "Non incluse",
     soon: "Bientôt disponible",
-    total: "Total mensuel HT",
+    total: "Total mensuel",
+    chooseOffer: "Choisir une offre",
+    trialRunning: (days: number, day: string) =>
+      `Essai gratuit, toutes les options ouvertes : ${days > 1 ? `${days} jours restants, jusqu'au ${day}` : "dernier jour aujourd'hui"}. Ensuite, Annona passe en lecture seule tant qu'une offre n'est pas choisie.`,
+    trialEnding: (days: number, day: string) =>
+      days > 1
+        ? `Votre essai se termine dans ${days} jours, le ${day}. Ensuite, plus de nouvelles commandes tant qu'une offre n'est pas choisie.`
+        : "Dernier jour de votre essai. Dès demain, plus de nouvelles commandes tant qu'une offre n'est pas choisie.",
+    trialEnded: (day: string) =>
+      `Votre essai s'est terminé le ${day} : Annona est en lecture seule. Vos données sont gardées ; choisissez une offre pour reprendre les commandes.`,
     sourceDefault: "Toutes les options sont ouvertes : aucun abonnement n'est encore enregistré.",
     sourceManual: "Offre réglée par l'équipe Annona.",
     sourceStripe: "Abonnement payé en ligne.",
     contact: "Pour changer d'offre, écrivez-nous.",
     adminTitle: "Offre et options",
-    adminHint: "Ouvrir ou fermer une option à la main (geste commercial, client sur devis, essai). Un abonnement payé en ligne recalcule l'offre au prochain événement Stripe.",
+    adminHint: "Ouvrir ou fermer une option à la main (geste commercial, client sur devis). Pendant un essai, enregistrer une offre ici lève la limite de 30 jours. Un abonnement payé en ligne recalcule l'offre au prochain événement Stripe.",
     adminSaved: "Offre enregistrée",
     optimizeLocked: "« Recalculer l'ordre » fait partie de l'option Tournées automatiques.",
     remindLocked: "Les relances font partie de l'option Relances de paiement.",

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { subscriptionVatWording } from "@/domains/billing/subscription-vat";
 import {
   PLAN_MAX_ONLINE_CLIENTS_PER_DAY,
   PLAN_PRICES,
@@ -30,7 +31,7 @@ export function VitrinePricingTeaser() {
                 <span className="teaser-name">{PLAN_TIER_INFO[tier].label}</span>
                 <span className="teaser-count">Jusqu&apos;à {PLAN_TIER_INFO[tier].maxClientsPerDay} clients par jour</span>
                 <span className="teaser-price">
-                  dès <strong>{PLAN_PRICES.base[tier]} €</strong> HT / mois
+                  dès <strong>{PLAN_PRICES.base[tier]} €</strong> {subscriptionVatWording().perMonthShort}
                 </span>
               </Link>
             </li>

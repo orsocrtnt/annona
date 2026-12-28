@@ -201,6 +201,12 @@ async function executeJob(job: OperationJob, context: { previouslyAttempted: boo
       await deliverInvoiceReminderJob(job.payload, job.jobKey, { previouslyAttempted: context.previouslyAttempted, freezeContent });
       return;
     }
+    // STRIPE-1 (PLA-05) : fin d'essai, au gérant.
+    if (readString(job.payload, "kind") === "TRIAL_NOTICE") {
+      const { deliverTrialNoticeJob } = await import("@/domains/company/trial-notice.service");
+      await deliverTrialNoticeJob(job.payload, job.jobKey, { replayWindowStart: emailWindow(), freezeContent });
+      return;
+    }
     // NOTIF-1 : rappel (NOT-01), confirmation (NOT-02), livreur en approche (NOT-03).
     const merchantKind = readString(job.payload, "kind");
     if (merchantKind === "ORDER_REMINDER" || merchantKind === "ORDER_CONFIRMATION" || merchantKind === "STOP_APPROACH") {

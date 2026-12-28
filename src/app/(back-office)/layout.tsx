@@ -17,6 +17,7 @@ import { miniAdminModules } from "@/lib/permissions/mini-admin";
 import { useSpaceNames } from "@/hooks/use-space-names";
 import { BackToDashboard, shouldShowBackToDashboard } from "@/features/navigation/back-to-dashboard";
 import { OptionLocked } from "@/features/plan/option-locked";
+import { TrialBanner } from "@/features/plan/trial-banner";
 import { pageLockedOption } from "@/lib/permissions/plan-access";
 import { fr } from "@/lib/i18n/fr";
 import type { NavItem } from "@/types";
@@ -69,6 +70,7 @@ export default function BackOfficeRootLayout({ children }: { children: React.Rea
         navItems={navItems}
         headerActions={isSuperAdmin ? <AdminGlobalSearch /> : undefined}
       >
+        <TrialBanner className="mb-5" />
         {shouldShowBackToDashboard(user?.role.systemRole, pathname) ? <BackToDashboard /> : null}
         {lockedOption ? <OptionLocked option={lockedOption} /> : children}
       </BackOfficeLayout>
