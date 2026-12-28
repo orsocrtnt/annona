@@ -33,6 +33,7 @@ import { randomBytes } from "node:crypto";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import { createClient } from "@supabase/supabase-js";
+import { TERMS } from "../../src/domains/legal/terms";
 
 type Account = { email: string; password: string };
 
@@ -258,7 +259,11 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
         billingCity: demo.billingCity,
         depotLatitude: demo.depotLatitude,
         depotLongitude: demo.depotLongitude,
-        settings: { billing: { invoice: { footerNote: "Recette E2E-V1 : aucune facture réelle." } } },
+        settings: {
+          billing: { invoice: { footerNote: "Recette E2E-V1 : aucune facture réelle." } },
+          // CGU-1 : sinon l'écran d'acceptation remplace les pages du gérant.
+          termsAccepted: [{ document: "cgu", version: TERMS.cgu.version, acceptedAt: new Date().toISOString(), userId: null }],
+        },
       },
     });
     ids.company = company.id;

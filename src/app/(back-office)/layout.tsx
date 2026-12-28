@@ -18,7 +18,9 @@ import { useSpaceNames } from "@/hooks/use-space-names";
 import { BackToDashboard, shouldShowBackToDashboard } from "@/features/navigation/back-to-dashboard";
 import { OptionLocked } from "@/features/plan/option-locked";
 import { TrialBanner } from "@/features/plan/trial-banner";
+import { TermsGate } from "@/features/legal/terms-gate";
 import { pageLockedOption } from "@/lib/permissions/plan-access";
+import { termsRequiredOn } from "@/lib/permissions/terms-access";
 import { fr } from "@/lib/i18n/fr";
 import type { NavItem } from "@/types";
 
@@ -62,6 +64,8 @@ export default function BackOfficeRootLayout({ children }: { children: React.Rea
   }, [user, permissions, pathname, isSuperAdmin, adminBadges, spaceNames, supportSummary]);
   // STRIPE-1 : page d'une option non incluse remplacée par « Option non incluse » (la garde serveur refuse aussi).
   const lockedOption = !isSuperAdmin && user ? pageLockedOption(pathname, user.company) : null;
+  // CGU-1 : entreprise déjà inscrite, son gérant accepte les CGU avant de retrouver ses pages.
+  const termsRequired = termsRequiredOn(pathname, user);
 
   return (
     <>
@@ -71,8 +75,8 @@ export default function BackOfficeRootLayout({ children }: { children: React.Rea
         headerActions={isSuperAdmin ? <AdminGlobalSearch /> : undefined}
       >
         <TrialBanner className="mb-5" />
-        {shouldShowBackToDashboard(user?.role.systemRole, pathname) ? <BackToDashboard /> : null}
-        {lockedOption ? <OptionLocked option={lockedOption} /> : children}
+        {!termsRequired && shouldShowBackToDashboard(user?.role.systemRole, pathname) ? <BackToDashboard /> : null}
+        {termsRequired ? <TermsGate /> : lockedOption ? <OptionLocked option={lockedOption} /> : children}
       </BackOfficeLayout>
     </>
   );

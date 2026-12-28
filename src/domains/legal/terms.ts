@@ -51,9 +51,23 @@ export function termsAcceptance(document: TermsDocument, userId: string | null, 
   return { document, version: terms[document].version, acceptedAt: now.toISOString(), userId };
 }
 
+function acceptances(settings: unknown): TermsAcceptance[] {
+  const list = (settings as { termsAccepted?: unknown } | null | undefined)?.termsAccepted;
+  return Array.isArray(list) ? (list as TermsAcceptance[]) : [];
+}
+
+/** Dernière acceptation enregistrée pour ce texte, toutes versions confondues. */
+export function lastAcceptance(document: TermsDocument, settings: unknown): TermsAcceptance | null {
+  return acceptances(settings).filter((entry) => entry?.document === document).at(-1) ?? null;
+}
+
+/** L'entreprise a-t-elle accepté la version en vigueur ? Un projet n'est demandé à personne. */
+export function termsAccepted(document: TermsDocument, settings: unknown, terms: Terms = TERMS): boolean {
+  return terms[document].draft || acceptances(settings).some((entry) => entry?.document === document && entry.version === terms[document].version);
+}
+
 /** Réglages de l'entreprise avec cette acceptation (`settings.termsAccepted`) : la dernière de chaque version est gardée. */
 export function withTermsAcceptance(settings: Record<string, unknown>, acceptance: TermsAcceptance): Record<string, unknown> {
-  const previous = Array.isArray(settings.termsAccepted) ? (settings.termsAccepted as TermsAcceptance[]) : [];
-  const others = previous.filter((entry) => entry.document !== acceptance.document || entry.version !== acceptance.version);
+  const others = acceptances(settings).filter((entry) => entry.document !== acceptance.document || entry.version !== acceptance.version);
   return { ...settings, termsAccepted: [...others, acceptance] };
 }
