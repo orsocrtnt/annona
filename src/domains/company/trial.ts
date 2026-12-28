@@ -29,7 +29,8 @@ export interface TrialState {
   ended: boolean;
 }
 
-const dayNumber = (date: CalendarDate) => Date.UTC(date.year, date.month - 1, date.day) / 86_400_000;
+/** Numéro de jour, pour compter des jours de calendrier. */
+export const dayNumber = (date: CalendarDate) => Date.UTC(date.year, date.month - 1, date.day) / 86_400_000;
 
 /** État de l'essai, ou `null` si l'entreprise n'est pas (ou plus) en essai. */
 export function trialState(company: TrialSubject | null | undefined, now: Date = new Date()): TrialState | null {

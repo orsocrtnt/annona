@@ -33,7 +33,8 @@ class FixedDate extends Date {
 }
 
 const COLLECTIONS = [
-  "user", "merchant", "category", "product", "promotion", "deliveryZone", "slot", "recurringOrder", "order", "round", "invoice", "supportTicket", "auditLog", "operationJob",
+  "user", "merchant", "category", "product", "promotion", "deliveryZone", "slot", "recurringOrder", "order", "round", "invoice",
+  "shopPrice", "shopStockLot", "shopDayClose", "cakeOrder", "supportTicket", "auditLog", "operationJob",
 ] as const;
 
 /** Les objets venant du contexte vm n'ont pas les mêmes prototypes : comparaison par valeur JSON. */
@@ -66,7 +67,8 @@ function makeRepository() {
   for (const row of records.user!) row.notifications = [{ id: `${row.id}-n`, title: row.companyId === "company-b" ? "FOREIGN_B_SENTINEL" : "Commande livrée" }];
   for (const row of records.order!) row.lines = [{ id: `${row.id}-l` }, { id: `${row.id}-l2` }];
   for (const row of records.invoice!) Object.assign(row, { lines: [{ id: `${row.id}-l` }], payments: [] });
-  for (const row of records.merchant!) row.prices = [{ id: `${row.id}-p` }];
+  for (const row of records.merchant!) Object.assign(row, { prices: [{ id: `${row.id}-p` }], managerCodeHash: "SECRET_CODE_HASH", managerCodeFailures: 1, managerCodeLockedUntil: null });
+  for (const row of records.product!) row.sizes = [{ id: `${row.id}-s` }];
   for (const row of records.supportTicket!) row.messages = [{ id: `${row.id}-m` }];
 
   const matches = (row: Row, where: Row): boolean =>
@@ -87,7 +89,7 @@ function makeRepository() {
       findUnique: async (args: QueryArgs) => {
         calls.push({ model: "company", args });
         const id = (args.where as { id: string }).id;
-        return id === "company-a" ? { id, name: "Boulangerie A", settings: {}, createdAt: at(0), updatedAt: at(0) } : null;
+        return id === "company-a" ? { id, name: "Boulangerie A", settings: { units: ["pièce"], plan: { tier: "start", options: { shops: true }, billing: { stripeCustomerId: "cus_secret" } } }, createdAt: at(0), updatedAt: at(0) } : null;
       },
     },
   };
@@ -131,8 +133,12 @@ test("l'export v2 reste isolé à l'entreprise, complet, trié et sans champ int
   assert.equal(result.version, 2);
   assert.equal(JSON.stringify(result).includes("FOREIGN_B_SENTINEL"), false, "aucune donnée de l'entreprise B");
   same(Object.keys(result.data), [
-    "company", "users", "merchants", "categories", "products", "promotions", "deliveryZones", "slots", "recurringOrders", "orders", "rounds", "invoices", "supportTickets", "auditLogs", "operationJobs",
+    "company", "users", "merchants", "categories", "products", "promotions", "deliveryZones", "slots", "recurringOrders", "orders", "rounds", "invoices",
+    "shopPrices", "shopStockLots", "shopDayCloses", "cakeOrders", "supportTickets", "auditLogs", "operationJobs",
   ]);
+  // STRIPE-1 (ENF-04) : le gérant télécharge ce fichier ; ni code de boutique, ni identifiant Stripe.
+  assert.doesNotMatch(JSON.stringify(result), /SECRET_CODE_HASH|managerCode|cus_secret/);
+  same((result.data.company as { settings: unknown }).settings, { units: ["pièce"], plan: { tier: "start", options: { shops: true } } });
   for (const call of calls.slice(1)) {
     same(call.args.where, { companyId: "company-a" }, `${call.model} borné à l'entreprise`);
     same(call.args.orderBy, [{ createdAt: "asc" }, { id: "asc" }], `${call.model} trié de façon stable`);

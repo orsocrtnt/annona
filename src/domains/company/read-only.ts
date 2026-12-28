@@ -10,7 +10,10 @@
  */
 import { readCompanyPlan } from "@/domains/company/plan";
 import { trialState, type TrialSubject } from "@/domains/company/trial";
-import { PARIS_TIME_ZONE, formatCalendarDate, zonedTodayDate } from "@/lib/time/paris";
+import { PARIS_TIME_ZONE, formatCalendarDate, parseCalendarDate, zonedTodayDate } from "@/lib/time/paris";
+
+/** Données gardées en lecture seule après la fin d'un abonnement, puis supprimées (décision du 28 décembre 2026, CGV). */
+export const DATA_KEPT_AFTER_END_MONTHS = 3;
 
 export type ReadOnlyReason = "TRIAL_ENDED" | "SUBSCRIPTION_ENDED";
 
@@ -34,4 +37,16 @@ export function readOnlyState(company: TrialSubject | null | undefined, now: Dat
     reason: "SUBSCRIPTION_ENDED",
     since: formatCalendarDate(zonedTodayDate(new Date(endedAt), company.timezone || PARIS_TIME_ZONE)),
   };
+}
+
+/**
+ * Dernier jour où les données d'un abonnement terminé sont gardées (AAAA-MM-JJ) : même jour trois mois plus
+ * tard, ramené à la fin du mois s'il n'existe pas (30 novembre → 28 février). Un essai sans offre n'a pas de date.
+ */
+export function dataKeptUntil(state: ReadOnlyState | null | undefined): string | null {
+  const end = state?.reason === "SUBSCRIPTION_ENDED" ? parseCalendarDate(state.since) : null;
+  if (!end) return null;
+  const month = end.month - 1 + DATA_KEPT_AFTER_END_MONTHS;
+  const lastDay = new Date(Date.UTC(end.year, month + 1, 0));
+  return formatCalendarDate({ year: lastDay.getUTCFullYear(), month: lastDay.getUTCMonth() + 1, day: Math.min(end.day, lastDay.getUTCDate()) });
 }
