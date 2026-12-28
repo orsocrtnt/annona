@@ -47,8 +47,13 @@ export async function seedCompany(id: string, billing: Record<string, unknown> =
   const invoice = await prisma.invoice.create({
     data: {
       ...c, merchantId: billed.id, number: 1, reference: "F-2026-0001", periodType: "MONTHLY", periodStart: day("2026-12-01"), periodEnd: day("2026-12-31"), issuedAt: day("2027-01-01"),
-      dueDate: day("2027-01-31"), subtotalCents: 1880, vatCents: 103, totalCents: 1983,
-      lines: { create: { ...c, productId: product.id, label: "Baguette", unit: "pièce", quantity: 18, unitPriceCents: 100, vatRateBasisPoints: 550, totalCents: 1880 } },
+      dueDate: day("2027-01-31"), subtotalCents: 1860, vatCents: 102, totalCents: 1962,
+      lines: {
+        create: [
+          { ...c, productId: product.id, label: "Baguette", unit: "pièce", quantity: 14, unitPriceCents: 110, vatRateBasisPoints: 550, totalCents: 1540 },
+          { ...c, productId: product.id, label: "Baguette (promotion)", unit: "pièce", quantity: 4, unitPriceCents: 80, vatRateBasisPoints: 550, totalCents: 320 },
+        ],
+      },
       payments: { create: { ...c, amountCents: 1000, method: "VIREMENT", paidAt: day("2027-01-10"), recordedById: boss.id } },
     },
   });
