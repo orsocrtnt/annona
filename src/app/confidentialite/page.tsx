@@ -29,8 +29,7 @@ export default function ConfidentialitePage() {
         <p>
           Les commandes, livraisons, preuves et positions des livreurs sont traitées pour le compte des
           entreprises clientes. Leur cadre est fixé par les{" "}
-          <LegalLink href="/cgv">conditions de vente</LegalLink> et leur annexe sur les données personnelles, en cours
-          de relecture.
+          <LegalLink href="/cgv">conditions de vente</LegalLink> et leur annexe sur les données personnelles.
         </p>
       </LegalSection>
 

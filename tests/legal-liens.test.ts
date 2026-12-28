@@ -47,12 +47,13 @@ test("LEGAL-LIENS : contenu provisoire signalé, aucune identité inventée", ()
   assert.match(privacy, /En cours de définition/);
 });
 
-test("CGU-1 : CGU et CGV publiées comme projet, reliées au site, règles lues dans le code", () => {
+test("CGU-1 : CGU et CGV publiées avec leur version, reliées au site, règles lues dans le code", () => {
   for (const page of TERMS_PAGES) {
     const source = read(page);
     const name = page.includes("cgv") ? "cgv" : "cgu";
     assert.ok(source.includes(`terms={TERMS.${name}}`), `${page} : état lu dans domains/legal/terms.ts`);
-    assert.equal(TERMS[name].draft, true, `${name} : projet tant que la relecture d'Orso n'est pas faite`);
+    assert.equal(TERMS[name].draft, false, `${name} : relues et validées par Orso le 28 décembre 2026`);
+    assert.match(TERMS[name].version, /^\d{4}-\d{2}-\d{2}$/);
   }
   for (const file of ["src/features/legal/legal-document.tsx", "src/features/vitrine/vitrine-page.tsx"]) {
     for (const href of ['href="/cgu"', 'href="/cgv"']) assert.ok(read(file).includes(href), `${file} : ${href}`);

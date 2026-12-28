@@ -139,12 +139,15 @@ test("AUTH-GOOGLE : un compte « en attente » devient actif quand l'adresse est
 });
 
 test("AUTH-GOOGLE : formulaire minimal ; mot de passe solide ; champs inconnus refusés", () => {
-  assert.equal(emailSignupSchema.safeParse(EMAIL_INPUT).success, true);
-  assert.equal(emailSignupSchema.safeParse({ ...EMAIL_INPUT, password: "faible" }).success, false);
-  assert.equal(emailSignupSchema.safeParse({ ...EMAIL_INPUT, password: "toutminuscule1" }).success, false);
-  assert.equal(emailSignupSchema.safeParse({ ...EMAIL_INPUT, companyName: "  " }).success, false);
-  assert.equal(emailSignupSchema.safeParse({ ...EMAIL_INPUT, role: "SUPER_ADMIN" }).success, false);
-  assert.equal(companySignupSchema.safeParse({ companyName: "B", firstName: "A", lastName: "C", email: "x@y.z" }).success, false);
+  // CGU-1 : CGU publiées le 28 décembre 2026, case obligatoire.
+  const form = { ...EMAIL_INPUT, acceptTerms: true };
+  assert.equal(emailSignupSchema.safeParse(form).success, true);
+  assert.equal(emailSignupSchema.safeParse(EMAIL_INPUT).success, false, "sans la case");
+  assert.equal(emailSignupSchema.safeParse({ ...form, password: "faible" }).success, false);
+  assert.equal(emailSignupSchema.safeParse({ ...form, password: "toutminuscule1" }).success, false);
+  assert.equal(emailSignupSchema.safeParse({ ...form, companyName: "  " }).success, false);
+  assert.equal(emailSignupSchema.safeParse({ ...form, role: "SUPER_ADMIN" }).success, false);
+  assert.equal(companySignupSchema.safeParse({ companyName: "B", firstName: "A", lastName: "C", email: "x@y.z", acceptTerms: true }).success, false);
 });
 
 test("AUTH-GOOGLE : messages de la page de connexion au retour de Google ou d'un lien", () => {
