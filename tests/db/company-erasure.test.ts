@@ -106,7 +106,7 @@ test("à terme : tout part sauf les factures, dont le contenu reste identique ; 
 
   const company = await prisma.company.findUniqueOrThrow({ where: { id: A } });
   assert.deepEqual([company.status, company.phone, company.depotLatitude], ["INACTIVE", null, null]);
-  assert.deepEqual(Object.keys(company.settings as object).sort(), ["billing", "dataErasure", "einvoicing", "plan"]);
+  assert.deepEqual(Object.keys(company.settings as object).sort(), ["billing", "dataErasure", "einvoicing", "plan", "termsAccepted"]);
   const [client] = await prisma.merchant.findMany({ where: { companyId: A } });
   assert.deepEqual([client!.contactName, client!.contactPhone, client!.contactEmail, client!.accessInstructions, client!.latitude, client!.zoneId], [null, null, null, null, null, null]);
   assert.equal(client!.billingEmail, "facture@client.test");

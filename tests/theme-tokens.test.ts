@@ -139,7 +139,7 @@ test("le Dark ne s'applique qu'aux espaces migrés et le script précède l'hydr
   }
   assert.equal(isThemeScopedPath("/shopx"), false);
   // Site public et connexion (LANDING-2, DESIGN-2) : même choix de thème.
-  for (const path of ["/", "/mentions-legales", "/confidentialite", "/login", "/login/client", "/forgot-password", "/reset-password"]) {
+  for (const path of ["/", "/mentions-legales", "/confidentialite", "/cgu", "/cgv", "/login", "/login/client", "/forgot-password", "/reset-password"]) {
     assert.equal(isThemeScopedPath(path), true, path);
   }
   // Préfixes voisins : hors Dark.

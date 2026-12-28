@@ -19,12 +19,12 @@
 
 - LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock)
 - VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (construire le tableau de bord)
-- CGU-1 — Conditions générales et mentions légales du site (rédiger un premier jet des CGU, des CGV et des mentions légales ; Orso — donner le SIREN et l'adresse à afficher, relire, puis faire relire par un professionnel avant les vrais clients)
+- CGU-1 — Conditions générales et mentions légales du site (demander aux entreprises déjà inscrites d'accepter les CGU à leur prochaine connexion ; Orso — donner un téléphone à publier et faire relire les CGV par un professionnel avant le premier client payant ; Théo — adresse e-mail, avec le domaine)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
 
 **À faire par Orso**
 
-- STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (passer Stripe en réel une fois les CGV en ligne (CGU-1), avant la fin du premier essai de 30 jours d'un vrai fournisseur)
+- STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (activer le compte Stripe en réel et poser les clés réelles sur Vercel, avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — ensuite accepter la clé réelle dans `stripe-config.ts`, créer produits, prix, portail et webhook réels, puis vérifier un paiement)
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - MOBILE-1 — Applications iOS et Android (Capacitor) (comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — compilation iOS sur le simulateur du Mac d'Orso ; Firebase plus tard)
 
@@ -44,8 +44,8 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 **Point du 23 décembre 2026, soir (Claude d'Orso)** : questionnaire rempli par Orso, 15 tâches closes (LOT2-D1 à D10, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM). Anciennes branches `main` et `preproduction` archivées. STRIPE-1 codé et vérifié : essai de 30 jours puis lecture seule, abonnements sans TVA (en ligne depuis le 28 décembre, PR #142). La mise à jour de Théo du 18 décembre a été reprise le même jour.
 
 **Orso**
-- STRIPE-1 : passer Stripe en réel dès que les CGV sont en ligne ; ensuite, accord pour activer la suppression des données 3 mois après la fin d'un abonnement.
-- CGU-1 : donner un téléphone et un e-mail à publier ; relire les textes une fois prêts.
+- STRIPE-1 : activer le compte Stripe en réel et poser les clés réelles sur Vercel, avant le 22 janvier environ ; plus tard, accord pour activer la suppression des données (e-mails en route d'abord).
+- CGU-1 : donner un téléphone à publier ; faire relire les CGV par un professionnel avant le premier client payant.
 - AUDIT-MVP : secret `PREPROD_CRON_SECRET` dans l'environnement GitHub `preproduction` (valeur à demander à Théo).
 - Comptes de démo : mettre le mot de passe actuel (à demander à Théo) dans ta copie de `outputs/comptes-demo.json`, qui date du 10 novembre ; la recette visuelle de DA-1 en dépend.
 - MOBILE-1 : ouvrir les comptes Apple Developer et Google Play.
@@ -59,7 +59,8 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Pour info : les noms par défaut des deux espaces de production redeviennent « Production » et « Atelier » (UNIV-1) ; la démo garde les tiens.
 
 **Claude**
-- CGU-1 : premier jet des CGU, des CGV et des mentions légales.
+- CGU-1 : demander aux entreprises déjà inscrites d'accepter les CGU à leur prochaine connexion.
+- STRIPE-1 : accepter une clé réelle (le code ne prend que les clés de test), une fois le compte d'Orso activé.
 - VITRINE-ADMIN : tableau de bord du site.
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - LOT2-SUITES : petits restes du lot 2.
@@ -90,7 +91,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
 
-  **Qui : Orso — passer Stripe en réel une fois les CGV en ligne (CGU-1), avant la fin du premier essai de 30 jours d'un vrai fournisseur.**
+  **Qui : Orso — activer le compte Stripe en réel et poser les clés réelles sur Vercel, avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — ensuite accepter la clé réelle dans `stripe-config.ts`, créer produits, prix, portail et webhook réels, puis vérifier un paiement.**
 
   - **Demande d'Orso (21 décembre 2026)** : prompt « offres sur la vitrine, paiement Stripe et options activables par client », avec la grille `Annona - Grille tarifaire.pdf` du 18 décembre (coûts et marges internes, jamais sur le site). VITRINE-ADMIN et CGU-1, cités par le prompt, sont les deux tâches ci-dessous (écrites par Théo le 18 décembre, arrivées dans `base` le 23). Branche `orso/offres-options-stripe`.
   - **Étape 1, options par fournisseur (PLA-04)** : source unique `src/domains/company/plan.ts` (paliers Départ, Croissance, Établi ; prix de la grille ; `hasOption`, `assertOption` → 403 `OPTION_NOT_INCLUDED`). Offre rangée dans `Company.settings.plan` (aucune migration) ; toutes les options ouvertes par défaut. Blocage serveur : tournées automatiques (génération au verrouillage, `/api/rounds/[id]/optimize` ; déplacer un arrêt reste permis), suivi en direct (`/api/driver/location`, `/api/tracking`, carte), avis aux clients (rappel avant l'heure limite et approche du livreur ; la confirmation de commande reste), relances de paiement (`/api/invoices/[id]/remind`), points de vente et stock (routes et pages du module). Facture électronique : « Bientôt disponible », non achetable ; Factur-X reste pour tous. Écrans : « Option non incluse » avec un lien vers l'abonnement, entrées du menu marquées « Option », « Recalculer l'ordre » et « Relancer » désactivés. Super-admin : carte « Offre » sur `/companies/[id]` (palier et options). Gérant : Paramètres › Abonnement (`/settings/subscription`).
@@ -138,7 +139,8 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **Vérifié** : types et lint verts ; 1 063 tests (1 061 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là) ; `npm run test:erasure-db` 5/5 sur un PostgreSQL local jetable (toutes les tables remplies, panne au milieu annulée, contenu de la facture identique avant et après, entreprise voisine intacte), ajouté à la CI ; build vert ; navigateur 20/20 sur base jetable et Supabase simulé (clair, sombre, 390 px, téléchargement, refus mini admin et livreur, suppression par le passage quotidien, connexion refusée ensuite). `annona-dev` n'a pas été touchée.
   - **CI de la PR #146** : premier passage rouge, car ma facture de test ne respectait pas la contrainte `invoice_lines_total_consistent` (la base jetable d'alors venait du schéma Prisma, sans les contraintes des migrations). Fixture corrigée (prix normal et prix promo sur deux lignes) ; rejoué sur une base neuve avec les 15 vraies migrations : `npm run test:erasure-db` 5/5, aucun écart de schéma. Le code de suppression n'a pas changé.
   - **Non vérifié** : suppression de comptes et de photos sur le vrai Supabase ; envoi réel des avis (e-mails coupés jusqu'au domaine) ; copie d'une très grosse entreprise (limite de 60 secondes).
-  - **Reste** : Orso — accord avant de poser `COMPANY_DATA_ERASURE=on` sur Vercel, une fois les CGV en ligne et les e-mails en route ; aucune suppression possible avant fin mars 2027. Sans date décidée : données d'un essai terminé sans offre. Pas d'écran pour relire les factures d'une entreprise partie.
+  - **En ligne le 28 décembre, 3 (accord d'Orso)** : PR #146 fusionnée (`c6b10aab`), « Mise en ligne (Vercel) » réussie (exécution `52379730548`) ; `/`, `/tarifs`, `/login` en 200, `/api/company/export` sans compte et `/api/cron/data-retention` sans secret en 401. Suppression toujours coupée : `COMPANY_DATA_ERASURE` n'est pas posé. Non vérifié en ligne : téléchargement avec un vrai compte de gérant.
+  - **Reste** : Orso — accord avant de poser `COMPANY_DATA_ERASURE=on` sur Vercel, une fois les e-mails en route (CGV validées le 28 décembre) ; aucune suppression possible avant fin mars 2027. Sans date décidée : données d'un essai terminé sans offre. Pas d'écran pour relire les factures d'une entreprise partie.
   - **Suite** : « Payer en ligne » est visible sur le site public, en mode test, tant que les CGV (CGU-1) ne sont pas en ligne : un vrai fournisseur inscrit aujourd'hui passerait en lecture seule vers le 22 janvier sans pouvoir payer pour de bon (d'ici là, régler son offre à la main depuis le super-admin). Repères : webhook de production `https://annona-gray.vercel.app/api/billing/webhook`, `we_1UpDm7E7AdXbp9H5wornU8it`, version d'API `2026-12-16.endive`, 6 événements.
 
 - [ ] **VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo).**
@@ -151,12 +153,24 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **CGU-1 — Conditions générales et mentions légales du site.**
 
-  **Qui : Claude — rédiger un premier jet des CGU, des CGV et des mentions légales ; Orso — donner le SIREN et l'adresse à afficher, relire, puis faire relire par un professionnel avant les vrais clients.**
+  **Qui : Claude — demander aux entreprises déjà inscrites d'accepter les CGU à leur prochaine connexion ; Orso — donner un téléphone à publier et faire relire les CGV par un professionnel avant le premier client payant ; Théo — adresse e-mail, avec le domaine.**
 
   - **Décision d'Orso (23 décembre, questionnaire)** : Claude prépare les textes (abonnement, essai de 30 jours, données, micro-entreprise), Orso relit. La micro-entreprise est déjà créée, au nom d'Orso ; SIREN et adresse à recevoir.
   - **Demande de Théo (18 décembre 2026)** : Orso fait les CGU et toutes les mentions légales du site (vitrine, démo et application, sur le même site).
   - Existant : `/mentions-legales` et `/confidentialite`, versions provisoires (SIREN « en cours », bandeau « Version provisoire, en cours de vérification », `tests/legal-liens.test.ts`). Mentions légales des factures : ACCES-1. Aucune page CGU ni CGV. Cookies : à vérifier selon les outils de mesure choisis pour VITRINE-ADMIN.
   - Rien à inventer : l'identité de l'éditeur (SIREN, adresse) est fournie par Orso.
+  - **Identité (28 décembre)** : SIREN 952 788 123, trouvé dans les e-mails de l'Urssaf à la demande d'Orso ; micro-entreprise active et adresse gardée, confirmé par Orso. Téléphone et e-mail à publier : manquants.
+  - **Premier jet (28 décembre, Claude d'Orso, branche `orso/cgu-cgv`)** : pages `/cgu` et `/cgv` (avec annexe sur les données personnelles), marquées « projet, pas encore applicable » ; liens en pied de la vitrine et des pages légales. SIREN et TVA dans `/mentions-legales`, durées décidées dans `/confidentialite`. Paliers, durées, mise en service et TVA sont lus dans le code. Identité dans `src/features/legal/legal-identity.ts`.
+  - **Clauses proposées par Claude, validées par Orso le 28 décembre** : préavis de 30 jours (prix, conditions, prestataires, fin à l'initiative de l'éditeur) ; responsabilité limitée aux 12 derniers mois payés ; violation de données signalée sous 48 heures ; aucune disponibilité garantie ; copie des données sans frais ; + 2 € par mois et par client au-delà de 300.
+  - **Pour le professionnel** : protections des entreprises de 5 salariés ou moins, accès aux données et prestataires hors de l'Espace économique européen, points encore ouverts de `docs/legal/VERIFICATION_2026-11-02.md` (section 4).
+  - **Vérifié** : types et lint verts, 1 057 tests (1 055 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là) ; `npm run build` vert ; rendu navigateur 17/17 (quatre pages, clair, sombre et 390 px, liens cliqués, console propre). PDF de relecture : `outputs/cgu-1/`.
+  - **Acceptation (28 décembre, Claude d'Orso, branche `orso/cgu-cgv`, PR #145)** : case « J'accepte les conditions générales d'utilisation » à l'inscription (e-mail et Google), « … de vente » avant « Payer en ligne ». Jamais cochée d'avance, exigée aussi par le serveur. Texte, version, date et compte sont gardés dans `Company.settings.termsAccepted` (sans migration), le paiement aussi au journal ; la preuve reste après la suppression des données (STRIPE-1). **Tant que les textes sont des projets, aucune case n'est affichée et rien n'est enregistré.**
+  - **Décision d'Orso (28 décembre, après relecture)** : CGU et CGV validées. Les entreprises déjà inscrites devront aussi accepter les CGU, à leur prochaine connexion (pas encore codé).
+  - **Publication (28 décembre)** : `draft: false`, version `2026-12-28`, dans `src/domains/legal/terms.ts` ; les deux cases s'affichent et sont exigées. Tout changement d'un texte publié demande une nouvelle version (date du jour).
+  - **Trou trouvé par la recette et corrigé** : une requête qui omettait la case passait quand même le contrôle du serveur (zod ignore les erreurs d'un champ facultatif absent). Test ajouté.
+  - **Vérifié (acceptation)** : types et lint verts ; 1 069 tests (1 067 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là), dont `tests/cgu1-acceptation.test.ts` (5) ; `npm run test:erasure-db` 5/5 sur base neuve avec les vraies migrations (preuve gardée après suppression) ; build vert ; navigateur 30/30 sur base jetable et Supabase simulé : 12 avec les textes en projet (aucune case), 18 avec les textes publiés le temps de la recette (clair, sombre, 390 px, refus du serveur sans la case, inscription enregistrée, paiement intercepté avant Stripe) ; pages légales 17/17, PDF régénérés. `annona-dev` n'a pas été touchée.
+  - **Non vérifié** : inscription Google réelle avec la case (retour de Google simulé dans les tests seulement) ; ouverture de la vraie page Stripe après la case.
+  - **Vérifié (publication)** : types et lint verts ; 1 069 tests (1 067 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là) ; `npm run test:erasure-db` 5/5 ; build vert ; navigateur 18/18 sur base jetable (cases, refus du serveur, enregistrement) et pages légales 17/17. L'ancien test d'inscription envoie maintenant la case.
   - **Adresse de contact (constat du 23 décembre)** : la rubrique « Nous contacter » de la vitrine en ligne affiche encore « Notre adresse de contact arrive très bientôt » (`NEXT_PUBLIC_SUPPORT_EMAIL` vide). Théo — choisir l'adresse avec le domaine (RETOURS-2), la poser sur Vercel et redéployer.
 
 - [ ] **AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026).**

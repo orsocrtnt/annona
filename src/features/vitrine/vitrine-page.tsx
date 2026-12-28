@@ -131,6 +131,8 @@ export function VitrineShell({ home = false, children }: { home?: boolean; child
             <Link href="/login">Se connecter</Link>
             <a href="/mentions-legales">Mentions légales</a>
             <a href="/confidentialite">Confidentialité</a>
+            <a href="/cgu">Conditions d&apos;utilisation</a>
+            <a href="/cgv">Conditions de vente</a>
           </nav>
         </div>
       </footer>

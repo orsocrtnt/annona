@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { acceptedTermsField } from "@/domains/legal/terms";
 
 export const loginSchema = z.object({
   email: z
@@ -60,6 +61,8 @@ export const companySignupSchema = z
     companyName: signupText("Nom de l'entreprise", 120),
     firstName: signupText("Prénom", 80),
     lastName: signupText("Nom", 80),
+    /** CGU-1 : exigée par le serveur aussi, dès que les conditions sont publiées. */
+    acceptTerms: acceptedTermsField("cgu"),
   })
   .strict();
 

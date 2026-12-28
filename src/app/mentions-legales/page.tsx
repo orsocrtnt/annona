@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { APP_NAME } from "@/lib/constants";
+import { VAT_EXEMPTION_NOTE } from "@/domains/billing/subscription-vat";
 import { LegalDocument, LegalFacts, LegalSection } from "@/features/legal/legal-document";
+import { LEGAL_EDITOR } from "@/features/legal/legal-identity";
 
 export const metadata: Metadata = {
   title: `Mentions légales — ${APP_NAME}`,
@@ -18,10 +20,13 @@ export default function MentionsLegalesPage() {
       <LegalSection title="Éditeur">
         <LegalFacts
           rows={[
-            ["Éditeur", "Carotenuto - Marchetti Orso, entrepreneur individuel (EI)"],
-            ["Adresse", "10 traverse de la Gaye, 13009 Marseille, France"],
-            ["Immatriculation (SIREN)", pending],
-            ["Directeur de la publication", "Carotenuto - Marchetti Orso"],
+            ["Éditeur", `${LEGAL_EDITOR.name}, ${LEGAL_EDITOR.status}`],
+            ["Adresse", LEGAL_EDITOR.address],
+            ["Immatriculation (SIREN)", LEGAL_EDITOR.siren],
+            ["TVA", VAT_EXEMPTION_NOTE],
+            ["Téléphone", pending],
+            ["E-mail", pending],
+            ["Directeur de la publication", LEGAL_EDITOR.name],
           ]}
         />
       </LegalSection>

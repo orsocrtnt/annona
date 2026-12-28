@@ -11,6 +11,8 @@ import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { isDemoCompanyId } from "@/lib/demo/demo-constants";
 import { getCompanyPlan, saveCompanyPlan, type CompanyPlanDb } from "@/domains/company/company-plan.service";
 import type { PlanChoice } from "@/domains/company/plan";
+import { TERMS, type Terms } from "@/domains/legal/terms";
+import { recordTermsAcceptance } from "@/domains/legal/terms-acceptance.service";
 import { SUBSCRIPTION_VAT_REGIME, VAT_EXEMPTION_NOTE, type SubscriptionVatRegime } from "@/domains/billing/subscription-vat";
 import {
   STRIPE_PORTAL_KEY,
@@ -98,7 +100,8 @@ export async function createCheckoutSession(
   choice: PlanChoice,
   appUrl: string,
   db: BillingDb = defaultDb(),
-  vatRegime: SubscriptionVatRegime = SUBSCRIPTION_VAT_REGIME
+  vatRegime: SubscriptionVatRegime = SUBSCRIPTION_VAT_REGIME,
+  terms: Terms = TERMS
 ): Promise<{ url: string }> {
   if (!stripe) throw notConfigured();
   if (isDemoCompanyId(actor.companyId)) throw new DomainRuleError(403, "Pas de paiement depuis une démo.", "DEMO_READ_ONLY");
@@ -125,6 +128,8 @@ export async function createCheckoutSession(
     cancel_url: `${appUrl}/settings/subscription?paiement=annule`,
   });
   if (!session.url) throw new Error("STRIPE_CHECKOUT_NO_URL");
+  // Case « J'accepte les CGV » contrôlée par la route : gardée avant d'envoyer le gérant payer.
+  await recordTermsAcceptance(db, { companyId: actor.companyId, userId: actor.userId, document: "cgv", terms });
   return { url: session.url };
 }
 

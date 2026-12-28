@@ -14,6 +14,7 @@ export async function seedCompany(id: string, billing: Record<string, unknown> =
       legalName: `Fournil ${id} SARL`, billingAddress: "1 rue du Four", billingPostalCode: "13009", billingCity: "Marseille", depotLatitude: 43.2, depotLongitude: 5.4,
       settings: {
         einvoicing: { vatNumber: "FR12345678901", latePenaltyText: "Trois fois le taux légal" }, billing: { invoice: { footerNote: "Merci" } }, units: ["pièce"],
+        termsAccepted: [{ document: "cgv", version: "2026-12-28", acceptedAt: "2026-12-28T10:00:00.000Z", userId: `${id}-boss` }],
         plan: {
           tier: "start",
           options: { autoRounds: false, liveTracking: false, customerNotices: false, einvoicing: false, paymentReminders: false, shops: false },
