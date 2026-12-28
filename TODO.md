@@ -141,7 +141,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **Non vérifié** : suppression de comptes et de photos sur le vrai Supabase ; envoi réel des avis (e-mails coupés jusqu'au domaine) ; copie d'une très grosse entreprise (limite de 60 secondes).
   - **En ligne le 28 décembre, 3 (accord d'Orso)** : PR #146 fusionnée (`c6b10aab`), « Mise en ligne (Vercel) » réussie (exécution `52379730548`) ; `/`, `/tarifs`, `/login` en 200, `/api/company/export` sans compte et `/api/cron/data-retention` sans secret en 401. Suppression toujours coupée : `COMPANY_DATA_ERASURE` n'est pas posé. Non vérifié en ligne : téléchargement avec un vrai compte de gérant.
   - **Reste** : Orso — accord avant de poser `COMPANY_DATA_ERASURE=on` sur Vercel, une fois les e-mails en route (CGV validées le 28 décembre) ; aucune suppression possible avant fin mars 2027. Sans date décidée : données d'un essai terminé sans offre. Pas d'écran pour relire les factures d'une entreprise partie.
-  - **Suite** : « Payer en ligne » est visible sur le site public, en mode test, tant que les CGV (CGU-1) ne sont pas en ligne : un vrai fournisseur inscrit aujourd'hui passerait en lecture seule vers le 22 janvier sans pouvoir payer pour de bon (d'ici là, régler son offre à la main depuis le super-admin). Repères : webhook de production `https://annona-gray.vercel.app/api/billing/webhook`, `we_1UpDm7E7AdXbp9H5wornU8it`, version d'API `2026-12-16.endive`, 6 événements.
+  - **Suite** : « Payer en ligne » est visible sur le site public, encore en mode test : les CGV sont en ligne depuis le 28 décembre, il manque le passage de Stripe en réel. Un vrai fournisseur inscrit aujourd'hui passerait en lecture seule vers le 22 janvier sans pouvoir payer pour de bon (d'ici là, régler son offre à la main depuis le super-admin). Repères : webhook de production `https://annona-gray.vercel.app/api/billing/webhook`, `we_1UpDm7E7AdXbp9H5wornU8it`, version d'API `2026-12-16.endive`, 6 événements.
 
 - [ ] **VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo).**
 
@@ -155,9 +155,9 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
   **Qui : Claude — demander aux entreprises déjà inscrites d'accepter les CGU à leur prochaine connexion ; Orso — donner un téléphone à publier et faire relire les CGV par un professionnel avant le premier client payant ; Théo — adresse e-mail, avec le domaine.**
 
-  - **Décision d'Orso (23 décembre, questionnaire)** : Claude prépare les textes (abonnement, essai de 30 jours, données, micro-entreprise), Orso relit. La micro-entreprise est déjà créée, au nom d'Orso ; SIREN et adresse à recevoir.
+  - **Décision d'Orso (23 décembre, questionnaire)** : Claude prépare les textes (abonnement, essai de 30 jours, données, micro-entreprise), Orso relit. La micro-entreprise est déjà créée, au nom d'Orso.
   - **Demande de Théo (18 décembre 2026)** : Orso fait les CGU et toutes les mentions légales du site (vitrine, démo et application, sur le même site).
-  - Existant : `/mentions-legales` et `/confidentialite`, versions provisoires (SIREN « en cours », bandeau « Version provisoire, en cours de vérification », `tests/legal-liens.test.ts`). Mentions légales des factures : ACCES-1. Aucune page CGU ni CGV. Cookies : à vérifier selon les outils de mesure choisis pour VITRINE-ADMIN.
+  - État au 28 décembre : `/cgu` et `/cgv` en vigueur. `/mentions-legales` et `/confidentialite` gardent le bandeau « Version provisoire, en cours de vérification » : il manque le téléphone, l'e-mail et quelques durées de conservation. Mentions légales des factures : ACCES-1. Cookies : à vérifier selon les outils de mesure choisis pour VITRINE-ADMIN.
   - Rien à inventer : l'identité de l'éditeur (SIREN, adresse) est fournie par Orso.
   - **Identité (28 décembre)** : SIREN 952 788 123, trouvé dans les e-mails de l'Urssaf à la demande d'Orso ; micro-entreprise active et adresse gardée, confirmé par Orso. Téléphone et e-mail à publier : manquants.
   - **Premier jet (28 décembre, Claude d'Orso, branche `orso/cgu-cgv`)** : pages `/cgu` et `/cgv` (avec annexe sur les données personnelles), marquées « projet, pas encore applicable » ; liens en pied de la vitrine et des pages légales. SIREN et TVA dans `/mentions-legales`, durées décidées dans `/confidentialite`. Paliers, durées, mise en service et TVA sont lus dans le code. Identité dans `src/features/legal/legal-identity.ts`.
@@ -378,7 +378,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
     - une clôture d'un jour passé non clôturé se calcule sur le stock actuel ;
     - `scryptSync` bloque le serveur quelques millisecondes ;
     - la case « préparée » de la production porte sur toute une commande mixte (décision produit, à voir avec Théo) ;
-    - le nom et le téléphone des particuliers ne sont ni dans l'export ni dans une règle de conservation (à traiter avec CGU-1) ;
+    - le nom et le téléphone des particuliers (commandes de gâteaux) sont dans la copie des données et supprimés 3 mois après la fin d'un abonnement (STRIPE-1, suppression encore coupée) ; aucune durée n'est décidée tant que l'abonnement court ;
     - la génération des commandes récurrentes : prix et format revérifiés depuis AUDIT-MVP (B2), à confirmer ;
     - les trois parties du total à produire de l'atelier ne sont pas séparées à l'écran.
   - Non essayé : vrais téléphones et tablettes, application Android avec ces écrans.
