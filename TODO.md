@@ -4,9 +4,9 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**51 tâches terminées sur 61 — 84 %**
+**51 tâches terminées sur 62 — 82 %**
 
-`█████████████████░░░` · 10 tâches restantes
+`████████████████░░░░` · 11 tâches restantes
 
 **Qui a fait quoi**
 
@@ -19,6 +19,7 @@
 
 - LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock)
 - VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (construire le tableau de bord)
+- SESSION-1 — Limiter les données d'entreprise renvoyées par la connexion et la session (à faire avant le premier vrai client)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
 
 **À faire par Orso**
@@ -60,6 +61,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 
 **Claude**
 - STRIPE-1 : accepter une clé réelle (le code ne prend que les clés de test), une fois le compte d'Orso activé.
+- SESSION-1 : ne renvoyer à chaque rôle que les données d'entreprise dont il a besoin, avant le premier vrai client.
 - VITRINE-ADMIN : tableau de bord du site.
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - LOT2-SUITES : petits restes du lot 2.
@@ -174,7 +176,16 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **Entreprises déjà inscrites (28 décembre, Claude d'Orso, branche `orso/cgu-deja-inscrits`)** : tant que la version en vigueur des CGU n'est pas acceptée, un écran « Avant de continuer » remplace les pages du gérant. Abonnement (avec la copie des données) et Support restent ouverts, pour pouvoir refuser et partir. Une seule acceptation par entreprise, gardée avec la version, la date et le compte. Rien n'est demandé aux mini admins, aux employés, aux clients ni aux démos. Possible aussi en lecture seule. Règle dans `src/lib/permissions/terms-access.ts`, route `POST /api/company/terms`.
   - **À savoir** : une nouvelle version des CGU fera réapparaître cet écran chez tous les gérants. L'écran bloque l'affichage, pas les autres API.
   - **Vérifié (déjà inscrites)** : types et lint verts ; 1 071 tests (1 069 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là) ; build vert ; navigateur 18/18 sur base jetable et Supabase simulé (clair, sombre, 390 px, refus du serveur, réseau coupé, second onglet, mini admin, livreur, lecture seule). La recette a fait corriger un message anglais affiché hors réseau. `annona-dev` n'a pas été touchée. Non vérifié : E2E connectés (`recette-v1.spec.ts` crée maintenant une entreprise qui a déjà accepté).
+  - **En ligne le 28 décembre (déjà inscrites, accord d'Orso)** : PR #149 fusionnée (`453895e4`), « Mise en ligne (Vercel) » réussie (exécution `52408002423`) ; accueil, tarifs, connexion, inscription, `/cgu` et `/cgv` répondent 200, et `POST /api/company/terms` sans compte est refusé (401). Non vérifié en ligne : l'écran « Avant de continuer » avec un vrai compte gérant.
   - **Adresse de contact (constat du 23 décembre)** : la rubrique « Nous contacter » de la vitrine en ligne affiche encore « Notre adresse de contact arrive très bientôt » (`NEXT_PUBLIC_SUPPORT_EMAIL` vide). Théo — choisir l'adresse avec le domaine (RETOURS-2), la poser sur Vercel et redéployer.
+
+- [ ] **SESSION-1 — Limiter les données d'entreprise renvoyées par la connexion et la session.**
+
+  **Qui : Claude — à faire avant le premier vrai client.**
+
+  - **Constat (28 décembre, Claude d'Orso, en lisant le code pour CGU-1)** : la connexion et `/api/auth/session` renvoient la fiche de l'entreprise en entier, quel que soit le rôle. Ce comportement existait avant CGU-1. Aucun mot de passe ni clé vu dans ces données. Pas encore reproduit dans un navigateur.
+  - **Attendu** : chaque rôle ne reçoit que les champs utiles à ses écrans. Relever d'abord les champs lus par l'interface, puis filtrer côté serveur au même endroit pour la connexion et la session.
+  - **Réussite** : un test par rôle (gérant, mini admin, employé, livreur, client) sur les champs renvoyés ; `npm run check` et `npm run build` verts ; clic réel dans les espaces gérant, livreur et client.
 
 - [ ] **AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026).**
 
