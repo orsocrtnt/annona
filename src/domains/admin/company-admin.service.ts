@@ -6,8 +6,9 @@
  * Le super-administrateur n'ouvre jamais les opérations courantes de l'entreprise (commandes, clients) :
  * ce service ne lit ni n'écrit que la ligne `companies`, ses créneaux par défaut et le compte invité.
  */
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
+import { withTermsAcceptance, type TermsAcceptance } from "@/domains/legal/terms";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import type { ConfigureCompanyInput, CreateCompanyInput } from "@/lib/validations/company-admin";
 
@@ -87,6 +88,8 @@ export interface NewCompanyRecords {
   admin: { firstName: string; lastName: string; email: string };
   authId: string;
   userStatus: "ACTIVE" | "PENDING_VERIFICATION";
+  /** CGU-1 : conditions acceptées à l'inscription ; `null` pour une entreprise créée par le super admin. */
+  terms?: TermsAcceptance | null;
 }
 
 /** Entreprise, créneaux par défaut et premier administrateur, en une seule transaction. */
@@ -100,7 +103,7 @@ export async function insertCompanyWithAdmin(db: CompanyAdminDb, input: NewCompa
         cutoffTime: input.cutoffTime,
         timezone: input.timezone,
         reminderLeadMinutes: input.reminderLeadMinutes,
-        settings: {},
+        settings: (input.terms ? withTermsAcceptance({}, input.terms) : {}) as Prisma.InputJsonObject,
       },
     });
     await tx.slot.createMany({

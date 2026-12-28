@@ -77,7 +77,7 @@ Décision d'Orso du 28 décembre 2026 : données gardées 3 mois en lecture seul
 - **Avis** : e-mail au gérant 30 puis 7 jours avant. Sans avis réellement parti depuis 7 jours, rien n'est supprimé.
 - **Bloqué et signalé** : entreprise suspendue ou désactivée (son gérant ne peut pas récupérer ses données), abonnement encore ouvert chez Stripe (impayé).
 - **Supprimé** : clients, catalogue, commandes, tournées, stock, support, journal, tâches, comptes (base et Supabase Auth), photos d'incident et de produits.
-- **Gardé** : factures, lignes, règlements, identité de facturation du fournisseur et des clients facturés, logo, et les livraisons de chaque facture (journal, `DELIVERIES_ARCHIVED`), pour que le PDF reste identique.
+- **Gardé** : factures, lignes, règlements, identité de facturation du fournisseur et des clients facturés, logo, et les livraisons de chaque facture (journal, `DELIVERIES_ARCHIVED`), pour que le PDF reste identique ; les conditions acceptées (`settings.termsAccepted` : texte, version, date, compte ; CGU-1).
 - **Reprise** : la base part en une transaction ; comptes et photos restants sont notés dans `Company.settings.dataErasure` et repris chaque jour.
 - **Test** : `npm run test:erasure-db` sur un PostgreSQL local jetable, lancé aussi par la CI. Une table ajoutée au schéma doit être classée dans `company-erasure.service.ts` (test statique).
 - **Limites** : les sauvegardes de la base ne sont pas purgées ; pas d'écran pour relire les factures d'une entreprise partie ; un essai terminé sans offre n'a pas de date de suppression.

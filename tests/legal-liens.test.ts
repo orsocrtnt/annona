@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { TERMS } from "../src/domains/legal/terms";
 import { LEGAL_EDITOR } from "../src/features/legal/legal-identity";
 import { THEME_SCOPED_PATH_PREFIXES } from "../src/lib/theme";
 
@@ -49,7 +50,9 @@ test("LEGAL-LIENS : contenu provisoire signalé, aucune identité inventée", ()
 test("CGU-1 : CGU et CGV publiées comme projet, reliées au site, règles lues dans le code", () => {
   for (const page of TERMS_PAGES) {
     const source = read(page);
-    assert.match(source, /<LegalDocument\s+draft/, `${page} : projet tant que la relecture n'est pas faite`);
+    const name = page.includes("cgv") ? "cgv" : "cgu";
+    assert.ok(source.includes(`terms={TERMS.${name}}`), `${page} : état lu dans domains/legal/terms.ts`);
+    assert.equal(TERMS[name].draft, true, `${name} : projet tant que la relecture d'Orso n'est pas faite`);
   }
   for (const file of ["src/features/legal/legal-document.tsx", "src/features/vitrine/vitrine-page.tsx"]) {
     for (const href of ['href="/cgu"', 'href="/cgv"']) assert.ok(read(file).includes(href), `${file} : ${href}`);

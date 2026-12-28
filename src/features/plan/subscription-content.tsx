@@ -29,6 +29,8 @@ import {
 import { subscriptionVatWording } from "@/domains/billing/subscription-vat";
 import { dataKeptUntil, type ReadOnlyState } from "@/domains/company/read-only";
 import { formatTrialDay, type TrialState } from "@/domains/company/trial";
+import { TERMS, TERMS_REQUIRED_MESSAGE } from "@/domains/legal/terms";
+import { TermsCheckbox } from "@/features/legal/terms-checkbox";
 import { clearStoredPlanChoice, readStoredPlanChoice } from "@/features/plan/plan-choice-storage";
 import { fr } from "@/lib/i18n/fr";
 
@@ -67,6 +69,8 @@ export function SubscriptionContent() {
   const plan = useQuery({ queryKey: ["company", "plan"], queryFn: () => call<PlanResponse>("/api/company/plan") });
   const [tier, setTier] = useState<PlanTier>("start");
   const [chosen, setChosen] = useState<PlanOptionKey[]>([...PURCHASABLE_OPTION_KEYS]);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsError, setTermsError] = useState<string>();
 
   // Choix fait sur la vitrine avant l'inscription (gardé dans ce navigateur), sinon l'offre actuelle.
   useEffect(() => {
@@ -95,7 +99,7 @@ export function SubscriptionContent() {
       call<{ url: string }>("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tier, options: chosen }),
+        body: JSON.stringify({ tier, options: chosen, acceptTerms: acceptedTerms }),
       }),
     onSuccess: ({ url }) => window.location.assign(url),
     onError: (error: Error) => toast.error(error.message),
@@ -272,6 +276,17 @@ export function SubscriptionContent() {
                 {PLAN_BASE_FEATURES.map((feature) => <li key={feature}>{feature}</li>)}
               </ul>
             </details>
+            {current.onlinePayment && !current.hasSubscription ? (
+              <TermsCheckbox
+                document="cgv"
+                error={termsError}
+                checked={acceptedTerms}
+                onChange={(event) => {
+                  setAcceptedTerms(event.target.checked);
+                  setTermsError(undefined);
+                }}
+              />
+            ) : null}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm tabular-nums">
                 {t.total} : <span className="text-lg font-semibold">{euros(total)}</span>
@@ -279,7 +294,12 @@ export function SubscriptionContent() {
               {current.onlinePayment && current.hasSubscription ? (
                 <Button loading={update.isPending} onClick={() => update.mutate()}>Mettre à jour l&apos;abonnement</Button>
               ) : current.onlinePayment ? (
-                <Button loading={checkout.isPending} onClick={() => checkout.mutate()}>Payer en ligne</Button>
+                <Button
+                  loading={checkout.isPending}
+                  onClick={() => (TERMS.cgv.draft || acceptedTerms ? checkout.mutate() : setTermsError(TERMS_REQUIRED_MESSAGE.cgv))}
+                >
+                  Payer en ligne
+                </Button>
               ) : (
                 <p className="text-sm text-muted-foreground">Le paiement en ligne n&apos;est pas encore ouvert. {t.contact}</p>
               )}

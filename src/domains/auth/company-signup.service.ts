@@ -2,7 +2,8 @@
  * AUTH-GOOGLE (décision d'Orso du 13 novembre 2026, écart accepté avec PLA-02) : une boulangerie crée
  * elle-même son entreprise et son compte administrateur, par e-mail ou avec Google. L'entreprise naît
  * au statut « Essai » (TRIAL, même accès qu'active). Les comptes des clients et des employés restent
- * créés par l'administrateur (ADM-01) : aucune autre inscription libre.
+ * créés par l'administrateur (ADM-01) : aucune autre inscription libre. L'acceptation des CGU est contrôlée par la
+ * validation des routes, puis gardée avec l'entreprise (CGU-1).
  */
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { normalizeEmail } from "@/lib/auth/normalize-email";
@@ -11,6 +12,7 @@ import {
   prepareCompanyCreation,
   type CompanyAdminDb,
 } from "@/domains/admin/company-admin.service";
+import { termsAcceptance, type Terms } from "@/domains/legal/terms";
 
 /** Réponse unique de l'inscription par e-mail, que l'adresse soit libre ou non. */
 export const SIGNUP_SENT_MESSAGE =
@@ -56,7 +58,7 @@ export interface SessionIdentity {
  */
 export async function signUpCompanyWithEmail(
   input: EmailSignupInput,
-  deps: { db: CompanyAdminDb; auth: SignupAuthProvider }
+  deps: { db: CompanyAdminDb; auth: SignupAuthProvider; terms?: Terms }
 ): Promise<{ kind: "sent" }> {
   const email = normalizeEmail(input.email);
   let prepared: { roleId: string; slug: string };
@@ -80,6 +82,7 @@ export async function signUpCompanyWithEmail(
       admin: { firstName: input.firstName, lastName: input.lastName, email },
       authId: account.authId,
       userStatus: "PENDING_VERIFICATION",
+      terms: termsAcceptance("cgu", null, new Date(), deps.terms),
     });
   } catch (error) {
     // Aucune entreprise à moitié créée : le compte de connexion est retiré.
@@ -100,7 +103,7 @@ export function hasGoogleIdentity(identity: SessionIdentity): boolean {
 export async function signUpCompanyWithGoogle(
   input: CompanySignupInput,
   identity: SessionIdentity,
-  deps: { db: CompanyAdminDb }
+  deps: { db: CompanyAdminDb; terms?: Terms }
 ): Promise<{ companyId: string; adminUserId: string }> {
   if (!hasGoogleIdentity(identity) || !identity.emailConfirmed) {
     throw new DomainRuleError(403, "Reprenez l'inscription avec Google.", "GOOGLE_SESSION_REQUIRED");
@@ -127,6 +130,7 @@ export async function signUpCompanyWithGoogle(
     admin: { firstName: input.firstName, lastName: input.lastName, email },
     authId: identity.authId,
     userStatus: "ACTIVE",
+    terms: termsAcceptance("cgu", null, new Date(), deps.terms),
   });
 }
 

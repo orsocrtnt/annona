@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { formatTrialDay } from "@/domains/company/trial";
+import type { TermsInfo } from "@/domains/legal/terms";
 import { APP_NAME } from "@/lib/constants";
 
 /**
@@ -39,13 +41,13 @@ function LegalShell({ children }: { children: ReactNode }) {
 export function LegalDocument({
   title,
   intro,
-  draft = false,
+  terms,
   children,
 }: {
   title: string;
   intro: string;
-  /** Conditions pas encore relues : elles n'engagent personne. */
-  draft?: boolean;
+  /** CGU ou CGV : projet tant que la relecture n'est pas faite, version datée ensuite (`domains/legal/terms.ts`). */
+  terms?: TermsInfo;
   children: ReactNode;
 }) {
   return (
@@ -56,17 +58,23 @@ export function LegalDocument({
             {title}
           </h1>
           <p className="mt-5 text-base leading-7 text-[#617080] dark:text-text-secondary">{intro}</p>
-          <p
-            role="note"
-            data-legal-status="provisoire"
-            className="mt-6 rounded-xl border border-[#ecd9b4] bg-[#fdf4e4] px-4 py-3 text-sm leading-6 text-[#6b4e16] dark:border-border dark:bg-secondary dark:text-warning"
-          >
-            <strong>Version provisoire, en cours de vérification.</strong>{" "}
-            {draft
-              ? "Ce projet n'est pas encore applicable : la version définitive sera publiée ici avant l'ouverture commerciale."
-              : "Ce texte ne reprend que les informations déjà établies. Les éléments marqués « en cours » seront complétés avant l'ouverture commerciale."}{" "}
-            Mise à jour : {LEGAL_UPDATED_AT}.
-          </p>
+          {terms && !terms.draft ? (
+            <p data-legal-status="en-vigueur" className="mt-6 text-sm font-semibold">
+              Version en vigueur depuis le {formatTrialDay(terms.version)}.
+            </p>
+          ) : (
+            <p
+              role="note"
+              data-legal-status="provisoire"
+              className="mt-6 rounded-xl border border-[#ecd9b4] bg-[#fdf4e4] px-4 py-3 text-sm leading-6 text-[#6b4e16] dark:border-border dark:bg-secondary dark:text-warning"
+            >
+              <strong>Version provisoire, en cours de vérification.</strong>{" "}
+              {terms
+                ? "Ce projet n'est pas encore applicable : la version définitive sera publiée ici avant l'ouverture commerciale."
+                : "Ce texte ne reprend que les informations déjà établies. Les éléments marqués « en cours » seront complétés avant l'ouverture commerciale."}{" "}
+              Mise à jour : {LEGAL_UPDATED_AT}.
+            </p>
+          )}
           <div className="mt-10 space-y-10">{children}</div>
           <p className="mt-12 border-t border-border pt-6 text-sm text-muted-foreground">
             Une question sur ces informations ? Écrivez à l&apos;éditeur, à l&apos;adresse indiquée dans les{" "}

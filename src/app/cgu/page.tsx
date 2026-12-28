@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { APP_NAME } from "@/lib/constants";
+import { TERMS } from "@/domains/legal/terms";
 import { LegalDocument, LegalLink, LegalList, LegalSection } from "@/features/legal/legal-document";
 
 export const metadata: Metadata = {
   title: `Conditions d'utilisation — ${APP_NAME}`,
-  description: "Conditions générales d'utilisation du site, de la démo et de l'application Annona (projet en cours de relecture).",
+  description: `Conditions générales d'utilisation du site, de la démo et de l'application Annona${TERMS.cgu.draft ? " (projet en cours de relecture)" : ""}.`,
 };
 
 /** CGU-1 — premier jet des CGU : site, démo et application, pour chaque personne qui s'en sert. */
 export default function ConditionsUtilisationPage() {
   return (
     <LegalDocument
-      draft
+      terms={TERMS.cgu}
       title="Conditions générales d'utilisation"
       intro={`Les règles à suivre pour se servir du site, de la démo et de l'application ${APP_NAME}.`}
     >

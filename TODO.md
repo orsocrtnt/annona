@@ -24,7 +24,7 @@
 **À faire par Orso**
 
 - STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (passer Stripe en réel une fois les CGV en ligne (CGU-1), avant la fin du premier essai de 30 jours d'un vrai fournisseur)
-- CGU-1 — Conditions générales et mentions légales du site (relire les CGU et les CGV, donner un téléphone et un e-mail à publier, puis faire relire par un professionnel avant les vrais clients ; Claude — ensuite retirer la mention « projet » et enregistrer l'acceptation)
+- CGU-1 — Conditions générales et mentions légales du site (relire les CGU et les CGV, donner un téléphone et un e-mail à publier, puis faire relire par un professionnel avant les vrais clients ; Claude — ensuite publier les deux textes (`draft: false` dans `src/domains/legal/terms.ts`))
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - MOBILE-1 — Applications iOS et Android (Capacitor) (comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — compilation iOS sur le simulateur du Mac d'Orso ; Firebase plus tard)
 
@@ -59,8 +59,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Pour info : les noms par défaut des deux espaces de production redeviennent « Production » et « Atelier » (UNIV-1) ; la démo garde les tiens.
 
 **Claude**
-- CGU-1 : après la relecture d'Orso, enregistrer l'acceptation des conditions.
-- STRIPE-1 : remise puis suppression des données 3 mois après la fin d'un abonnement.
+- CGU-1 : après la relecture d'Orso, publier les CGU et les CGV (les cases d'acceptation s'affichent alors).
 - VITRINE-ADMIN : tableau de bord du site.
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - LOT2-SUITES : petits restes du lot 2.
@@ -152,7 +151,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **CGU-1 — Conditions générales et mentions légales du site.**
 
-  **Qui : Orso — relire les CGU et les CGV, donner un téléphone et un e-mail à publier, puis faire relire par un professionnel avant les vrais clients ; Claude — ensuite retirer la mention « projet » et enregistrer l'acceptation.**
+  **Qui : Orso — relire les CGU et les CGV, donner un téléphone et un e-mail à publier, puis faire relire par un professionnel avant les vrais clients ; Claude — ensuite publier les deux textes (`draft: false` dans `src/domains/legal/terms.ts`).**
 
   - **Décision d'Orso (23 décembre, questionnaire)** : Claude prépare les textes (abonnement, essai de 30 jours, données, micro-entreprise), Orso relit. La micro-entreprise est déjà créée, au nom d'Orso ; SIREN et adresse à recevoir.
   - **Demande de Théo (18 décembre 2026)** : Orso fait les CGU et toutes les mentions légales du site (vitrine, démo et application, sur le même site).
@@ -163,7 +162,12 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **Clauses proposées par Claude, à valider par Orso** : préavis de 30 jours (prix, conditions, prestataires, fin à l'initiative de l'éditeur) ; responsabilité limitée aux 12 derniers mois payés ; violation de données signalée sous 48 heures ; aucune disponibilité garantie ; copie des données sans frais ; + 2 € par mois et par client au-delà de 300.
   - **Pour le professionnel** : protections des entreprises de 5 salariés ou moins, accès aux données et prestataires hors de l'Espace économique européen, points encore ouverts de `docs/legal/VERIFICATION_2026-11-02.md` (section 4).
   - **Vérifié** : types et lint verts, 1 057 tests (1 055 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là) ; `npm run build` vert ; rendu navigateur 17/17 (quatre pages, clair, sombre et 390 px, liens cliqués, console propre). PDF de relecture : `outputs/cgu-1/`.
-  - **Suite (Claude, après relecture)** : case « J'accepte les CGV » au paiement et CGU à l'inscription, avec version et date enregistrées ; remise des données et suppression après 3 mois (STRIPE-1), promises par les CGV et pas encore codées.
+  - **Acceptation (28 décembre, Claude d'Orso, branche `orso/cgu-cgv`, PR #145)** : case « J'accepte les conditions générales d'utilisation » à l'inscription (e-mail et Google), « … de vente » avant « Payer en ligne ». Jamais cochée d'avance, exigée aussi par le serveur. Texte, version, date et compte sont gardés dans `Company.settings.termsAccepted` (sans migration), le paiement aussi au journal ; la preuve reste après la suppression des données (STRIPE-1). **Tant que les textes sont des projets, aucune case n'est affichée et rien n'est enregistré.**
+  - **Pour publier** : dans `src/domains/legal/terms.ts`, `draft: false` et la date du jour en `version`, texte par texte. Tout changement ultérieur d'un texte publié demande une nouvelle version. Les entreprises déjà inscrites n'ont accepté aucune CGU : décider s'il faut leur demander.
+  - **Trou trouvé par la recette et corrigé** : une requête qui omettait la case passait quand même le contrôle du serveur (zod ignore les erreurs d'un champ facultatif absent). Test ajouté.
+  - **Vérifié (acceptation)** : types et lint verts ; 1 069 tests (1 067 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là), dont `tests/cgu1-acceptation.test.ts` (5) ; `npm run test:erasure-db` 5/5 sur base neuve avec les vraies migrations (preuve gardée après suppression) ; build vert ; navigateur 30/30 sur base jetable et Supabase simulé : 12 avec les textes en projet (aucune case), 18 avec les textes publiés le temps de la recette (clair, sombre, 390 px, refus du serveur sans la case, inscription enregistrée, paiement intercepté avant Stripe) ; pages légales 17/17, PDF régénérés. `annona-dev` n'a pas été touchée.
+  - **Non vérifié** : inscription Google réelle avec la case (retour de Google simulé dans les tests seulement) ; ouverture de la vraie page Stripe après la case.
+  - **Suite (Claude, après relecture)** : publier les deux textes, puis repasser la recette sur le site.
   - **Adresse de contact (constat du 23 décembre)** : la rubrique « Nous contacter » de la vitrine en ligne affiche encore « Notre adresse de contact arrive très bientôt » (`NEXT_PUBLIC_SUPPORT_EMAIL` vide). Théo — choisir l'adresse avec le domaine (RETOURS-2), la poser sur Vercel et redéployer.
 
 - [ ] **AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026).**

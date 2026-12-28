@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/brand/brand-mark";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
+import type { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +13,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { FormField } from "@/components/ui/form-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AuthShell } from "@/features/auth/auth-shell";
+import { TermsCheckbox } from "@/features/legal/terms-checkbox";
 import { PlanChoiceRecap } from "@/features/plan/plan-choice-recap";
 import type { PlanChoice } from "@/domains/company/plan";
 import { GoogleButton, GoogleDivider } from "@/features/auth/google-button";
@@ -58,11 +60,11 @@ export function SignupForm(props: SignupFormProps) {
   const router = useRouter();
   const applyLoginSession = useApplyLoginSession();
 
-  const emailForm = useForm<EmailSignupFormInput>({
+  const emailForm = useForm<z.input<typeof emailSignupSchema>, unknown, EmailSignupFormInput>({
     resolver: zodResolver(emailSignupSchema),
     defaultValues: { companyName: "", firstName: "", lastName: "", email: "", password: "" },
   });
-  const companyForm = useForm<CompanySignupFormInput>({
+  const companyForm = useForm<z.input<typeof companySignupSchema>, unknown, CompanySignupFormInput>({
     resolver: zodResolver(companySignupSchema),
     defaultValues: {
       companyName: "",
@@ -153,6 +155,7 @@ export function SignupForm(props: SignupFormProps) {
                 <Input autoComplete="family-name" className={inputClass} error={!!companyForm.formState.errors.lastName} {...companyForm.register("lastName")} />
               </FormField>
             </div>
+            <TermsCheckbox document="cgu" error={companyForm.formState.errors.acceptTerms?.message} {...companyForm.register("acceptTerms")} />
             <Button type="submit" variant="brand" size="lg" className="h-[52px] w-full rounded-full text-base font-semibold" loading={companyForm.formState.isSubmitting}>
               Créer mon espace
             </Button>
@@ -196,6 +199,7 @@ export function SignupForm(props: SignupFormProps) {
                   {...emailForm.register("password")}
                 />
               </FormField>
+              <TermsCheckbox document="cgu" error={emailForm.formState.errors.acceptTerms?.message} {...emailForm.register("acceptTerms")} />
               <Button type="submit" variant="brand" size="lg" className="h-[52px] w-full rounded-full text-base font-semibold" loading={emailForm.formState.isSubmitting}>
                 Créer mon compte
               </Button>

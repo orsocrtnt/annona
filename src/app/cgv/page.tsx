@@ -10,12 +10,13 @@ import {
 } from "@/domains/company/plan";
 import { DATA_KEPT_AFTER_END_MONTHS } from "@/domains/company/read-only";
 import { TRIAL_DAYS } from "@/domains/company/trial";
+import { TERMS } from "@/domains/legal/terms";
 import { LegalDocument, LegalFacts, LegalLink, LegalList, LegalSection } from "@/features/legal/legal-document";
 import { LEGAL_EDITOR } from "@/features/legal/legal-identity";
 
 export const metadata: Metadata = {
   title: `Conditions de vente — ${APP_NAME}`,
-  description: "Conditions générales de vente de l'abonnement Annona (projet en cours de relecture).",
+  description: `Conditions générales de vente de l'abonnement Annona${TERMS.cgv.draft ? " (projet en cours de relecture)" : ""}.`,
 };
 
 /**
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
 export default function ConditionsDeVentePage() {
   return (
     <LegalDocument
-      draft
+      terms={TERMS.cgv}
       title="Conditions générales de vente"
       intro={`Les règles de l'abonnement ${APP_NAME}, entre l'éditeur et l'entreprise qui s'abonne.`}
     >
@@ -131,8 +132,9 @@ export default function ConditionsDeVentePage() {
         </p>
         <p>
           Après la fin d&apos;un abonnement, les données sont gardées {DATA_KEPT_AFTER_END_MONTHS} mois, puis supprimées. Pendant
-          ce délai, l&apos;abonné peut reprendre une offre et retrouver ses données, ou en demander une copie dans un format
-          courant et lisible par machine, sans frais.
+          ce délai, l&apos;abonné peut reprendre une offre et retrouver ses données, ou en télécharger une copie depuis
+          Paramètres › Abonnement, dans un format courant et lisible par machine, sans frais. Les photos lui sont remises sur
+          demande.
         </p>
         <p>
           Les factures ne sont pas supprimées avec le reste : elles sont conservées 10 ans, durée légale. L&apos;abonné reste

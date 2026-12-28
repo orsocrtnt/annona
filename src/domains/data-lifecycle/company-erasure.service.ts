@@ -31,8 +31,8 @@ export const KEPT_MODELS = ["invoice", "invoiceLine", "payment", "invoiceCounter
 /** Traitées à part : clients facturés réduits à leur identité de facturation, comptes supprimés. */
 export const PARTLY_ERASED_MODELS = ["merchant", "user"] as const;
 
-/** Réglages dont les factures gardées ont besoin (mentions légales, pied de page), et l'offre terminée. */
-const KEPT_SETTINGS = ["billing", "einvoicing", "plan"] as const;
+/** Réglages dont les factures gardées ont besoin (mentions légales, pied de page), l'offre terminée et les conditions acceptées (preuve). */
+const KEPT_SETTINGS = ["billing", "einvoicing", "plan", "termsAccepted"] as const;
 
 const INVOICE_PAGE = 200;
 const ERASURE_TIMEOUT_MS = 50_000;
