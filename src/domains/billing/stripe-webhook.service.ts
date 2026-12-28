@@ -14,7 +14,7 @@ import type { PrismaClient } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
 import { saveCompanyPlan, type CompanyPlanDb } from "@/domains/company/company-plan.service";
 import { readCompanyPlan, type PlanBilling } from "@/domains/company/plan";
-import { planFromSubscription, stripeId, type StripeSubscriptionLike } from "@/domains/billing/stripe-plan";
+import { planFromSubscription, stripeId, type StripeSubscriptionLike, type SubscriptionPlan } from "@/domains/billing/stripe-plan";
 
 export interface StripeEventLike {
   id: string;
@@ -72,6 +72,17 @@ async function currentBilling(db: StripeWebhookDb, companyId: string): Promise<P
   return readCompanyPlan(company?.settings).billing;
 }
 
+/**
+ * Fin de l'abonnement, départ de la lecture seule (`read-only.ts`) : posée une fois, effacée par un paiement
+ * réussi. Un nouvel abonnement en attente ou jamais payé (`incomplete…`) n'y change rien.
+ */
+function subscriptionEndedAt(previous: PlanBilling, plan: SubscriptionPlan, subscription: StripeSubscriptionLike, event: StripeEventLike): string | null {
+  if (plan.status === "active" || plan.status === "trialing") return null;
+  if (previous.endedAt) return previous.endedAt;
+  if (!plan.ended || plan.status === "incomplete_expired") return null;
+  return new Date((subscription.ended_at ?? event.created) * 1000).toISOString();
+}
+
 async function applySubscription(
   db: StripeWebhookDb,
   companyId: string,
@@ -100,6 +111,7 @@ async function applySubscription(
         stripeSubscriptionId: plan.subscriptionId,
         subscriptionStatus: plan.status,
         currentPeriodEnd: plan.currentPeriodEnd,
+        endedAt: subscriptionEndedAt(previous, plan, subscription, event),
         ...(plan.status === "active" || plan.status === "trialing" ? { paymentFailedAt: null } : {}),
         ...eventTrail(previous, event),
       },

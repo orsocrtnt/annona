@@ -1094,12 +1094,15 @@ export const fr = {
         : "Dernier jour de votre essai. Dès demain, plus de nouvelles commandes tant qu'une offre n'est pas choisie.",
     trialEnded: (day: string) =>
       `Votre essai s'est terminé le ${day} : Annona est en lecture seule. Vos données sont gardées ; choisissez une offre pour reprendre les commandes.`,
+    subscriptionEnded: (day: string) =>
+      `Votre abonnement a pris fin le ${day} : Annona est en lecture seule. Vos données sont gardées ; choisissez une offre pour reprendre les commandes.`,
     sourceDefault: "Toutes les options sont ouvertes : aucun abonnement n'est encore enregistré.",
     sourceManual: "Offre réglée par l'équipe Annona.",
     sourceStripe: "Abonnement payé en ligne.",
+    sourceStripeEnded: "Abonnement terminé : lecture seule.",
     contact: "Pour changer d'offre, écrivez-nous.",
     adminTitle: "Offre et options",
-    adminHint: "Ouvrir ou fermer une option à la main (geste commercial, client sur devis). Pendant un essai, enregistrer une offre ici lève la limite de 30 jours. Un abonnement payé en ligne recalcule l'offre au prochain événement Stripe.",
+    adminHint: "Ouvrir ou fermer une option à la main (geste commercial, client sur devis). Pendant un essai, enregistrer une offre ici lève la limite de 30 jours ; après la fin d'un abonnement, elle rouvre l'entreprise. Un abonnement payé en ligne recalcule l'offre au prochain événement Stripe.",
     adminSaved: "Offre enregistrée",
     optimizeLocked: "« Recalculer l'ordre » fait partie de l'option Tournées automatiques.",
     remindLocked: "Les relances font partie de l'option Relances de paiement.",

@@ -79,7 +79,11 @@ export async function saveCompanyPlan(
       before = readCompanyPlan(current);
       const billing: PlanBilling = { ...before.billing, ...update.billing, updatedAt: now.toISOString() };
       // Une offre réglée à la main sur un abonnement Stripe reste « stripe » : le prochain événement la recalculera.
-      if (!update.billing?.source) billing.source = before.billing.source === "stripe" ? "stripe" : actor.source;
+      // Abonnement terminé : aucun événement ne viendra plus, l'offre de l'équipe prend le relais et lève la lecture seule.
+      if (!update.billing?.source) {
+        billing.source = before.billing.source === "stripe" && !before.billing.endedAt ? "stripe" : actor.source;
+        if (billing.source === "manual") billing.endedAt = null;
+      }
       after = companyPlanSchema.parse({ tier: update.tier ?? before.tier, options: { ...before.options, ...update.options }, billing });
       return { ...current, plan: after };
     },

@@ -120,6 +120,8 @@ const planBillingSchema = z.object({
   currentPeriodEnd: z.string().max(40).nullable().optional(),
   /** Premier échec de paiement non régularisé (ISO) : départ du délai de grâce. */
   paymentFailedAt: z.string().max(40).nullable().optional(),
+  /** Fin de l'abonnement (ISO), résilié ou impayé pour de bon : lecture seule jusqu'au prochain paiement réussi. */
+  endedAt: z.string().max(40).nullable().optional(),
   /** Horodatage Stripe (`event.created`) du dernier événement appliqué : un événement plus ancien est ignoré. */
   lastEventCreated: z.number().int().nonnegative().nullable().optional(),
   /** Derniers événements traités (idempotence du webhook). */

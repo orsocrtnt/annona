@@ -26,6 +26,8 @@ export interface StripeSubscriptionLike {
   metadata?: Record<string, string> | null;
   /** Anciennes versions de l'API ; depuis 2025, la fin de période est portée par chaque ligne. */
   current_period_end?: number | null;
+  /** Fin réelle d'un abonnement résilié. */
+  ended_at?: number | null;
   items: { data: Array<{ id: string; price: { id: string; lookup_key?: string | null }; current_period_end?: number | null }> };
 }
 

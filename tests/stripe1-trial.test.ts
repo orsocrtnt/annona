@@ -1,5 +1,6 @@
 /**
- * STRIPE-1 (PLA-02, PLA-05) — essai de 30 jours puis lecture seule (décision d'Orso du 23 décembre 2026) :
+ * STRIPE-1 (PLA-02, PLA-05) — essai de 30 jours puis lecture seule (décision d'Orso du 23 décembre 2026), et
+ * lecture seule après la fin d'un abonnement (décision du 28 décembre 2026) :
  * calcul des jours, entreprises concernées, écritures refusées et gardées, commandes récurrentes et rappels
  * arrêtés, gérant prévenu 7 jours puis 1 jour avant la fin. Base en mémoire, aucun envoi réel.
  */
@@ -10,6 +11,7 @@ import { trialNoticeFor, trialState } from "../src/domains/company/trial";
 import { deliverTrialNoticeJob, queueTrialNotices, type TrialNoticeDb } from "../src/domains/company/trial-notice.service";
 import { queueOrderReminders, type NotificationDb } from "../src/domains/notification/merchant-notification.service";
 import { lockDeliveryDate, type LockDb } from "../src/domains/order/order-lock.service";
+import { readOnlyState } from "../src/domains/company/read-only";
 import { TRIAL_ENDED_CODE, TRIAL_OPEN_WRITES, parseRequestLine, trialWriteDenial } from "../src/lib/permissions/trial-access";
 import { allOptions } from "../src/domains/company/plan";
 import type { TransactionalEmailInput } from "../src/lib/email/transactional-email";
@@ -85,6 +87,34 @@ test("STRIPE-1 PLA-05 : message selon la personne ; le client du fournisseur n'a
   assert.doesNotMatch(message("MERCHANT"), /essai|abonnement|offre/i);
 });
 
+/** Abonnement terminé le 28 décembre 2026 à 10 h (Paris). */
+const endedCompany = (billing: Row = {}, extra: Row = {}) =>
+  trialCompany({
+    status: "ACTIVE",
+    settings: { plan: { tier: "start", options: allOptions(false), billing: { source: "stripe", subscriptionStatus: "canceled", endedAt: "2026-12-28T09:00:00.000Z", ...billing } } },
+    ...extra,
+  });
+
+test("STRIPE-1 PLA-05 : abonnement terminé → même lecture seule que l'essai, message propre à l'abonnement", () => {
+  const now = at("2026-12-28T10:00:00Z");
+  assert.deepEqual(readOnlyState(endedCompany(), now), { reason: "SUBSCRIPTION_ENDED", since: "2026-12-28" });
+  assert.deepEqual(readOnlyState(trialCompany(), at("2026-12-31T09:00:00Z")), { reason: "TRIAL_ENDED", since: "2026-12-30" });
+  assert.equal(readOnlyState(endedCompany({ endedAt: null, subscriptionStatus: "active" }), now), null, "abonnement en cours");
+  assert.equal(readOnlyState(endedCompany({ source: "manual" }), now), null, "offre réglée par l'équipe");
+  assert.equal(readOnlyState(endedCompany({}, { status: "TRIAL" }), now), null, "essai en cours : seul l'essai compte");
+  assert.equal(readOnlyState(endedCompany({}, { settings: {} }), now), null, "aucune offre enregistrée");
+  assert.equal(readOnlyState(null, now), null);
+  const denial = (method: string, path: string, role = "ADMIN") => trialWriteDenial({ method, path }, { role, company: endedCompany() }, now);
+  assert.equal(denial("PUT", "/api/portal/orders")?.body.code, "SUBSCRIPTION_ENDED");
+  assert.match(denial("PATCH", "/api/company/settings")!.body.error, /abonnement est terminé.*Paramètres › Abonnement/);
+  assert.doesNotMatch(denial("PATCH", "/api/company/settings")!.body.error, /essai/i);
+  assert.match(denial("POST", "/api/catalog/products", "BAKER")!.body.error, /gérant/);
+  assert.doesNotMatch(denial("PUT", "/api/portal/orders", "MERCHANT")!.body.error, /essai|abonnement|offre/i);
+  for (const [method, path] of [["GET", "/api/orders"], ["POST", "/api/billing/checkout"], ["POST", "/api/driver/stops/s1/delivered"], ["POST", "/api/orders/o1/cancel"]] as const) {
+    assert.equal(denial(method, path), null, `${method} ${path}`);
+  }
+});
+
 test("STRIPE-1 PLA-05 : la garde commune des API applique la lecture seule, méthode et adresse posées par le middleware", () => {
   assert.deepEqual(parseRequestLine("PUT /api/portal/orders"), { method: "PUT", path: "/api/portal/orders" });
   for (const value of [null, "", "PUT", "auth-id"]) assert.equal(parseRequestLine(value), null);
@@ -131,6 +161,9 @@ test("STRIPE-1 PLA-05 : essai terminé → les commandes récurrentes ne se cré
   assert.deepEqual(summary.recurringSkipped, [{ recurringOrderId: "r1", reason: "TRIAL_ENDED" }]);
   assert.equal(ended.tables.order!.length, 1);
   assert.equal(ended.tables.order![0]!.status, "LOCKED");
+  const cancelled = lockFixture(endedCompany());
+  assert.deepEqual((await lockDeliveryDate("A", J, { now, db: cancelled.db })).recurringSkipped, [{ recurringOrderId: "r1", reason: "SUBSCRIPTION_ENDED" }]);
+  assert.equal(cancelled.tables.order![0]!.status, "LOCKED", "abonnement terminé : la commande déjà prise part quand même");
   const paid = lockFixture(trialCompany({ status: "ACTIVE" }));
   assert.equal((await lockDeliveryDate("A", J, { now, db: paid.db })).recurringGenerated, 1, "offre payée : la récurrente reprend");
 });
