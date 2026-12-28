@@ -22,7 +22,7 @@ interface OpenWrite {
 }
 
 export const TRIAL_OPEN_WRITES: readonly OpenWrite[] = [
-  // Payer, se connecter, son compte, le support.
+  // Payer, se connecter, son compte, le support, accepter les CGU.
   { prefix: "/api/billing" },
   { prefix: "/api/auth" },
   { prefix: "/api/profile" },
@@ -32,6 +32,7 @@ export const TRIAL_OPEN_WRITES: readonly OpenWrite[] = [
   { prefix: "/api/portal/support" },
   { prefix: "/api/portal/notifications" },
   { prefix: "/api/portal/settings" },
+  { prefix: "/api/company/terms" },
   // Commandes déjà prises : préparation, tournées, livraison, factures, retrait en point de vente.
   { prefix: "/api/production" },
   { prefix: "/api/rounds" },

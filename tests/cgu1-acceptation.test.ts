@@ -9,9 +9,11 @@ import { z } from "zod";
 import type { CompanyAdminDb } from "../src/domains/admin/company-admin.service";
 import { signUpCompanyWithEmail, signUpCompanyWithGoogle } from "../src/domains/auth/company-signup.service";
 import { createCheckoutSession, type StripeBillingClient } from "../src/domains/billing/stripe-billing.service";
-import { acceptedTermsField, termsAcceptance, withTermsAcceptance, TERMS, TERMS_REQUIRED_MESSAGE, type Terms, type TermsAcceptance } from "../src/domains/legal/terms";
-import { recordTermsAcceptance } from "../src/domains/legal/terms-acceptance.service";
+import { acceptedTermsField, lastAcceptance, termsAcceptance, termsAccepted, withTermsAcceptance, TERMS, TERMS_REQUIRED_MESSAGE, type Terms, type TermsAcceptance } from "../src/domains/legal/terms";
+import { acceptCompanyTerms, recordTermsAcceptance } from "../src/domains/legal/terms-acceptance.service";
 import { checkoutRequestSchema, planChoiceSchema } from "../src/lib/billing/billing-request";
+import { termsRequiredOn } from "../src/lib/permissions/terms-access";
+import { trialWriteDenial } from "../src/lib/permissions/trial-access";
 import { companySignupSchema } from "../src/lib/validations/auth";
 import { createMemoryDb } from "./helpers/memory-db";
 
@@ -113,4 +115,51 @@ test("CGU-1 : une nouvelle version s'ajoute, la même remplace ; entreprise inco
   assert.deepEqual(settings, { units: ["kg"], termsAccepted: [cgu, again, newer] });
   const { db } = fixture();
   await assert.rejects(recordTermsAcceptance(db as never, { companyId: "absente", userId: "u1", document: "cgv", now: NOW, terms: PUBLISHED }), { status: 404 });
+});
+
+const cguEntry = (version: string): TermsAcceptance => ({ document: "cgu", version, acceptedAt: NOW.toISOString(), userId: "u0" });
+const manager = (settings: unknown = {}, id = "A") => ({ id: "u1", companyId: id, settings: {}, role: { systemRole: "ADMIN" }, company: { id, settings } });
+
+test("CGU-1 : entreprise déjà inscrite, l'écran est demandé au gérant seul, sauf pour partir ou demander de l'aide", () => {
+  const asked = (user: Parameters<typeof termsRequiredOn>[1], path = "/dashboard", terms = PUBLISHED) => termsRequiredOn(path, user, terms);
+  assert.equal(asked(manager()), true);
+  for (const settings of [null, undefined, { termsAccepted: "illisible" }, { termsAccepted: [null] }, { termsAccepted: [cguEntry("2026-01-01")] }]) {
+    assert.equal(asked(manager(settings)), true, JSON.stringify(settings));
+  }
+  assert.equal(asked(manager({ termsAccepted: [{ ...cguEntry("2027-01-05"), document: "cgv" }] })), true, "accepter les CGV ne vaut pas pour les CGU");
+  assert.equal(asked(manager({ termsAccepted: [cguEntry("2027-01-05")] })), false, "inscription récente : déjà accepté");
+  assert.equal(asked(manager(), "/dashboard", DRAFT), false, "texte en projet");
+  for (const path of ["/settings/subscription", "/support", "/support/t1"]) assert.equal(asked(manager(), path), false, path);
+  for (const path of ["/settings", "/settings/subscriptions", "/dashboard/orders"]) assert.equal(asked(manager(), path), true, path);
+
+  assert.equal(asked(null), false);
+  assert.equal(asked({ ...manager(), settings: { miniAdmin: { modules: ["settings"] } } }), false, "mini admin");
+  for (const systemRole of ["SUPER_ADMIN", "BAKER", "DRIVER", "MERCHANT", "SHOP"]) assert.equal(asked({ ...manager(), role: { systemRole } }), false, systemRole);
+  assert.equal(asked(manager({}, "demopool_01_company")), false, "démo publique");
+  assert.equal(asked(manager({ demo: true })), false, "boulangerie du seed");
+});
+
+test("CGU-1 : acceptation par le gérant, une seule preuve ; version changée, mini admin et démo refusés ; possible en lecture seule", async () => {
+  const { tables, db, accepted } = fixture();
+  const user = () => manager(tables.company![0]!.settings);
+  const accept = (subject: ReturnType<typeof manager>, version = "2027-01-05") => acceptCompanyTerms(db as never, subject, version, { now: NOW, terms: PUBLISHED });
+  await assert.rejects(accept(user(), "2026-12-28"), { status: 409 });
+  await assert.rejects(accept({ ...user(), settings: { miniAdmin: { modules: ["settings"] } } }), { status: 403 });
+  await assert.rejects(accept({ ...user(), role: { systemRole: "BAKER" } }), { status: 403 });
+  await assert.rejects(accept(manager({}, "demopool_01_company")), { status: 403 });
+  assert.equal(accepted("A"), undefined);
+
+  await accept(user());
+  const entry = { document: "cgu", version: "2027-01-05", acceptedAt: NOW.toISOString(), userId: "u1" };
+  assert.deepEqual(tables.company![0]!.settings, { units: ["kg"], termsAccepted: [entry] });
+  assert.equal(termsAccepted("cgu", user().company.settings, PUBLISHED), true);
+  assert.deepEqual(lastAcceptance("cgu", user().company.settings), entry);
+  assert.equal(await accept({ ...user(), id: "u2" }), null, "second gérant ou second onglet : la première preuve reste");
+  assert.deepEqual(accepted("A"), [entry]);
+  assert.equal(tables.auditLog!.length, 1);
+
+  const ended = { status: "TRIAL", createdAt: new Date("2020-01-01"), settings: {} } as never;
+  const write = (path: string) => trialWriteDenial({ method: "POST", path }, { role: "ADMIN", company: ended }, NOW);
+  assert.ok(write("/api/company/settings"), "essai terminé : lecture seule");
+  assert.equal(write("/api/company/terms"), null);
 });
