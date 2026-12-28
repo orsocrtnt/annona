@@ -8,8 +8,10 @@ import type { FacturXSource } from "@/domains/invoice/facturx/facturx-mapping";
 import { facturXInvoiceWhere, type FacturXInvoiceScope } from "@/domains/invoice/facturx/facturx-scope";
 import { parseBillingSettings } from "@/domains/company/billing-settings.service";
 import { readCompanyLogo } from "@/domains/company/company-logo.service";
+import { companyErasure } from "@/domains/data-lifecycle/company-erasure";
 import { dbDateKey, periodRangeLabel, periodShortLabel } from "@/domains/invoice/billing-period";
-import { deliveredAmountCents, vatOf } from "@/domains/invoice/invoice-builder";
+import { vatOf } from "@/domains/invoice/invoice-builder";
+import { INVOICE_ORDERS_ARGS, invoiceDeliveries, readArchivedDeliveries } from "@/domains/invoice/invoice-deliveries";
 import { invoiceLegalMentions } from "@/domains/invoice/invoice-legal";
 import { settlementStatus } from "@/domains/invoice/invoice-settlement";
 import { SETTLEMENT_LABELS } from "@/lib/constants/invoice-status";
@@ -40,11 +42,13 @@ export interface LoadedFacturXInvoice {
 
 const vatLabel = (basisPoints: number) => `${(basisPoints / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 const shortDate = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+const deliveryDay = (date: string) => new Date(`${date}T00:00:00.000Z`);
 
 export async function loadFacturXInvoice(scope: FacturXInvoiceScope): Promise<LoadedFacturXInvoice | null> {
   const invoice = await prisma.invoice.findFirst({
     where: facturXInvoiceWhere(scope),
     select: {
+      id: true,
       reference: true,
       status: true,
       issuedAt: true,
@@ -63,15 +67,7 @@ export async function loadFacturXInvoice(scope: FacturXInvoiceScope): Promise<Lo
         select: { label: true, unit: true, quantity: true, unitPriceCents: true, vatRateBasisPoints: true, totalCents: true },
       },
       // Livraisons regroupées (RG-06) : date, référence et montant HT livré.
-      orders: {
-        where: { status: "DELIVERED" },
-        orderBy: [{ deliveryDate: "asc" }, { reference: "asc" }],
-        select: {
-          reference: true,
-          deliveryDate: true,
-          lines: { select: { quantityOrdered: true, quantityDelivered: true, unitPriceFrozenCents: true, promoQuantity: true, promoUnitPriceCents: true } },
-        },
-      },
+      orders: INVOICE_ORDERS_ARGS,
       payments: { select: { amountCents: true } },
       company: {
         select: {
@@ -130,7 +126,11 @@ export async function loadFacturXInvoice(scope: FacturXInvoiceScope): Promise<Lo
   const paidCents = Math.min(invoice.totalCents, invoice.payments.reduce((sum, payment) => sum + payment.amountCents, 0));
   const period = { type: invoice.periodType, start: dbDateKey(invoice.periodStart), end: dbDateKey(invoice.periodEnd) };
   const settlement = invoice.status === "CANCELLED" ? null : settlementStatus(invoice.totalCents, paidCents);
-  const lastDelivery = invoice.orders.at(-1)?.deliveryDate ?? null;
+  // Entreprise partie : commandes supprimées, livraisons relues dans leur copie figée.
+  const deliveries = companyErasure(company.settings)
+    ? await readArchivedDeliveries(prisma, invoice.companyId, invoice.id)
+    : invoiceDeliveries(invoice.orders);
+  const lastDelivery = deliveries.at(-1)?.date;
   const hasExempt = invoice.lines.some((line) => line.vatRateBasisPoints === 0);
   const seller = {
     name: company.name,
@@ -160,7 +160,7 @@ export async function loadFacturXInvoice(scope: FacturXInvoiceScope): Promise<Lo
         paidCents,
         notes: invoice.notes,
         orderReference: null,
-        deliveryDate: lastDelivery ?? invoice.periodEnd,
+        deliveryDate: lastDelivery ? deliveryDay(lastDelivery) : invoice.periodEnd,
       },
       seller,
       einvoicing: storedEinvoicing.settings,
@@ -197,11 +197,11 @@ export async function loadFacturXInvoice(scope: FacturXInvoiceScope): Promise<Lo
         total: invoice.totalCents / 100,
         paid: paidCents / 100,
       },
-      orders: invoice.orders.map((order) => ({
-        reference: order.reference,
-        date: shortDate.format(order.deliveryDate),
-        amount: order.lines.reduce((sum, line) => sum + deliveredAmountCents(line), 0) / 100,
-        shortage: order.lines.some((line) => line.quantityDelivered !== null && line.quantityDelivered < line.quantityOrdered),
+      orders: deliveries.map((delivery) => ({
+        reference: delivery.reference,
+        date: shortDate.format(deliveryDay(delivery.date)),
+        amount: delivery.amountCents / 100,
+        shortage: delivery.shortage,
       })),
       notes: invoice.notes,
       orderReference: null,

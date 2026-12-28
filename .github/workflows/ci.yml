@@ -105,6 +105,10 @@ jobs:
       - name: Appliquer toutes les migrations
         run: npx prisma migrate deploy
 
+      # STRIPE-1 (ENF-04) : clés étrangères comprises, pour qu'une table ajoutée plus tard ne bloque pas la suppression.
+      - name: Suppression des données d'une entreprise
+        run: npm run test:erasure-db
+
       - name: Vérifier que le schéma correspond aux migrations
         run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
 

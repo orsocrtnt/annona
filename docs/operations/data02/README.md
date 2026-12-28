@@ -68,6 +68,20 @@ Le script supprime la seule fixture A avec contrôle de son identifiant et de so
 
 Cette recette ne lit pas le contenu des anciennes entreprises. Elle lit les rôles structurels nécessaires à la création des fixtures. Aucun compte Supabase Auth n’est créé et aucune commande générique de suppression d’entreprise n’est fournie. Une clôture réelle devra figer l’accès, produire et remettre l’export, appliquer les durées de conservation, puis coordonner base, Auth, bucket et sauvegardes.
 
+## Fin d'abonnement : copie, avis, suppression (STRIPE-1, 28 décembre 2026)
+
+Décision d'Orso du 28 décembre 2026 : données gardées 3 mois en lecture seule après la fin d'un abonnement, puis supprimées ; factures gardées 10 ans.
+
+- **Copie** : Paramètres › Abonnement › « Télécharger mes données » (`GET /api/company/export`), pour le gérant seulement, à tout moment. Même document que `exportCompanyData`. Les photos n'y sont pas : `scripts/data02/export-archive.ts`, sur demande.
+- **Interrupteur** : `COMPANY_DATA_ERASURE=on`. Sans lui, aucun avis et aucune suppression.
+- **Avis** : e-mail au gérant 30 puis 7 jours avant. Sans avis réellement parti depuis 7 jours, rien n'est supprimé.
+- **Bloqué et signalé** : entreprise suspendue ou désactivée (son gérant ne peut pas récupérer ses données), abonnement encore ouvert chez Stripe (impayé).
+- **Supprimé** : clients, catalogue, commandes, tournées, stock, support, journal, tâches, comptes (base et Supabase Auth), photos d'incident et de produits.
+- **Gardé** : factures, lignes, règlements, identité de facturation du fournisseur et des clients facturés, logo, et les livraisons de chaque facture (journal, `DELIVERIES_ARCHIVED`), pour que le PDF reste identique.
+- **Reprise** : la base part en une transaction ; comptes et photos restants sont notés dans `Company.settings.dataErasure` et repris chaque jour.
+- **Test** : `npm run test:erasure-db` sur un PostgreSQL local jetable, lancé aussi par la CI. Une table ajoutée au schéma doit être classée dans `company-erasure.service.ts` (test statique).
+- **Limites** : les sauvegardes de la base ne sont pas purgées ; pas d'écran pour relire les factures d'une entreprise partie ; un essai terminé sans offre n'a pas de date de suppression.
+
 ## Décisions et validations restantes
 
 - pays et obligations applicables ;

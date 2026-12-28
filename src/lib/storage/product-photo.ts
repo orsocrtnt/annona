@@ -7,7 +7,7 @@ import { createAdminClient } from "@/services/supabase/admin";
  * seulement et servi par l'API aux utilisateurs de la même entreprise (PLA-01). Même principe que
  * les logos d'entreprise (`company-logo.ts`).
  */
-const PHOTO_BUCKET = "product-photos";
+export const PRODUCT_PHOTO_BUCKET = "product-photos";
 export const MAX_PRODUCT_PHOTO_UPLOAD_BYTES = 5 * 1024 * 1024;
 const PHOTO_MAX_SIDE = 640;
 const ACCEPTED_FORMATS = new Set(["png", "jpeg", "webp"]);
@@ -44,12 +44,12 @@ async function ensurePhotoBucket() {
       const supabase = createAdminClient();
       const { data, error } = await supabase.storage.listBuckets();
       if (error) throw new Error(`PHOTO_STORAGE: ${error.message}`);
-      const bucket = data?.find((item) => item.name === PHOTO_BUCKET);
+      const bucket = data?.find((item) => item.name === PRODUCT_PHOTO_BUCKET);
       if (bucket) {
         if (bucket.public) throw new Error("PHOTO_STORAGE_PUBLIC");
         return;
       }
-      const created = await supabase.storage.createBucket(PHOTO_BUCKET, {
+      const created = await supabase.storage.createBucket(PRODUCT_PHOTO_BUCKET, {
         public: false,
         fileSizeLimit: MAX_PRODUCT_PHOTO_UPLOAD_BYTES,
         allowedMimeTypes: ["image/webp"],
@@ -67,7 +67,7 @@ export async function uploadProductPhoto(companyId: string, productId: string, w
   if (!SAFE_ID.test(companyId) || !SAFE_ID.test(productId)) throw new Error("PHOTO_INVALID_PATH");
   await ensurePhotoBucket();
   const path = `${companyId}/${productId}-${randomUUID()}.webp`;
-  const { error } = await createAdminClient().storage.from(PHOTO_BUCKET).upload(path, webp, {
+  const { error } = await createAdminClient().storage.from(PRODUCT_PHOTO_BUCKET).upload(path, webp, {
     contentType: "image/webp",
     upsert: false,
   });
@@ -78,14 +78,14 @@ export async function uploadProductPhoto(companyId: string, productId: string, w
 export async function deleteProductPhotoFile(path: string, companyId: string): Promise<void> {
   if (!isProductPhotoPath(path, companyId)) throw new Error("PHOTO_INVALID_PATH");
   await ensurePhotoBucket();
-  const { error } = await createAdminClient().storage.from(PHOTO_BUCKET).remove([path]);
+  const { error } = await createAdminClient().storage.from(PRODUCT_PHOTO_BUCKET).remove([path]);
   if (error) throw new Error(`PHOTO_DELETE: ${error.message}`);
 }
 
 export async function downloadProductPhoto(path: string | null | undefined, companyId: string): Promise<Buffer | null> {
   if (!isProductPhotoPath(path, companyId)) return null;
   await ensurePhotoBucket();
-  const { data, error } = await createAdminClient().storage.from(PHOTO_BUCKET).download(path);
+  const { data, error } = await createAdminClient().storage.from(PRODUCT_PHOTO_BUCKET).download(path);
   if (error || !data) return null;
   return Buffer.from(await data.arrayBuffer());
 }

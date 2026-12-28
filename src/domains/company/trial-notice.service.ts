@@ -14,8 +14,8 @@ import { miniAdminModules } from "@/lib/permissions/mini-admin";
 export type TrialNoticeDb = Pick<PrismaClient, "company" | "user" | "role" | "operationJob">;
 const defaultDb = () => prisma as unknown as TrialNoticeDb;
 
-/** Gérants actifs de l'entreprise : un mini admin n'a pas accès à l'abonnement. */
-async function managers(db: TrialNoticeDb, companyId: string) {
+/** Gérants actifs de l'entreprise : un mini admin ne reçoit pas les avis de l'abonnement. */
+export async function companyManagers(db: Pick<TrialNoticeDb, "user" | "role">, companyId: string) {
   const roles = await db.role.findMany({ where: { systemRole: "ADMIN" }, select: { id: true } });
   const users = await db.user.findMany({
     where: { companyId, status: "ACTIVE", roleId: { in: roles.map((role) => role.id) } },
@@ -36,7 +36,7 @@ export async function queueTrialNotices(options: { now?: Date; db?: TrialNoticeD
     const trial = trialState(company, now);
     const notice = trial ? trialNoticeFor(trial.daysLeft) : null;
     if (!notice) continue;
-    for (const user of await managers(db, company.id)) {
+    for (const user of await companyManagers(db, company.id)) {
       const job = await enqueueOperationJob(db, {
         jobKey: `pla05-trial:${company.id}:${notice}:${user.id}`,
         type: "CLIENT_NOTIFICATION",
@@ -69,7 +69,7 @@ export async function deliverTrialNoticeJob(rawPayload: Prisma.JsonValue, jobKey
   });
   const trial = trialState(company, deps.now ?? new Date());
   if (!company || !trial || trial.ended) return;
-  const user = (await managers(db, payload.companyId)).find((candidate) => candidate.id === payload.userId);
+  const user = (await companyManagers(db, payload.companyId)).find((candidate) => candidate.id === payload.userId);
   if (!user) return;
 
   const appUrl = (deps.appUrl ?? process.env.NEXT_PUBLIC_APP_URL)?.replace(/\/+$/, "");

@@ -1096,6 +1096,12 @@ export const fr = {
       `Votre essai s'est terminé le ${day} : Annona est en lecture seule. Vos données sont gardées ; choisissez une offre pour reprendre les commandes.`,
     subscriptionEnded: (day: string) =>
       `Votre abonnement a pris fin le ${day} : Annona est en lecture seule. Vos données sont gardées ; choisissez une offre pour reprendre les commandes.`,
+    dataTitle: "Vos données",
+    dataHint: "Une copie de tout ce que contient Annona : clients, produits, commandes, tournées, factures, stock. Un seul fichier (JSON), lisible par un autre logiciel. Les photos s'obtiennent sur demande.",
+    dataKeptUntil: (day: string) =>
+      `Vos données sont gardées jusqu'au ${day}, puis supprimées. Téléchargez-en une copie, ainsi que vos factures en PDF, avant cette date.`,
+    dataDownload: "Télécharger mes données",
+    dataDownloaded: "Copie téléchargée.",
     sourceDefault: "Toutes les options sont ouvertes : aucun abonnement n'est encore enregistré.",
     sourceManual: "Offre réglée par l'équipe Annona.",
     sourceStripe: "Abonnement payé en ligne.",
