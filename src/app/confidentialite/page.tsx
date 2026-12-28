@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/constants";
-import { LegalDocument, LegalSection } from "@/features/legal/legal-document";
+import { DATA_KEPT_AFTER_END_MONTHS } from "@/domains/company/read-only";
+import { LegalDocument, LegalLink, LegalList, LegalSection } from "@/features/legal/legal-document";
 
 export const metadata: Metadata = {
   title: `Confidentialité — ${APP_NAME}`,
@@ -27,15 +28,16 @@ export default function ConfidentialitePage() {
       <LegalSection title="Données traitées dans l'application">
         <p>
           Les commandes, livraisons, preuves et positions des livreurs sont traitées pour le compte des
-          entreprises clientes. Leur cadre est fixé par le contrat et l&apos;accord de traitement des données,
-          en cours de préparation.
+          entreprises clientes. Leur cadre est fixé par les{" "}
+          <LegalLink href="/cgv">conditions de vente</LegalLink> et leur annexe sur les données personnelles, en cours
+          de relecture.
         </p>
       </LegalSection>
 
       <LegalSection title="Hébergement et destinataires">
         <p>
           Les données sont hébergées par Vercel Inc., aux États-Unis (site), et Supabase Pte Ltd, à Singapour (base
-          de données, région de Paris). Les e-mails sont envoyés par Resend. Les cartes et les itinéraires de
+          de données, région de Paris). Les e-mails sont envoyés par Resend et les abonnements payés par Stripe. Les cartes et les itinéraires de
           l&apos;application s&apos;appuient sur OpenStreetMap, OpenFreeMap et les services d&apos;adresses et
           d&apos;itinéraires de l&apos;IGN ; les itinéraires sont demandés par nos serveurs, sans votre adresse IP. Ces
           prestataires ne sont pas tous établis dans l&apos;Union européenne. Les données ne sont ni vendues ni
@@ -44,8 +46,16 @@ export default function ConfidentialitePage() {
       </LegalSection>
 
       <LegalSection title="Durée de conservation">
+        <LegalList
+          items={[
+            `Données d'une entreprise cliente (commandes, livraisons, comptes) : pendant l'abonnement, puis ${DATA_KEPT_AFTER_END_MONTHS} mois en lecture seule.`,
+            "Factures : 10 ans, durée légale de conservation des pièces comptables.",
+            "Position d'un livreur : la dernière seulement, relevée pendant une tournée démarrée.",
+          ]}
+        />
         <p>
-          <em>En cours de définition.</em> Ces durées seront publiées ici avant l&apos;ouverture commerciale.
+          <em>En cours de définition</em> pour le reste (messages de support, photos d&apos;incident, journaux techniques) : ces
+          durées seront publiées ici avant l&apos;ouverture commerciale.
         </p>
       </LegalSection>
 

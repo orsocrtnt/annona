@@ -12,6 +12,9 @@ import { readCompanyPlan } from "@/domains/company/plan";
 import { trialState, type TrialSubject } from "@/domains/company/trial";
 import { PARIS_TIME_ZONE, formatCalendarDate, zonedTodayDate } from "@/lib/time/paris";
 
+/** Données gardées en lecture seule après la fin d'un abonnement, puis supprimées (décision du 28 décembre 2026, CGV). */
+export const DATA_KEPT_AFTER_END_MONTHS = 3;
+
 export type ReadOnlyReason = "TRIAL_ENDED" | "SUBSCRIPTION_ENDED";
 
 export interface ReadOnlyState {

@@ -13,18 +13,18 @@
 | | Orso | Théo |
 |---|---|---|
 | Fait | **30** : UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **30** : UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **3** : STRIPE-1, AUDIT-MVP, MOBILE-1 | **3** : SEP-1, AUTH-GOOGLE, RETOURS-2 |
+| À faire | **4** : STRIPE-1, CGU-1, AUDIT-MVP, MOBILE-1 | **3** : SEP-1, AUTH-GOOGLE, RETOURS-2 |
 
 **À faire par Claude**
 
 - LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock)
 - VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (construire le tableau de bord)
-- CGU-1 — Conditions générales et mentions légales du site (rédiger un premier jet des CGU, des CGV et des mentions légales ; Orso — donner le SIREN et l'adresse à afficher, relire, puis faire relire par un professionnel avant les vrais clients)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
 
 **À faire par Orso**
 
 - STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (passer Stripe en réel une fois les CGV en ligne (CGU-1), avant la fin du premier essai de 30 jours d'un vrai fournisseur)
+- CGU-1 — Conditions générales et mentions légales du site (relire les CGU et les CGV, donner un téléphone et un e-mail à publier, puis faire relire par un professionnel avant les vrais clients ; Claude — ensuite retirer la mention « projet » et enregistrer l'acceptation)
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - MOBILE-1 — Applications iOS et Android (Capacitor) (comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — compilation iOS sur le simulateur du Mac d'Orso ; Firebase plus tard)
 
@@ -45,7 +45,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 
 **Orso**
 - STRIPE-1 : passer Stripe en réel dès que les CGV sont en ligne.
-- CGU-1 : donner un téléphone et un e-mail à publier ; relire les textes une fois prêts.
+- CGU-1 : relire les CGU et les CGV (PDF dans `outputs/cgu-1/`) ; donner un téléphone et un e-mail à publier.
 - AUDIT-MVP : secret `PREPROD_CRON_SECRET` dans l'environnement GitHub `preproduction` (valeur à demander à Théo).
 - Comptes de démo : mettre le mot de passe actuel (à demander à Théo) dans ta copie de `outputs/comptes-demo.json`, qui date du 10 novembre ; la recette visuelle de DA-1 en dépend.
 - MOBILE-1 : ouvrir les comptes Apple Developer et Google Play.
@@ -59,7 +59,8 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Pour info : les noms par défaut des deux espaces de production redeviennent « Production » et « Atelier » (UNIV-1) ; la démo garde les tiens.
 
 **Claude**
-- CGU-1 : premier jet des CGU, des CGV et des mentions légales.
+- CGU-1 : après la relecture d'Orso, enregistrer l'acceptation des conditions.
+- STRIPE-1 : remise puis suppression des données 3 mois après la fin d'un abonnement.
 - VITRINE-ADMIN : tableau de bord du site.
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - LOT2-SUITES : petits restes du lot 2.
@@ -146,12 +147,18 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **CGU-1 — Conditions générales et mentions légales du site.**
 
-  **Qui : Claude — rédiger un premier jet des CGU, des CGV et des mentions légales ; Orso — donner le SIREN et l'adresse à afficher, relire, puis faire relire par un professionnel avant les vrais clients.**
+  **Qui : Orso — relire les CGU et les CGV, donner un téléphone et un e-mail à publier, puis faire relire par un professionnel avant les vrais clients ; Claude — ensuite retirer la mention « projet » et enregistrer l'acceptation.**
 
   - **Décision d'Orso (23 décembre, questionnaire)** : Claude prépare les textes (abonnement, essai de 30 jours, données, micro-entreprise), Orso relit. La micro-entreprise est déjà créée, au nom d'Orso ; SIREN et adresse à recevoir.
   - **Demande de Théo (18 décembre 2026)** : Orso fait les CGU et toutes les mentions légales du site (vitrine, démo et application, sur le même site).
   - Existant : `/mentions-legales` et `/confidentialite`, versions provisoires (SIREN « en cours », bandeau « Version provisoire, en cours de vérification », `tests/legal-liens.test.ts`). Mentions légales des factures : ACCES-1. Aucune page CGU ni CGV. Cookies : à vérifier selon les outils de mesure choisis pour VITRINE-ADMIN.
   - Rien à inventer : l'identité de l'éditeur (SIREN, adresse) est fournie par Orso.
+  - **Identité (28 décembre)** : SIREN 952 788 123, trouvé dans les e-mails de l'Urssaf à la demande d'Orso ; micro-entreprise active et adresse gardée, confirmé par Orso. Téléphone et e-mail à publier : manquants.
+  - **Premier jet (28 décembre, Claude d'Orso, branche `orso/cgu-cgv`)** : pages `/cgu` et `/cgv` (avec annexe sur les données personnelles), marquées « projet, pas encore applicable » ; liens en pied de la vitrine et des pages légales. SIREN et TVA dans `/mentions-legales`, durées décidées dans `/confidentialite`. Paliers, durées, mise en service et TVA sont lus dans le code. Identité dans `src/features/legal/legal-identity.ts`.
+  - **Clauses proposées par Claude, à valider par Orso** : préavis de 30 jours (prix, conditions, prestataires, fin à l'initiative de l'éditeur) ; responsabilité limitée aux 12 derniers mois payés ; violation de données signalée sous 48 heures ; aucune disponibilité garantie ; copie des données sans frais ; + 2 € par mois et par client au-delà de 300.
+  - **Pour le professionnel** : protections des entreprises de 5 salariés ou moins, accès aux données et prestataires hors de l'Espace économique européen, points encore ouverts de `docs/legal/VERIFICATION_2026-11-02.md` (section 4).
+  - **Vérifié** : types et lint verts, 1 057 tests (1 055 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là) ; `npm run build` vert ; rendu navigateur 17/17 (quatre pages, clair, sombre et 390 px, liens cliqués, console propre). PDF de relecture : `outputs/cgu-1/`.
+  - **Suite (Claude, après relecture)** : case « J'accepte les CGV » au paiement et CGU à l'inscription, avec version et date enregistrées ; remise des données et suppression après 3 mois (STRIPE-1), promises par les CGV et pas encore codées.
   - **Adresse de contact (constat du 23 décembre)** : la rubrique « Nous contacter » de la vitrine en ligne affiche encore « Notre adresse de contact arrive très bientôt » (`NEXT_PUBLIC_SUPPORT_EMAIL` vide). Théo — choisir l'adresse avec le domaine (RETOURS-2), la poser sur Vercel et redéployer.
 
 - [ ] **AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026).**
