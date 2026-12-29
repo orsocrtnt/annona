@@ -24,6 +24,7 @@ import { slotLabel } from "@/domains/order/merchant-order.service";
 import { deliveryDateKey, deliveryDateToDb, isOrderEditable } from "@/domains/order/order-deadline";
 import type { DayLockState } from "@/domains/order/order-lock.service";
 import { orderRoundStops } from "@/domains/order/round-generation";
+import { assertOption } from "@/domains/company/plan";
 import {
   EDITABLE_ROUND_STATUSES,
   moveStopBetween,
@@ -106,7 +107,7 @@ async function acquireDayLock(tx: RoundTx, companyId: string, date: string) {
 async function loadCompany(db: Pick<RoundDb, "company">, companyId: string) {
   const company = await db.company.findUnique({
     where: { id: companyId },
-    select: { id: true, cutoffTime: true, timezone: true, depotLatitude: true, depotLongitude: true },
+    select: { id: true, cutoffTime: true, timezone: true, depotLatitude: true, depotLongitude: true, settings: true },
   });
   if (!company) throw new DomainRuleError(404, "Entreprise introuvable.", "COMPANY_NOT_FOUND");
   return company;
@@ -710,6 +711,8 @@ export async function optimizeRound(actor: AdminActor, roundId: string, deps: Ro
   const now = deps.now ?? new Date();
   const travelMatrix = deps.travelMatrix ?? ((points: GeoPoint[]) => estimateTravelMatrix(points));
   const [company, round] = await Promise.all([loadCompany(db, actor.companyId), findRound(db, actor.companyId, roundId)]);
+  // STRIPE-1 : « Recalculer l'ordre » relève de l'option « Tournées automatiques » ; le déplacement à la main reste permis.
+  assertOption(company, "autoRounds");
   assertEditable(round.status);
   const date = deliveryDateKey(round.date);
   const stops = await roundStops(db, actor.companyId, roundId);

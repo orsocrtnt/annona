@@ -73,7 +73,7 @@ export const DEMO_PERSONA_LABELS: Record<DemoPersona, { title: string; descripti
   admin: { title: "Gérant", description: "Clients, catalogue, commandes du jour, tournées et factures." },
   baker: { title: DEMO_SPACE_NAMES.production, description: "Ce qu'il faut produire pour la prochaine tournée : par produit, par client, par tournée et par point de vente." },
   driver: { title: "Livreur", description: "La tournée du moment, arrêt par arrêt, avec l'itinéraire." },
-  pastry: { title: DEMO_SPACE_NAMES.atelier, description: "Un second laboratoire : sa production, les commandes sur mesure, les envois aux points de vente et leur stock." },
+  pastry: { title: DEMO_SPACE_NAMES.atelier, description: "Un second espace de production : ses produits, les commandes sur mesure, les envois aux points de vente et leur stock." },
   seller: {
     title: "Point de vente",
     description: `La tablette du point de vente : réception, clôture du soir, commandes sur mesure. Code responsable : ${DEMO_SHOP_MANAGER_CODE}.`,

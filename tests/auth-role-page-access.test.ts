@@ -37,6 +37,10 @@ function discoverAllPages(): string[] {
 /** Seules pages publiques admises : toute nouvelle page doit être couverte par la table ou ajoutée ici. */
 const PUBLIC_PAGES = [
   "/", "/mentions-legales", "/confidentialite",
+  // CGU-1 : conditions d'utilisation et de vente (demande de Théo du 18 décembre 2026).
+  "/cgu", "/cgv",
+  // VITRINE-6 : tarifs publics de la vitrine (demande de Théo du 22 décembre 2026).
+  "/tarifs",
   "/login", "/login/client", "/login/driver", "/forgot-password", "/reset-password",
   // AUTH-GOOGLE : inscription des boulangeries (décision d'Orso du 13 novembre 2026).
   "/inscription",

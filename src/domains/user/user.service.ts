@@ -326,7 +326,8 @@ export async function createUserByAdmin(
             ? { settings: withMiniAdminModules({}, input.miniAdminModules) as Prisma.InputJsonValue }
             : {}),
         },
-        include: { company: true },
+        // SESSION-1 : la réponse part au navigateur ; ni entreprise, ni réglages, ni identifiant d'authentification.
+        select: { id: true, email: true, firstName: true, lastName: true, phone: true, status: true, merchantId: true },
       });
       return created;
     });
@@ -421,7 +422,7 @@ export async function updateUserProfile(userId: string, input: UpdateProfileInpu
       avatarUrl: input.avatarUrl || null,
     },
     include: {
-      role: { include: { permissions: { include: { permission: true } } } },
+      role: { select: { systemRole: true } },
       company: true,
     },
   });

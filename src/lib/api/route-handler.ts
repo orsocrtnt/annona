@@ -42,7 +42,8 @@ function namedDomainError(error: Error): { status: number; message: string; code
   if (error.name === "InvalidSupportReferenceError") return { status: 404, message: error.message };
   const status = (error as { status?: unknown }).status;
   // Règle métier (CAT-1, CMD-1) : message rédigé pour l'utilisateur, code pour l'action suivante.
-  if (error.name === "DomainRuleError" && typeof status === "number" && status >= 400 && status < 500) {
+  // 502 et 503 compris : service extérieur (paiement, e-mail, photos) indisponible, message rédigé lui aussi.
+  if (error.name === "DomainRuleError" && typeof status === "number" && ((status >= 400 && status < 500) || status === 502 || status === 503)) {
     const { code, details } = error as { code?: string; details?: Record<string, unknown> };
     return { status, message: error.message, ...(code ? { code } : {}), ...(details ? { details } : {}) };
   }

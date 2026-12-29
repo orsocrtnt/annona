@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { requireAuth, requireMerchantRole } from "@/lib/api/auth-guard";
 import type { PermissionSlug } from "@/lib/permissions/rbac";
+import { optionDenial } from "@/lib/permissions/plan-access";
 import type { SystemRole } from "@prisma/client";
 import type { UserWithRole } from "@/types";
 
@@ -23,6 +24,12 @@ type Guarded<T> = { actor: T } | { error: NextResponse };
 
 const json = (error: string, status: number) => NextResponse.json({ error, success: false }, { status });
 
+/** STRIPE-1 (PLA-04) : une permission qui relève d'une option non incluse est refusée (403 `OPTION_NOT_INCLUDED`). */
+function planGuard(user: UserWithRole, permission: PermissionSlug): { error: NextResponse } | null {
+  const denial = optionDenial(user.company, permission);
+  return denial ? { error: NextResponse.json(denial.body, { status: denial.status }) } : null;
+}
+
 /** Administrateur de l'entreprise (seul rôle qui gère le catalogue et les prix : ADM-02, ADM-03). */
 export async function requireCompanyAdmin(permission: PermissionSlug): Promise<Guarded<CompanyActor>> {
   const auth = await requireAuth(permission);
@@ -30,6 +37,8 @@ export async function requireCompanyAdmin(permission: PermissionSlug): Promise<G
   const { user, permissions } = auth.context;
   if (user.role.systemRole !== "ADMIN") return { error: json("Accès refusé", 403) };
   if (!user.companyId) return { error: json("Entreprise non associée", 403) };
+  const locked = planGuard(user, permission);
+  if (locked) return locked;
   return { actor: { user, permissions, companyId: user.companyId } };
 }
 
@@ -54,6 +63,8 @@ export async function requireCompanyRole(roles: readonly SystemRole[], permissio
   const { user, permissions } = auth.context;
   if (!roles.includes(user.role.systemRole)) return { error: json("Accès refusé", 403) };
   if (!user.companyId) return { error: json("Entreprise non associée", 403) };
+  const locked = planGuard(user, permission);
+  if (locked) return locked;
   return { actor: { user, permissions, companyId: user.companyId } };
 }
 
@@ -63,6 +74,8 @@ export async function requireCompanyMember(permission: PermissionSlug): Promise<
   if ("error" in auth) return auth;
   const { user, permissions } = auth.context;
   if (!user.companyId) return { error: json("Entreprise non associée", 403) };
+  const locked = planGuard(user, permission);
+  if (locked) return locked;
   return { actor: { user, permissions, companyId: user.companyId } };
 }
 

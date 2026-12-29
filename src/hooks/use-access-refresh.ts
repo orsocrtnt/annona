@@ -6,11 +6,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/auth.store";
 import { canOpenPage, getHomePath } from "@/lib/permissions/page-access";
 import { miniAdminModules } from "@/lib/permissions/mini-admin";
-import type { UserWithRole } from "@/types";
+import type { SessionUser } from "@/domains/auth/session-user";
 
 const MINI_ADMIN_REFRESH_MS = 30_000;
 
-async function fetchAccess(): Promise<{ user: UserWithRole | null; permissions: string[] }> {
+async function fetchAccess(): Promise<{ user: SessionUser | null; permissions: string[] }> {
   const res = await fetch("/api/auth/session", { cache: "no-store" });
   if (!res.ok) throw new Error("Session fetch failed");
   return res.json();

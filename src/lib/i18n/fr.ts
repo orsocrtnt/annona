@@ -1005,11 +1005,11 @@ export const fr = {
     openCatalog: "Gérer les catégories",
     units: "Unités proposées",
     unitsHint: "Suggérées à la saisie d'un produit, séparées par des virgules ; l'unité d'un produit reste libre.",
-    spaces: "Laboratoires",
-    spacesHint: "Vos deux espaces de production, chacun avec ses comptes. Nommez-les comme dans votre entreprise : « Laboratoire boulanger », « Labo pâtisserie », « Atelier découpe »… Le premier prépare les catégories « Production », le second les catégories « Atelier » du catalogue.",
-    spaceProduction: "Premier laboratoire",
-    spaceAtelier: "Second laboratoire",
-    spacesSaved: "Noms des laboratoires enregistrés",
+    spaces: "Espaces de production",
+    spacesHint: "Vos deux espaces de production, chacun avec ses comptes. Nommez-les comme dans votre entreprise : « Laboratoire boulanger », « Labo glaces », « Atelier découpe »… Le premier prépare les catégories « Production », le second les catégories « Atelier » du catalogue.",
+    spaceProduction: "Premier espace",
+    spaceAtelier: "Second espace",
+    spacesSaved: "Noms des espaces enregistrés",
     billing: "Facturation et mentions légales",
     billingHint: "SIREN, TVA, forme juridique et capital, RCS, pénalités de retard, escompte, Factur-X.",
     openBilling: "Ouvrir les réglages de facturation",
@@ -1072,5 +1072,59 @@ export const fr = {
       emailCopy: "Copie par e-mail",
       always: "La confirmation de chaque commande et l'avis « livreur en approche » sont toujours envoyés.",
     },
+  },
+  /** STRIPE-1 : offre, options et abonnement. Prix et libellés des options : `src/domains/company/plan.ts`. */
+  plan: {
+    notIncluded: "Option non incluse",
+    notIncludedHint: "Cette fonction fait partie d'une option de l'abonnement de votre entreprise : parlez-en à votre gérant.",
+    seeSubscription: "Voir l'abonnement",
+    navBadge: "Option",
+    navBadgeLabel: "option non incluse",
+    subscription: "Abonnement",
+    subscriptionHint: "Votre palier, le socle et les options incluses.",
+    tier: "Palier",
+    clientsPerDay: (max: number) => `jusqu'à ${max} clients livrés par jour`,
+    base: "Socle",
+    baseHint: "Toujours compris",
+    included: "Incluse",
+    notIncludedShort: "Non incluse",
+    soon: "Bientôt disponible",
+    total: "Total mensuel",
+    chooseOffer: "Choisir une offre",
+    trialRunning: (days: number, day: string) =>
+      `Essai gratuit, toutes les options ouvertes : ${days > 1 ? `${days} jours restants, jusqu'au ${day}` : "dernier jour aujourd'hui"}. Ensuite, Annona passe en lecture seule tant qu'une offre n'est pas choisie.`,
+    trialEnding: (days: number, day: string) =>
+      days > 1
+        ? `Votre essai se termine dans ${days} jours, le ${day}. Ensuite, plus de nouvelles commandes tant qu'une offre n'est pas choisie.`
+        : "Dernier jour de votre essai. Dès demain, plus de nouvelles commandes tant qu'une offre n'est pas choisie.",
+    trialEnded: (day: string) =>
+      `Votre essai s'est terminé le ${day} : Annona est en lecture seule. Vos données sont gardées ; choisissez une offre pour reprendre les commandes.`,
+    subscriptionEnded: (day: string) =>
+      `Votre abonnement a pris fin le ${day} : Annona est en lecture seule. Vos données sont gardées ; choisissez une offre pour reprendre les commandes.`,
+    dataTitle: "Vos données",
+    dataHint: "Une copie de tout ce que contient Annona : clients, produits, commandes, tournées, factures, stock. Un seul fichier (JSON), lisible par un autre logiciel. Les photos s'obtiennent sur demande.",
+    dataKeptUntil: (day: string) =>
+      `Vos données sont gardées jusqu'au ${day}, puis supprimées. Téléchargez-en une copie, ainsi que vos factures en PDF, avant cette date.`,
+    dataKeptPast:
+      "La durée de conservation est passée. Vos données seront supprimées après un e-mail qui vous donnera la date. Téléchargez-en une copie, ainsi que vos factures en PDF, dès maintenant.",
+    dataDownload: "Télécharger mes données",
+    dataDownloaded: "Copie téléchargée.",
+    sourceDefault: "Toutes les options sont ouvertes : aucun abonnement n'est encore enregistré.",
+    sourceManual: "Offre réglée par l'équipe Annona.",
+    sourceStripe: "Abonnement payé en ligne.",
+    sourceTest: "Abonnement de test : aucun vrai paiement.",
+    sourceNone: "Aucun abonnement payé en ligne pour l'instant.",
+    sourceStripeEnded: "Abonnement terminé : lecture seule.",
+    contact: "Pour changer d'offre, écrivez-nous.",
+    paymentPending: (day: string) =>
+      `Prélèvement en cours depuis le ${day}. La banque met en général quelques jours ouvrés à répondre ; vous n'avez rien à faire.`,
+    paymentPendingClosed: "Votre offre s'ouvrira dès que le prélèvement sera encaissé.",
+    firstPaymentFailed: (day: string) =>
+      `Votre premier prélèvement a été refusé par la banque le ${day} : l'offre n'a pas été ouverte. Choisissez de nouveau votre offre ci-dessous, par carte ou par prélèvement.`,
+    adminTitle: "Offre et options",
+    adminHint: "Ouvrir ou fermer une option à la main (geste commercial, client sur devis). Pendant un essai, enregistrer une offre ici lève la limite de 30 jours ; après la fin d'un abonnement, elle rouvre l'entreprise. Un abonnement payé en ligne recalcule l'offre au prochain événement Stripe.",
+    adminSaved: "Offre enregistrée",
+    optimizeLocked: "« Recalculer l'ordre » fait partie de l'option Tournées automatiques.",
+    remindLocked: "Les relances font partie de l'option Relances de paiement.",
   },
 } as const;

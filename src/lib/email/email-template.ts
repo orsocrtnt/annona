@@ -18,8 +18,18 @@ const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica
 
 export type EmailAction = { label: string; url: string };
 
-/** Boîte de Annona (OVH, créée le 4 novembre 2026) : réponses aux e-mails envoyés au nom de Annona. */
-export const ANNONA_REPLY_TO = "orso@annona.fr";
+/**
+ * Boîte de réception d'Annona (Resend, domaine `annona.pro`, 29 décembre 2026) : réponses aux e-mails envoyés au nom
+ * d'Annona. `annona.fr` n'est pas à nous (constat du 23 décembre) : aucune adresse sur ce domaine.
+ */
+export const ANNONA_REPLY_TO = "contact@annona.pro";
+
+/**
+ * Origine des images des e-mails (logo) : le site Annona lui-même, sur le domaine d'envoi, jamais un domaine tiers (une
+ * image cassée ou servie par un autre domaine fait classer l'e-mail en indésirable). Site sur `annona.pro` depuis le
+ * 29 décembre 2026. Les modèles Supabase prennent `{{ .SiteURL }}` à la place : ils suivent la Site URL sans recollage.
+ */
+export const EMAIL_ASSET_ORIGIN = "https://annona.pro";
 
 /**
  * Pied de l'e-mail : `none` = ne pas répondre ; `company` = « répondre à » l'entreprise (MAIL-PONT) ;
@@ -36,6 +46,8 @@ const FOOTERS: Record<EmailReplyMode, string> = {
 
 export type EmailLayoutInput = {
   heading: string;
+  /** Origine du logo ; `EMAIL_ASSET_ORIGIN` par défaut. */
+  assetOrigin?: string;
   badge?: string;
   tone?: EmailPresentation["tone"];
   details?: EmailPresentation["details"];
@@ -117,7 +129,7 @@ export function renderEmailLayout(input: EmailLayoutInput) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">
 <tr><td style="background:${COLORS.card};border:1px solid ${COLORS.border};border-radius:20px;overflow:hidden">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${banner}<tr><td class="email-logo-header" align="center" bgcolor="#ffffff" style="padding:0;text-align:center;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);border-bottom:1px solid ${COLORS.border};border-radius:20px 20px 0 0"><img src="https://annona.fr/brand/email-bandeau-logo.png" width="558" height="99" alt="Annona" style="display:block;width:100%;max-width:558px;height:auto;border:0;border-radius:20px 20px 0 0;color:${COLORS.ink};font-size:20px;font-weight:700"></td></tr>
+${banner}<tr><td class="email-logo-header" align="center" bgcolor="#ffffff" style="padding:0;text-align:center;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);border-bottom:1px solid ${COLORS.border};border-radius:20px 20px 0 0"><img src="${input.assetOrigin ?? EMAIL_ASSET_ORIGIN}/brand/email-bandeau-logo.png" width="558" height="99" alt="Annona" style="display:block;width:100%;max-width:558px;height:auto;border:0;border-radius:20px 20px 0 0;color:${COLORS.ink};font-size:20px;font-weight:700"></td></tr>
 <tr><td class="email-padding" style="padding:32px;font-family:${FONT}">${body}</td></tr>
 </table>
 </td></tr>
@@ -194,11 +206,13 @@ export function renderSupabaseAuthTemplate(type: SupabaseAuthEmailType) {
     subject: copy.subject,
     html: renderEmailLayout({
       heading: copy.heading,
+      assetOrigin: "{{ .SiteURL }}",
       badge: type === "signup" ? "CONFIRMATION" : type === "invite" ? "VOTRE ESPACE ANNONA" : "SÉCURITÉ DU COMPTE",
       paragraphs: copy.paragraphs,
       action: { label: copy.label, url: `{{ .SiteURL }}/reset-password#token_hash={{ .TokenHash }}&type=${type}` },
       note: copy.note,
-      reply: "annona-address",
+      // Mot de passe oublié : e-mail automatique, sans adresse de réponse (choix de Théo du 29 décembre).
+      reply: type === "recovery" ? "none" : "annona-address",
     }),
   };
 }

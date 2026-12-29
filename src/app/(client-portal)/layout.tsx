@@ -3,6 +3,7 @@
 import { NativeAppBridge } from "@/components/native/native-app-bridge";
 import { ClientPortalLayout } from "@/components/layouts/client-portal-layout";
 import { PortalGuard } from "@/features/client-portal/portal-guard";
+import { TrialBanner } from "@/features/plan/trial-banner";
 import { DemoBar } from "@/features/demo/demo-bar";
 
 export default function ClientPortalRootLayout({ children }: { children: React.ReactNode }) {
@@ -10,7 +11,10 @@ export default function ClientPortalRootLayout({ children }: { children: React.R
     <div data-portal-root>
       <DemoBar />
       <ClientPortalLayout>
-        <PortalGuard>{children}</PortalGuard>
+        <PortalGuard>
+          <TrialBanner className="mb-5" />
+          {children}
+        </PortalGuard>
         <NativeAppBridge />
       </ClientPortalLayout>
     </div>

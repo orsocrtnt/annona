@@ -38,7 +38,7 @@ Annona devient une application de commande et de livraison B2B pour tout fournis
 - Travailler sur une branche `<prénom>/<sujet>` créée depuis un `base` à jour (`git switch base && git pull`, puis `git switch -c orso/sujet`). Committer sur cette branche.
 - Pousser sa branche et ouvrir la PR (`gh pr create --base base`) seulement quand le développeur le demande. Avant la PR, récupérer `base` (`git pull --rebase origin base`) et relancer `npm run check`.
 - `TODO.md` change dans presque chaque PR : en cas de conflit, garder les deux versions des tâches, puis relancer `npm run todo:progress`.
-- Jamais de push sur `preproduction` ni sur `main` sans demande explicite d'Orso : ils portent encore l'ancien produit.
+- Les anciennes branches `main` et `preproduction` (ancien produit) sont archivées depuis le 23 décembre 2026 sous les étiquettes `archive/main-2026-12-23` et `archive/preproduction-2026-12-23` : ne pas les recréer sans demande explicite d'Orso.
 - Pas de déploiement, de suppression de données ni de réinitialisation Git sans demande explicite.
 
 ## Routage des modèles

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { PaymentMethod } from "@prisma/client";
-import { ArrowLeft, BellRing, FileCode2, FileText, Mail, Trash2 } from "lucide-react";
+import { ArrowLeft, BellRing, FileCode2, FileText, Lock, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,7 @@ import { PAYMENT_METHOD_LABELS } from "@/lib/constants/invoice-status";
 import { shortDeliveryDateLabel } from "@/lib/format/delivery-date";
 import { formatCents, formatVatRate } from "@/lib/format/money";
 import { fr } from "@/lib/i18n/fr";
+import { useHasOption } from "@/hooks/use-company-plan";
 
 const t = fr.invoices;
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" }) : "—");
@@ -56,6 +57,7 @@ export function AdminInvoiceDetailView({ id }: { id: string }) {
 function InvoiceView({ invoice }: { invoice: AdminInvoiceDetail }) {
   const send = useSendInvoice(invoice.id);
   const remind = useRemindInvoice(invoice.id);
+  const paymentReminders = useHasOption("paymentReminders");
   const email = invoice.email;
 
   return (
@@ -94,9 +96,13 @@ function InvoiceView({ invoice }: { invoice: AdminInvoiceDetail }) {
           <Mail aria-hidden /> {email ? t.resend : t.send}
         </Button>
         {invoice.canRemind ? (
+          // STRIPE-1 : sans l'option « Relances de paiement », le bouton reste visible mais désactivé.
           <Button
             variant="outline"
             loading={remind.isPending}
+            disabled={!paymentReminders}
+            title={paymentReminders ? undefined : fr.plan.remindLocked}
+            data-option-locked={paymentReminders ? undefined : "paymentReminders"}
             onClick={() =>
               remind.mutate(undefined, {
                 onSuccess: (data) => (data.duplicate ? toast.info(t.remindDuplicate) : toast.success(t.reminded)),
@@ -104,7 +110,7 @@ function InvoiceView({ invoice }: { invoice: AdminInvoiceDetail }) {
               })
             }
           >
-            <BellRing aria-hidden /> {t.remind}
+            {paymentReminders ? <BellRing aria-hidden /> : <Lock aria-hidden />} {t.remind}
           </Button>
         ) : null}
       </div>

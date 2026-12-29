@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
-import { ANNONA_AUTH_ID_HEADER } from "@/lib/auth/auth-headers";
+import { ANNONA_AUTH_ID_HEADER, ANNONA_REQUEST_HEADER } from "@/lib/auth/auth-headers";
 
 /** Revalide Auth au plus toutes les ~45s par token (pas à chaque clic / API). */
 const GATE_MAX_MS = 45_000;
@@ -63,6 +63,7 @@ function writeGate(key: string, authId: string, jwtExpSec?: number) {
 function nextWithAuthHeader(request: NextRequest, authId: string | null) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete(ANNONA_AUTH_ID_HEADER);
+  requestHeaders.set(ANNONA_REQUEST_HEADER, `${request.method} ${request.nextUrl.pathname}`);
   if (authId) {
     requestHeaders.set(ANNONA_AUTH_ID_HEADER, authId);
   }

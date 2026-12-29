@@ -21,17 +21,24 @@ const NO_STORE = "no-store";
  */
 const SUBJECT_TTL_MS = 5_000;
 const SUBJECT_MAX_ENTRIES = 500;
-const subjectCache = new Map<string, { subject: PageAccessSubject | null; until: number }>();
-const subjectInflight = new Map<string, Promise<PageAccessSubject | null>>();
+/** `demo` : compte d'une entreprise de démo (DEMO-1), relu en base avec le reste. */
+type MiddlewareSubject = PageAccessSubject & { demo?: boolean };
+const subjectCache = new Map<string, { subject: MiddlewareSubject | null; until: number }>();
+const subjectInflight = new Map<string, Promise<MiddlewareSubject | null>>();
 
-async function loadSubject(authId: string, demoLeaseToken: string | undefined): Promise<PageAccessSubject | null> {
+async function loadSubject(authId: string, demoLeaseToken: string | undefined): Promise<MiddlewareSubject | null> {
   const auth = await resolveServerAuthForAuthId(authId, demoLeaseToken);
   if (!auth) return null;
   // Lot 1, demande 4 : fonctionnalités d'un mini admin, relues en base comme le rôle.
-  return { role: auth.user.role.systemRole, permissions: auth.permissions, modules: miniAdminModules(auth.user) };
+  return {
+    role: auth.user.role.systemRole,
+    permissions: auth.permissions,
+    modules: miniAdminModules(auth.user),
+    demo: isDemoCompanyId(auth.user.companyId),
+  };
 }
 
-async function resolvePageSubject(request: NextRequest, authId: string): Promise<PageAccessSubject | null> {
+async function resolvePageSubject(request: NextRequest, authId: string): Promise<MiddlewareSubject | null> {
   const demoLeaseToken = request.cookies.get(DEMO_LEASE_COOKIE)?.value;
   const key = `${authId}:${demoLeaseToken ?? ""}`;
   const now = Date.now();
@@ -160,7 +167,9 @@ export async function middleware(request: NextRequest) {
     // Session valide mais compte inactif, non provisionné ou démo expirée : la page de
     // connexion reste affichée (sinon boucle connexion ↔ espace protégé). Base indisponible : idem.
     const subject = await resolvePageSubject(request, user.id).catch(() => null);
-    if (subject) {
+    // VITRINE-2 : un visiteur encore dans une démo qui clique « Se connecter » voit la connexion au lieu d'être renvoyé
+    // dans l'espace de démo. La démo est rendue quand il se connecte avec son vrai compte (AuthForm, `demoActive`).
+    if (subject && !subject.demo) {
       const home = getHomePath(subject);
       if (evaluatePageAccess(home, subject).kind === "allow") {
         return withSessionCookies(redirectTo(request, home), supabaseResponse);

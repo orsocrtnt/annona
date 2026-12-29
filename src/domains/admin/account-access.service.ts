@@ -21,15 +21,26 @@ function settingsObject(value: Prisma.JsonValue | null | undefined): Record<stri
 export async function setPlatformUserAccess(id: string, action: AccessAction): Promise<AccessResult> {
   const user = await prisma.user.findUnique({
     where: { id },
-    select: { id: true, status: true, role: { select: { systemRole: true } } },
+    select: { id: true, companyId: true, status: true, role: { select: { systemRole: true } } },
   });
   if (!user) return { ok: false, code: "NOT_FOUND" };
   if (user.role.systemRole === "SUPER_ADMIN") return { ok: false, code: "PROTECTED" };
   const [from, to] = action === "suspend" ? (["ACTIVE", "SUSPENDED"] as const) : (["SUSPENDED", "ACTIVE"] as const);
   if (user.status !== from) return { ok: false, code: "INVALID_STATE" };
+  if (action === "restore" && user.companyId) await traceRestore(user.companyId, id);
   // Condition sur le statut lu : deux clics simultanés n'écrivent qu'une fois.
   const result = await prisma.user.updateMany({ where: { id, status: from }, data: { status: to } });
   return result.count === 1 ? { ok: true, status: to } : { ok: false, code: "INVALID_STATE" };
+}
+
+export const ACCESS_AUDIT_ENTITY = "Access";
+
+/**
+ * CGU-1 (ENF-04) : un accès rétabli périme les avis de suppression envoyés avant. Écrit avant le changement de statut :
+ * une trace de trop ne coûte qu'un avis de plus, une trace manquante pourrait laisser supprimer sans délai.
+ */
+async function traceRestore(companyId: string, entityId: string) {
+  await prisma.auditLog.create({ data: { companyId, entityType: ACCESS_AUDIT_ENTITY, entityId, action: "RESTORED" } });
 }
 
 export async function setPlatformCompanyAccess(id: string, action: AccessAction): Promise<AccessResult> {
@@ -54,6 +65,7 @@ export async function setPlatformCompanyAccess(id: string, action: AccessAction)
   const previous = settings[SUSPENDED_FROM_KEY];
   const restored: CompanyStatus = previous === "TRIAL" ? "TRIAL" : "ACTIVE";
   delete settings[SUSPENDED_FROM_KEY];
+  await traceRestore(id, id);
   const result = await prisma.company.updateMany({
     where: { id, status: "SUSPENDED", settings: { equals: expected } },
     data: { status: restored, settings: settings as Prisma.InputJsonValue },

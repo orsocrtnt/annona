@@ -29,6 +29,11 @@ export async function requireAuth(
     };
   }
 
+  // STRIPE-1 (PLA-05) : essai de 30 jours terminé sans offre, lecture seule.
+  if (auth.trialDenial) {
+    return { error: NextResponse.json(auth.trialDenial.body, { status: auth.trialDenial.status }) };
+  }
+
   return { context: auth };
 }
 

@@ -44,6 +44,8 @@ export const PAGE_ACCESS_RULES: readonly PageAccessRule[] = [
   { path: "/users", roles: COMPANY_ADMINS, anyPermission: ["users:read"], module: "accounts" },
   { path: "/settings", roles: COMPANY_ADMINS, anyPermission: ["settings:read"], module: "settings" },
   { path: "/settings/billing", roles: COMPANY_ADMINS, anyPermission: ["invoices:read"], module: "billing" },
+  // STRIPE-1 (PLA-05) : abonnement du fournisseur (palier, options, paiement).
+  { path: "/settings/subscription", roles: COMPANY_ADMINS, anyPermission: ["settings:read"], module: "settings" },
   // Boulanger, portail client et application livreur
   { path: "/bakery", roles: ["BAKER"], anyPermission: ["dashboard:baker"] },
   // Lot 2 : espace pâtissier (demande 2) et tablette de la boutique (demande 1).

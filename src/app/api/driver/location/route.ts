@@ -5,11 +5,14 @@ import { requireDriverRole } from "@/lib/api/auth-guard";
 import { readJsonBody, withApiHandler } from "@/lib/api/route-handler";
 import { upsertDriverLocation } from "@/domains/driver/driver-location.service";
 import { updateDriverLocationSchema } from "@/lib/validations/driver-location";
+import { assertOption } from "@/domains/company/plan";
 
 export async function POST(request: Request) {
   return withApiHandler(async () => {
     const auth = await requireDriverRole();
     if ("error" in auth) return auth.error;
+    // STRIPE-1 : sans l'option « Suivi en direct », aucune position n'est enregistrée (403 OPTION_NOT_INCLUDED).
+    assertOption(auth.context.user.company, "liveTracking");
 
     const body = await readJsonBody(request);
     const parsed = updateDriverLocationSchema.safeParse(body);

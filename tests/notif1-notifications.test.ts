@@ -25,6 +25,7 @@ import {
 } from "../src/domains/notification/notification-channels";
 import { markStopDelivered, reportStopIncident, startRound, type DriverRoundDb } from "../src/domains/round/round-driver.service";
 import { createMemoryDb } from "./helpers/memory-db";
+import { allOptions } from "../src/domains/company/plan";
 
 type Row = Record<string, unknown>;
 const day = (date: string) => new Date(`${date}T00:00:00.000Z`);
@@ -385,4 +386,33 @@ test("NOT-01 déclenchement : route cron protégée par le secret, appelée par 
     if (saved === undefined) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = saved;
   }
+});
+
+const NOTICES_OFF = { plan: { tier: "start", options: { ...allOptions(true), customerNotices: false } } };
+
+test("STRIPE-1 (PLA-04) : sans l'option « Avis aux clients », aucun rappel n'est mis en file ni envoyé ; la confirmation reste envoyée", async () => {
+  const { tables, db } = fixture();
+  tables.company!.find((row) => row.id === "A")!.settings = NOTICES_OFF;
+  const run = await queueOrderReminders({ now: new Date("2026-11-09T14:00:00Z"), db });
+  assert.deepEqual(run.windows, [{ companyId: "B", date: D }], "l'entreprise B garde ses rappels");
+  assert.ok(tables.operationJob!.every((job) => job.companyId === "B"));
+  const { sent, channels } = recorder();
+  const reminder = { kind: "ORDER_REMINDER", companyId: "A", merchantId: "M1", userId: "u1", deliveryDate: D };
+  assert.equal((await deliverMerchantNotificationJob(reminder, "k1", { db, channels, now: new Date("2026-11-09T14:05:00Z") })).delivered, false);
+  const confirmation = { kind: "ORDER_CONFIRMATION", companyId: "A", orderId: "O2", userId: "u2", source: "MERCHANT", revision: 0 };
+  assert.equal((await deliverMerchantNotificationJob(confirmation, "c0", { db, channels })).delivered, true);
+  assert.deepEqual(sent.map((entry) => entry.message.title), ["Commande validée"]);
+});
+
+test("STRIPE-1 (PLA-04) : sans l'option « Avis aux clients », pas d'avis « livreur en approche »", async () => {
+  const { tables, db } = roundFixture();
+  tables.company!.find((row) => row.id === "A")!.settings = NOTICES_OFF;
+  await markStopDelivered(DRIVER, "S1", { at: new Date(NOW.getTime() - 300_000).toISOString(), now: NOW, db, kick: () => undefined });
+  const { sent, channels } = recorder();
+  const payload = { kind: "STOP_APPROACH", companyId: "A", stopId: "S2", orderId: "Q2", userId: "v2" };
+  assert.equal((await deliverMerchantNotificationJob(payload, "a1", { db, channels })).delivered, false);
+  assert.equal(sent.length, 0);
+  // Option rouverte : l'avis part.
+  tables.company!.find((row) => row.id === "A")!.settings = {};
+  assert.equal((await deliverMerchantNotificationJob(payload, "a2", { db, channels })).delivered, true);
 });

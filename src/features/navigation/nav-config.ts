@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Building2, Users, Settings, Activity, Truck, Package, Shield, UserCircle, Receipt,
+  LayoutDashboard, CreditCard, Building2, Users, Settings, Activity, Truck, Package, Shield, UserCircle, Receipt,
   HeadphonesIcon, BookOpen, Route, Tag, Navigation, Store, MonitorPlay, ChefHat } from "lucide-react";
 import type { NavItem } from "@/types";
 
@@ -30,6 +30,7 @@ export const companyNavItems: NavItem[] = [
   { title: "Support", href: "/support", icon: HeadphonesIcon },
   { title: "Gestion des comptes", href: "/users", icon: Users },
   { title: "Facturation", href: "/settings/billing", icon: Receipt },
+  { title: "Abonnement", href: "/settings/subscription", icon: CreditCard },
   { title: "Paramètres", href: "/settings", icon: Settings },
 ];
 

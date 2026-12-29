@@ -26,7 +26,11 @@ export const THEME_SCOPED_PATH_PREFIXES = [
   "/driver",
   "/",
   "/mentions-legales",
+  // VITRINE-6 : page publique des tarifs, comme l'accueil.
+  "/tarifs",
   "/confidentialite",
+  "/cgu",
+  "/cgv",
   "/login",
   "/forgot-password",
   "/reset-password",

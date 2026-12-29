@@ -47,6 +47,8 @@ const PLATFORM_WRITES: Record<string, string[]> = {
   // ADM-1 (PLA-02) : créer une entreprise avec son premier administrateur, puis la configurer.
   "src/app/api/admin/companies/create/route.ts": ["POST"],
   "src/app/api/admin/companies/[id]/config/route.ts": ["GET", "PATCH"],
+  // STRIPE-1 (PLA-02, PLA-04) : palier et options de l'entreprise (geste commercial, client sur devis, essai).
+  "src/app/api/admin/companies/[id]/plan/route.ts": ["GET", "PATCH"],
   // DEMO-1 : « Tout déconnecter » rend les environnements de démo (boulangeries fictives, aucun client).
   "src/app/api/admin/demos/reset/route.ts": ["POST"],
 };
@@ -56,6 +58,7 @@ test("ADMIN-1 impersonation : les routes plateforme n'exportent que GET, hors co
   assert.deepEqual(routes, [
     "src/app/api/admin/companies/[id]/access/route.ts",
     "src/app/api/admin/companies/[id]/config/route.ts",
+    "src/app/api/admin/companies/[id]/plan/route.ts",
     "src/app/api/admin/companies/[id]/route.ts",
     "src/app/api/admin/companies/create/route.ts",
     "src/app/api/admin/companies/route.ts",

@@ -67,4 +67,4 @@ Les rapports datés dans `docs/rapports/` prouvent un état de l'ancien produit 
 
 ## Branche et publication
 
-Le travail se fait sur la branche `base`. Aucun push sans demande explicite : `preproduction` et le site en ligne portent encore l'ancien produit.
+Le travail se fait sur la branche `base`. Toute modification passe par une pull request. Les anciennes branches `main` et `preproduction` (ancien produit) sont archivées sous des étiquettes `archive/…-2026-12-23`.

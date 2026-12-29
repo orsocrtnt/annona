@@ -49,6 +49,8 @@ import type { EmailContentFreezer, ReplayWindowStart } from "@/lib/email/transac
 import { addDaysToDateKey, deadlineLabel, longDeliveryDateLabel } from "@/lib/format/delivery-date";
 import { formatCents } from "@/lib/format/money";
 import { fr } from "@/lib/i18n/fr";
+import { readOnlyState } from "@/domains/company/read-only";
+import { hasOption } from "@/domains/company/plan";
 
 const t = fr.notifications;
 
@@ -92,11 +94,15 @@ export async function queueOrderReminders(options: { now?: Date; db?: Notificati
   const db = options.db ?? defaultDb();
   const companies = await db.company.findMany({
     where: { status: { in: ["ACTIVE", "TRIAL"] }, ...(options.companyId ? { id: options.companyId } : {}) },
-    select: { id: true, cutoffTime: true, timezone: true, reminderLeadMinutes: true },
+    select: { id: true, status: true, createdAt: true, cutoffTime: true, timezone: true, reminderLeadMinutes: true, settings: true },
   });
   const result: ReminderRunResult = { companies: companies.length, windows: [], queued: 0, jobIds: [] };
   for (const company of companies) {
     if (!(company.reminderLeadMinutes > 0)) continue;
+    // STRIPE-1 : rappel avant l'heure limite réservé à l'option « Avis aux clients ».
+    if (!hasOption(company, "customerNotices")) continue;
+    // STRIPE-1 (PLA-05) : essai ou abonnement terminé, les clients ne peuvent plus commander.
+    if (readOnlyState(company, now)) continue;
     const date = addDaysToDateKey(companyToday(now, company.timezone), 1);
     const cutoff = orderCutoffInstant(date, company.cutoffTime, company.timezone);
     const remindAt = new Date(cutoff.getTime() - company.reminderLeadMinutes * 60_000);
@@ -407,10 +413,13 @@ export async function deliverMerchantNotificationJob(
   const now = options.now ?? new Date();
   const [user, company] = await Promise.all([
     db.user.findFirst({ where: { id: payload.userId, companyId: payload.companyId }, select: { id: true, email: true, status: true, merchantId: true, settings: true } }),
-    db.company.findFirst({ where: { id: payload.companyId }, select: { name: true, cutoffTime: true, timezone: true, status: true } }),
+    db.company.findFirst({ where: { id: payload.companyId }, select: { name: true, cutoffTime: true, timezone: true, status: true, settings: true } }),
   ]);
   if (!user || user.status !== "ACTIVE" || !user.merchantId || !company) return { delivered: false };
   if (company.status !== "ACTIVE" && company.status !== "TRIAL") return { delivered: false };
+  // STRIPE-1 : rappel et « livreur en route » relèvent de l'option « Avis aux clients » (option coupée après la
+  // mise en file : rien n'est envoyé). La confirmation de commande reste dans le socle.
+  if (payload.kind !== "ORDER_CONFIRMATION" && !hasOption(company, "customerNotices")) return { delivered: false };
   const settings = readClientSettings(user.settings && typeof user.settings === "object" && !Array.isArray(user.settings) ? (user.settings as Record<string, unknown>) : {});
 
   let message: NotificationMessage | null = null;
