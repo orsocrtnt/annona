@@ -30,6 +30,7 @@ Les sources officielles et leurs dates sont regroupées dans [SOURCES.md](SOURCE
 
 ## Dossier remis au validateur
 
+- [Dossier de relecture des CGV](DOSSIER_RELECTURE_CGV.md) (29 décembre 2026), à envoyer au professionnel avant l'ouverture du paiement.
 - [Matrice des rôles et responsabilités](RESPONSABILITES_RGPD.md), par traitement ; toutes les qualifications restent proposées.
 - [Analyse d'impact type et décision automatisée du Dispatch intelligent](AIPD_TYPE.md), trame pré-remplie pour les clients (3 novembre 2026).
 - [Fournisseurs et destinataires connus](SOUS_TRAITANTS.md), statut d'usage et champs inconnus.
