@@ -32,7 +32,7 @@
 
 **À faire par Théo**
 
-- TOUR-REPLI — Tournées repliables dans l'écran du gérant (ADM-06, ADM-07) (donner le feu vert pour l'E2E `tour1-recette` et la recette navigateur (Claude les lance), puis pour la PR)
+- TOUR-REPLI — Tournées repliables dans l'écran du gérant (ADM-06, ADM-07) (regarder l'écran (tournées repliées, bouton verrouillé sans l'option), puis donner le feu vert pour la PR)
 - RETOURS-2 — Retouches des notes du tour de Théo (`outputs/notes-tour.md`, 21 novembre) (créer un accès Vente pour voir l'e-mail d'invitation arriver (« Mot de passe oublié » reçu en boîte de réception le 29 décembre))
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
@@ -53,7 +53,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - SEP-1 : offre Pro avant les vrais clients.
 
 **Théo**
-- TOUR-REPLI : tournées repliables, conflit avec STRIPE-1 réglé ; reste la recette, puis la PR.
+- TOUR-REPLI : tournées repliables, conflit avec STRIPE-1 réglé, E2E 5/5 ; reste à regarder l'écran, puis la PR.
 - **E-mails (RETOURS-2, AUTH-GOOGLE)** : en route depuis le 29 décembre. `annona.pro` acheté (Vercel, équipe « track app ») ; envoi depuis `no-reply@mail.annona.pro`, vérifié chez Resend, DMARC posé ; « Mot de passe oublié » reçu en boîte de réception ; modèles Supabase recollés, sujets français, expéditeur « Annona » ; boîte `contact@annona.pro` (Resend › Inboxes). `EMAIL_DELIVERY_MODE` = `test` (e-mails de l'application vers l'adresse de test ; `live` avant le premier client). Reste : créer un accès Vente pour voir l'e-mail d'invitation arriver.
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
   - `contact@annona.pro` affiché sur la vitrine (CGU-1), vérifié en ligne le 29 décembre.
@@ -92,14 +92,15 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **TOUR-REPLI — Tournées repliables dans l'écran du gérant (ADM-06, ADM-07).**
 
-  **Qui : Théo — donner le feu vert pour l'E2E `tour1-recette` et la recette navigateur (Claude les lance), puis pour la PR.**
+  **Qui : Théo — regarder l'écran (tournées repliées, bouton verrouillé sans l'option), puis donner le feu vert pour la PR.**
 
   **En cours : Théo.**
 
   - **Demande de Théo (8 décembre 2026)**, branche `theo/tournees-repliables` (commit `89539174`, non poussée) : tournées repliées par défaut (nom, avancement, livreur), dépliées d'un clic ; la tournée dépliée est montrée seule sur la carte ; bouton « Tout déplier / Tout replier ». Fichiers : `src/features/rounds/round-card.tsx`, `rounds-content.tsx`, `src/lib/i18n/fr.ts`, `tests/e2e/tour1-recette.spec.ts`.
   - **Fusion de `base` (29 décembre 2026, `9da56434`)** : conflit avec STRIPE-1 dans `round-card.tsx` (import des icônes, bouton « Recalculer l'ordre » verrouillé sans l'option « Tournées automatiques »). Résolu avec l'accord de Théo en gardant les deux : bouton visible seulement si la tournée est dépliée, désactivé avec un cadenas sans l'option.
   - **Vérifié après la fusion (29 décembre 2026)** : `npm run check` sortie 0 (1 141 tests : 1 133 réussis, 0 échec, 7 ignorés, 1 marqué « à améliorer » dans `dispatch-optimisation.test.ts`, déjà connu).
-  - **Non vérifié** : E2E `tour1-recette` et clic réel dans le navigateur, avec et sans l'option « Tournées automatiques ».
+  - **E2E `tour1-recette` (29 décembre 2026, commit `cc98964d`, serveur local sur `annona-dev`)** : 5/5 en 1,4 min, aucune erreur de console. Clics réels sur « déplier une tournée » et « Tout déplier », glisser-déposer entre tournées, attribution, critères 6, 7 et 8. Données d'essai supprimées, commandes et tournées du jour inchangées (comptes avant et après).
+  - **Non vérifié** : « Tout replier » et replier une tournée, tournée dépliée seule sur la carte, bouton verrouillé sans l'option « Tournées automatiques », thème sombre et écran du gérant sur téléphone.
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
 
