@@ -128,7 +128,7 @@ Le retard comprend les tâches `PENDING` dont l'échéance a plus de 15 minutes 
 
 ## Paiement réel des abonnements (Stripe, STRIPE-1)
 
-Pour Orso. Les étapes 1 à 6 préparent tout **sans rien ouvrir** : tant que `STRIPE_CHECKOUT` ne vaut pas `on`, personne ne peut s'abonner pour de vrai. L'étape 8 attend la relecture des CGV par un professionnel.
+Pour Orso. Les étapes 1 à 6 préparent tout **sans rien ouvrir** : tant que `STRIPE_CHECKOUT` ne vaut pas `on`, personne ne peut s'abonner pour de vrai. L'étape 8 attend l'essai réel de l'étape 7 et le feu vert d'Orso.
 
 Le libellé exact des menus Stripe peut changer : chercher le nom en gras dans la barre de recherche de Stripe.
 
@@ -216,7 +216,7 @@ Le poste de développement et les aperçus gardent la clé de test.
 
 ### 8. Ouvrir
 
-Après la relecture des CGV : `STRIPE_CHECKOUT` à `on`, redéployer, vérifier que « Payer en ligne » apparaît.
+Après l'essai réel réussi et le feu vert d'Orso : `STRIPE_CHECKOUT` à `on`, redéployer, vérifier que « Payer en ligne » apparaît.
 
 ### Refermer
 
