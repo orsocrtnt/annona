@@ -110,9 +110,15 @@ export type PlanOptions = Record<PlanOptionKey, boolean>;
 
 export const PLAN_BILLING_SOURCES = ["default", "manual", "stripe"] as const;
 
+/** Compte Stripe d'où viennent les identifiants : celui de test ou le compte réel d'Annona. */
+export const BILLING_MODES = ["test", "live"] as const;
+export type BillingMode = (typeof BILLING_MODES)[number];
+
 const planBillingSchema = z.object({
   /** `default` : aucune offre enregistrée ; `manual` : réglée par le super-administrateur ; `stripe` : abonnement payé. */
   source: z.enum(PLAN_BILLING_SOURCES).default("default"),
+  /** Mode des identifiants Stripe ci-dessous ; absent (offres d'avant le passage en réel) : test. */
+  mode: z.enum(BILLING_MODES).optional(),
   stripeCustomerId: z.string().max(255).nullable().optional(),
   stripeSubscriptionId: z.string().max(255).nullable().optional(),
   /** Statut Stripe de l'abonnement (`active`, `past_due`, `canceled`…). */
@@ -122,7 +128,24 @@ const planBillingSchema = z.object({
   paymentFailedAt: z.string().max(40).nullable().optional(),
   /** Fin de l'abonnement (ISO), résilié ou impayé pour de bon : lecture seule jusqu'au prochain paiement réussi. */
   endedAt: z.string().max(40).nullable().optional(),
-  /** Horodatage Stripe (`event.created`) du dernier événement appliqué : un événement plus ancien est ignoré. */
+  /** Prélèvement SEPA accepté mais pas encore encaissé (ISO) : « Prélèvement en cours ». */
+  paymentPendingAt: z.string().max(40).nullable().optional(),
+  /** Premier paiement refusé (ISO), jusqu'au prochain paiement réussi : plus d'accès ouvert avant l'encaissement. */
+  firstPaymentFailedAt: z.string().max(40).nullable().optional(),
+  /** Accès ouvert avant l'encaissement : ce qu'il faut remettre si ce premier prélèvement échoue. */
+  beforeFirstPayment: z
+    .object({
+      status: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED", "TRIAL"]),
+      tier: z.enum(PLAN_TIERS),
+      options: z.record(z.string(), z.boolean()),
+      source: z.enum(PLAN_BILLING_SOURCES),
+      endedAt: z.string().max(40).nullable(),
+    })
+    .nullable()
+    .optional(),
+  /** Heure de la dernière lecture de l'abonnement chez Stripe : une lecture plus ancienne ne l'écrase pas. */
+  stripeReadAt: z.string().max(40).nullable().optional(),
+  /** Ancien ordre des événements (avant décembre 2026) : gardé pour lire les offres déjà enregistrées. */
   lastEventCreated: z.number().int().nonnegative().nullable().optional(),
   /** Derniers événements traités (idempotence du webhook). */
   processedEventIds: z.array(z.string().max(255)).max(50).optional(),
@@ -187,27 +210,87 @@ export function assertOption(company: PlanSubject | null | undefined, key: PlanO
   }
 }
 
+/** Statuts Stripe d'un abonnement qui n'existe plus : un nouveau paiement est possible. */
+const CLOSED_SUBSCRIPTION_STATUSES = new Set(["canceled", "incomplete_expired"]);
+
+/**
+ * Identifiants et état de l'abonnement pour le mode demandé. Ceux de l'autre mode n'existent pas : un client de
+ * test n'est jamais envoyé au compte réel, ni l'inverse. La source et la date de fin restent (lecture seule gardée).
+ */
+export function billingForMode(billing: PlanBilling, mode: BillingMode): PlanBilling {
+  if ((billing.mode ?? "test") === mode) return billing;
+  return {
+    source: billing.source,
+    endedAt: billing.endedAt ?? null,
+    mode,
+    stripeCustomerId: null,
+    stripeSubscriptionId: null,
+    subscriptionStatus: null,
+    currentPeriodEnd: null,
+    paymentFailedAt: null,
+    paymentPendingAt: null,
+    firstPaymentFailedAt: null,
+    beforeFirstPayment: null,
+    stripeReadAt: null,
+    lastEventCreated: null,
+    processedEventIds: [],
+  };
+}
+
+/** Abonnement en cours (payé, en relance ou premier prélèvement en route) : pas de second paiement. */
+export function hasOngoingSubscription(billing: PlanBilling): boolean {
+  if (!billing.stripeSubscriptionId || CLOSED_SUBSCRIPTION_STATUSES.has(billing.subscriptionStatus ?? "")) return false;
+  if (billing.paymentPendingAt) return true;
+  // Premier paiement abandonné ou refusé, et rien en route : l'offre se reprend à zéro.
+  return billing.subscriptionStatus !== "incomplete" && !billing.firstPaymentFailedAt;
+}
+
+/** D'où vient l'offre, en un mot, pour l'afficher sans se tromper (`test` : aucun vrai paiement). */
+export type BillingLabel = "default" | "manual" | "ended" | "none" | "test" | "stripe";
+
+export function billingLabel(billing: PlanBilling): BillingLabel {
+  if (billing.source !== "stripe") return billing.source;
+  if (billing.endedAt) return "ended";
+  if (!billing.stripeSubscriptionId) return "none";
+  return billing.mode === "live" ? "stripe" : "test";
+}
+
 /** Ce que voit le gérant de son offre (sans identifiants Stripe ni journal du webhook). */
 export interface CompanyPlanView {
   tier: PlanTier;
   options: PlanOptions;
   source: PlanBilling["source"];
+  /** D'où vient l'offre, abonnement de test distingué d'un vrai. */
+  label: BillingLabel;
   subscriptionStatus: string | null;
   currentPeriodEnd: string | null;
   paymentFailedAt: string | null;
+  /** Prélèvement SEPA en route (ISO). */
+  paymentPendingAt: string | null;
+  /** Premier paiement refusé (ISO) : offre à reprendre. */
+  firstPaymentFailedAt: string | null;
   hasSubscription: boolean;
+  /** Client connu de Stripe : son portail (factures, moyen de paiement) peut s'ouvrir. */
+  hasPortal: boolean;
 }
 
-export function companyPlanView(plan: CompanyPlan): CompanyPlanView {
+/** `mode` : celui du serveur ; `null` ou absent (Stripe non configuré), l'offre est montrée telle quelle. */
+export function companyPlanView(plan: CompanyPlan, mode?: BillingMode | null): CompanyPlanView {
+  // Abonnement réel vu par un serveur en mode test : montré, jamais effacé (le paiement y est fermé).
+  const billing = mode && plan.billing.mode !== "live" ? billingForMode(plan.billing, mode) : plan.billing;
   return {
     tier: plan.tier,
     options: { ...plan.options },
-    source: plan.billing.source,
-    subscriptionStatus: plan.billing.subscriptionStatus ?? null,
-    currentPeriodEnd: plan.billing.currentPeriodEnd ?? null,
-    paymentFailedAt: plan.billing.paymentFailedAt ?? null,
+    source: billing.source,
+    label: billingLabel(billing),
+    subscriptionStatus: billing.subscriptionStatus ?? null,
+    currentPeriodEnd: billing.currentPeriodEnd ?? null,
+    paymentFailedAt: billing.paymentFailedAt ?? null,
+    paymentPendingAt: billing.paymentPendingAt ?? null,
+    firstPaymentFailedAt: billing.firstPaymentFailedAt ?? null,
     // Un abonnement résilié ne compte plus : un nouveau paiement en ligne est proposé.
-    hasSubscription: Boolean(plan.billing.stripeSubscriptionId) && plan.billing.subscriptionStatus !== "canceled",
+    hasSubscription: hasOngoingSubscription(billing),
+    hasPortal: Boolean(billing.stripeCustomerId && billing.stripeSubscriptionId),
   };
 }
 

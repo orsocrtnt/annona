@@ -26,6 +26,8 @@ export interface StripeSubscriptionLike {
   metadata?: Record<string, string> | null;
   /** Anciennes versions de l'API ; depuis 2025, la fin de période est portée par chaque ligne. */
   current_period_end?: number | null;
+  /** Dernière facture (demandée en entier par `expand`). */
+  latest_invoice?: string | { id: string; status?: string | null } | null;
   /** Fin réelle d'un abonnement résilié. */
   ended_at?: number | null;
   items: { data: Array<{ id: string; price: { id: string; lookup_key?: string | null }; current_period_end?: number | null }> };
@@ -34,7 +36,7 @@ export interface StripeSubscriptionLike {
 /** Statuts où l'abonnement ouvre les options payées. */
 const OPEN_STATUSES = new Set(["active", "trialing", "past_due"]);
 /** Statuts où l'abonnement est terminé : plus aucune option payée. */
-const ENDED_STATUSES = new Set(["canceled", "incomplete_expired", "unpaid"]);
+export const ENDED_STATUSES: ReadonlySet<string> = new Set(["canceled", "incomplete_expired", "unpaid"]);
 
 export function stripeId(value: string | { id: string } | null | undefined): string | null {
   if (!value) return null;
