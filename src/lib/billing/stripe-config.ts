@@ -25,10 +25,13 @@ export function stripeKeyMode(key: string | undefined | null): BillingMode | nul
   return match ? (match[1] as BillingMode) : null;
 }
 
-/** Interrupteur : en réel, fermé sauf `on` ; en test, ouvert sauf `off`. */
+/**
+ * Interrupteur : sur le site en production, fermé sauf `on`, quelle que soit la clé (avec une clé de test, la carte
+ * de test de Stripe y ouvrirait un abonnement gratuit) ; ailleurs, clé de test seulement, ouvert sauf `off`.
+ */
 function checkoutSwitch(mode: BillingMode, webhookSecret: string | null, env: Env): boolean {
   const value = env.STRIPE_CHECKOUT?.trim().toLowerCase();
-  if (mode === "test") return value !== "off";
+  if (mode === "test") return env.VERCEL_ENV === "production" ? value === "on" : value !== "off";
   // Sans secret du webhook, un vrai client serait débité sans que son offre s'ouvre.
   return value === "on" && webhookSecret !== null;
 }
