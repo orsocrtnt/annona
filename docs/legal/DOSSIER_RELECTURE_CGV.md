@@ -2,7 +2,7 @@
 
 Préparé le 29 décembre 2026. Ce dossier présente les faits et pose des questions. Il ne contient pas d'avis juridique.
 
-**Ce qui est demandé :** relire les conditions générales de vente, avec leur annexe sur les données personnelles, et dire ce qu'il faut corriger avant le premier client payant. Le paiement en ligne n'ouvrira qu'après cette relecture.
+**Ce qui est demandé :** relire les conditions générales de vente, avec leur annexe sur les données personnelles, et dire ce qu'il faut corriger. Le paiement en ligne peut ouvrir avant cette relecture.
 
 ## 1. Ce que fait Annona
 
