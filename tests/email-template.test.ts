@@ -60,9 +60,18 @@ test("les modèles Supabase pointent vers /reset-password avec le TokenHash et l
     assert.ok(!html.includes("ConfirmationURL"));
     assert.match(html, /<img[^>]+alt="Annona"/);
     assert.equal((html.match(/<img /g) ?? []).length, 1, "logo seul, aucun pixel de suivi");
-    // Supabase n'envoie pas de « répondre à » : l'adresse de Annona est écrite dans le pied.
-    assert.ok(html.includes('Écrivez à <a href="mailto:orso@annona.fr"'), type);
-    assert.ok(!html.includes("Merci de ne pas répondre"), type);
+    // Logo servi par le site Annona, jamais par annona.fr (domaine tiers, constat du 23 décembre).
+    assert.ok(html.includes('src="https://annona-gray.vercel.app/brand/email-bandeau-logo.png"'), type);
+    assert.ok(!html.includes("annona.fr"), type);
+    if (type === "recovery") {
+      // Mot de passe oublié : e-mail automatique, sans adresse (choix de Théo du 29 décembre).
+      assert.ok(html.includes("Merci de ne pas répondre"), type);
+      assert.ok(!html.includes("mailto:"), type);
+    } else {
+      // Supabase n'envoie pas de « répondre à » : l'adresse de Annona est écrite dans le pied.
+      assert.ok(html.includes('Écrivez à <a href="mailto:contact@annona.pro"'), type);
+      assert.ok(!html.includes("Merci de ne pas répondre"), type);
+    }
   }
 });
 
@@ -139,7 +148,7 @@ test("le bandeau du logo est une image blanche pleine largeur, pour rester blanc
     ...(["signup", "invite", "recovery"] as const).map(type => renderSupabaseAuthTemplate(type).html),
   ];
   for (const html of renders) {
-    assert.match(html, /<img src="https:\/\/annona\.fr\/brand\/email-bandeau-logo\.png" width="558" height="99" alt="Annona" style="display:block;width:100%;/);
+    assert.match(html, /<img src="https:\/\/annona-gray\.vercel\.app\/brand\/email-bandeau-logo\.png" width="558" height="99" alt="Annona" style="display:block;width:100%;/);
     assert.match(html, /class="email-logo-header"[^>]+border-bottom:1px solid #e2e2e6/, "bandeau visible aussi sur une carte blanche");
   }
   const metadata = await sharp("public/brand/email-bandeau-logo.png").metadata();
