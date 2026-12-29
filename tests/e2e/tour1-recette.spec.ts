@@ -229,6 +229,10 @@ test("ADM-06, ADM-07 : l'admin crée une tournée, y déplace un arrêt, attribu
   await expect(slotSection.getByTestId("admin-round")).toHaveCount(2);
   const roundA = slotSection.locator(`[data-testid="admin-round"][data-round-name="${ROUND_A}"]`);
   const roundB = slotSection.locator(`[data-testid="admin-round"][data-round-name="${ROUND_B}"]`);
+  // Tournées repliées par défaut (retour de Théo du 8 décembre 2026) : on déplie A et B pour voir leurs arrêts.
+  await expect(roundA.getByTestId("admin-stop")).toHaveCount(0);
+  await roundA.getByTestId("admin-round-toggle").click();
+  await roundB.getByTestId("admin-round-toggle").click();
   await expect(roundB.getByText("Aucun arrêt")).toBeVisible();
 
   // Déplacer le premier arrêt de A vers B (menu « Déplacer vers », repli accessible du glisser-déposer).
@@ -385,6 +389,7 @@ test("LIV-06, critère 8 : « Livré » hors réseau, en attente, puis synchroni
     expect(await incident.getByTestId("live-incident-photo").locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     await shot(admin, "tour1-admin-suivi", true);
     await admin.goto(`/dashboard/rounds?date=${D}`);
+    await admin.getByTestId("admin-rounds-toggle-all").click();
     await expect(admin.locator(`[data-testid="admin-stop"][data-merchant="${name}"]`)).toContainText("Livré à");
   } finally {
     await prisma.$disconnect();

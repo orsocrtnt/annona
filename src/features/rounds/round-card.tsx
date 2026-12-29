@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, GripVertical, KeyRound, ListOrdered, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, GripVertical, KeyRound, ListOrdered, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -27,9 +27,11 @@ interface RoundCardProps {
   siblings: AdminRoundView[];
   drivers: Array<{ id: string; name: string }>;
   selected: boolean;
+  /** Détail déplié : arrêts, ordre, recalcul. Replié, la tournée tient sur une ligne (nom, avancement, livreur). */
+  open: boolean;
   busy: boolean;
   drag: DragState | null;
-  onSelect: () => void;
+  onToggle: () => void;
   onAssign: (driverId: string | null) => void;
   onReorder: (stopId: string, position: number) => void;
   onMove: (stopId: string, roundId: string, position: number | null) => void;
@@ -43,7 +45,7 @@ interface RoundCardProps {
  * monter / descendre), déplacement vers une autre tournée du créneau, recalcul de l'ordre.
  */
 export function RoundCard(props: RoundCardProps) {
-  const { round, color, siblings, drivers, selected, busy, drag, onSelect, onAssign, onReorder, onMove, onOptimize, onDelete, onDragChange } = props;
+  const { round, color, siblings, drivers, selected, open, busy, drag, onToggle, onAssign, onReorder, onMove, onOptimize, onDelete, onDragChange } = props;
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const editable = round.status === "DRAFT" || round.status === "ASSIGNED" || round.status === "IN_PROGRESS";
   const canDrop = (state: DragState | null) => editable && state !== null && (state.roundId === round.id || siblings.some((sibling) => sibling.id === state.roundId));
@@ -75,9 +77,18 @@ export function RoundCard(props: RoundCardProps) {
       data-round-id={round.id}
       data-round-name={round.name}
     >
-      <CardHeader className="space-y-3 p-4 pb-2">
+      <CardHeader className={cn("space-y-3 p-4", open && "pb-2")}>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <button type="button" onClick={onSelect} className="flex min-w-0 items-center gap-2 text-left" aria-pressed={selected}>
+          <button
+            type="button"
+            onClick={onToggle}
+            className="flex min-w-0 flex-1 items-center gap-2 text-left"
+            aria-expanded={open}
+            aria-controls={`round-detail-${round.id}`}
+            aria-label={open ? t.hideDetailsOf(round.name) : t.showDetailsOf(round.name)}
+            data-testid="admin-round-toggle"
+          >
+            <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")} aria-hidden />
             <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
             <span className="min-w-0">
               <span className="block font-semibold leading-tight">{round.name}</span>
@@ -107,7 +118,7 @@ export function RoundCard(props: RoundCardProps) {
               ))}
             </SelectContent>
           </Select>
-          {editable && round.stops.length > 1 ? (
+          {open && editable && round.stops.length > 1 ? (
             <Button variant="outline" size="sm" onClick={onOptimize} disabled={busy} aria-label={t.optimizeOf(round.name)}>
               <ListOrdered aria-hidden />
               {t.optimize}
@@ -121,7 +132,8 @@ export function RoundCard(props: RoundCardProps) {
           ) : null}
         </div>
       </CardHeader>
-      <CardContent className="p-2 pt-0">
+      {open ? (
+      <CardContent className="p-2 pt-0" id={`round-detail-${round.id}`}>
         <ol
           className={cn("min-h-12 space-y-1 rounded-lg p-1", drag && canDrop(drag) && "bg-muted/50 outline-dashed outline-1 outline-border")}
           onDragOver={(event) => {
@@ -248,6 +260,7 @@ export function RoundCard(props: RoundCardProps) {
           })}
         </ol>
       </CardContent>
+      ) : null}
     </Card>
   );
 }
