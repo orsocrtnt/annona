@@ -1105,8 +1105,15 @@ export const fr = {
     sourceDefault: "Toutes les options sont ouvertes : aucun abonnement n'est encore enregistré.",
     sourceManual: "Offre réglée par l'équipe Annona.",
     sourceStripe: "Abonnement payé en ligne.",
+    sourceTest: "Abonnement de test : aucun vrai paiement.",
+    sourceNone: "Aucun abonnement payé en ligne pour l'instant.",
     sourceStripeEnded: "Abonnement terminé : lecture seule.",
     contact: "Pour changer d'offre, écrivez-nous.",
+    paymentPending: (day: string) =>
+      `Prélèvement en cours depuis le ${day}. La banque met en général quelques jours ouvrés à répondre ; vous n'avez rien à faire.`,
+    paymentPendingClosed: "Votre offre s'ouvrira dès que le prélèvement sera encaissé.",
+    firstPaymentFailed: (day: string) =>
+      `Votre premier prélèvement a été refusé par la banque le ${day} : l'offre n'a pas été ouverte. Choisissez de nouveau votre offre ci-dessous, par carte ou par prélèvement.`,
     adminTitle: "Offre et options",
     adminHint: "Ouvrir ou fermer une option à la main (geste commercial, client sur devis). Pendant un essai, enregistrer une offre ici lève la limite de 30 jours ; après la fin d'un abonnement, elle rouvre l'entreprise. Un abonnement payé en ligne recalcule l'offre au prochain événement Stripe.",
     adminSaved: "Offre enregistrée",
