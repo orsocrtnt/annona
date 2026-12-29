@@ -4,6 +4,18 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
 
 ## Tâches closes
 
+- [x] **SESSION-1 — Limiter les données d'entreprise renvoyées par la connexion et la session.**
+
+  **Fait par : Orso.**
+
+  - **Constat (28 décembre, Claude d'Orso, en lisant le code pour CGU-1)** : la connexion et `/api/auth/session` renvoient la fiche de l'entreprise en entier, quel que soit le rôle. Ce comportement existait avant CGU-1. Aucun mot de passe ni clé vu dans ces données. Pas encore reproduit dans un navigateur.
+  - **Attendu** : chaque rôle ne reçoit que les champs utiles à ses écrans. Relever d'abord les champs lus par l'interface, puis filtrer côté serveur au même endroit pour la connexion et la session.
+  - **Réussite** : un test par rôle (gérant, mini admin, employé, livreur, client) sur les champs renvoyés ; `npm run check` et `npm run build` verts ; clic réel dans les espaces gérant, livreur et client.
+  - **Close le 29 décembre 2026 (Claude d'Orso, PR #157)** : une seule vue, `src/domains/auth/session-user.ts` (liste blanche par rôle), sert la connexion, la session, la synchronisation, l'inscription Google et le profil ; la création de compte ne renvoie plus l'entreprise. Client : nom du fournisseur et « commandes fermées » (oui ou non). Livreur : option de suivi en direct. Employé, mini admin et gérant : offre sans identifiant Stripe, fuseau, noms des espaces. Rapport : `docs/rapports/agents/2026-12-29-session-1.md`.
+  - **Vérifié** : un test par rôle ; types, lint et 1 141 tests (0 échec) ; `npm run build` ; CI verte ; version de production cliquée en local dans une démo : gérant, client, production, vente, livreur, sans erreur d'application, et aucun champ interdit dans `/api/auth/session`. Bandeaux « essai terminé » et « commandes fermées » vus avec une session simulée dans le navigateur, ainsi que le menu réduit du mini admin.
+  - **Non vérifié** : formulaire de connexion par mot de passe (comptes de démo d'Orso périmés), livreur hors réseau sur un vrai téléphone.
+  - **Limite connue** : une écriture refusée renvoie encore au client le code `TRIAL_ENDED` ou `SUBSCRIPTION_ENDED` (`trial-access.ts`), sans autre détail.
+
 - [x] **UNIV-1 — Annona universelle : vocabulaire neutre pour tous les métiers (glacier, boucherie, boissons…).**
 
   **Fait par : Orso et Théo.**
