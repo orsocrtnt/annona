@@ -7,10 +7,10 @@ import { APP_NAME } from "@/lib/constants";
 /**
  * Gabarit des pages légales publiques (LEGAL-LIENS). Version provisoire décidée par le propriétaire le
  * 29 octobre 2026 : seuls les faits connus du dépôt (`docs/legal/J5_AUDIT_FACTUEL_DEV.md`, section 12) sont
- * affichés, sous un bandeau « en cours de validation » tant que LEGAL-1 n'est pas close. Ne jamais compléter
- * un champ inconnu (téléphone, e-mail, durées) par une hypothèse. CGU et CGV (CGU-1) : même gabarit, mention « projet ».
+ * affichés, sous un bandeau « provisoire » tant qu'un élément manque (`provisional`). Ne jamais compléter
+ * un champ inconnu (téléphone, durées) par une hypothèse. CGU et CGV (CGU-1) : même gabarit, mention « projet ».
  */
-export const LEGAL_UPDATED_AT = "28 décembre 2026";
+export const LEGAL_UPDATED_AT = "29 décembre 2026";
 
 const FOOTER_LINK =
   "hover:text-foreground hover:underline hover:underline-offset-4 max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center";
@@ -42,12 +42,15 @@ export function LegalDocument({
   title,
   intro,
   terms,
+  provisional = false,
   children,
 }: {
   title: string;
   intro: string;
   /** CGU ou CGV : projet tant que la relecture n'est pas faite, version datée ensuite (`domains/legal/terms.ts`). */
   terms?: TermsInfo;
+  /** Autres pages : un élément est encore « en cours ». */
+  provisional?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -61,6 +64,10 @@ export function LegalDocument({
           {terms && !terms.draft ? (
             <p data-legal-status="en-vigueur" className="mt-6 text-sm font-semibold">
               Version en vigueur depuis le {formatTrialDay(terms.version)}.
+            </p>
+          ) : !terms && !provisional ? (
+            <p data-legal-status="a-jour" className="mt-6 text-sm font-semibold">
+              Mise à jour : {LEGAL_UPDATED_AT}.
             </p>
           ) : (
             <p
@@ -113,6 +120,14 @@ export function LegalLink({ href, children }: { href: string; children: ReactNod
     <Link href={href} className="font-semibold text-brand underline underline-offset-4">
       {children}
     </Link>
+  );
+}
+
+export function LegalEmail({ address }: { address: string }) {
+  return (
+    <a href={`mailto:${address}`} className="font-semibold text-brand underline underline-offset-4">
+      {address}
+    </a>
   );
 }
 

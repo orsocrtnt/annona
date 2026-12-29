@@ -11,7 +11,7 @@ import {
 import { DATA_KEPT_AFTER_END_MONTHS } from "@/domains/company/read-only";
 import { TRIAL_DAYS } from "@/domains/company/trial";
 import { TERMS } from "@/domains/legal/terms";
-import { LegalDocument, LegalFacts, LegalLink, LegalList, LegalSection } from "@/features/legal/legal-document";
+import { LegalDocument, LegalEmail, LegalFacts, LegalLink, LegalList, LegalSection } from "@/features/legal/legal-document";
 import { LEGAL_EDITOR } from "@/features/legal/legal-identity";
 
 export const metadata: Metadata = {
@@ -21,7 +21,8 @@ export const metadata: Metadata = {
 
 /**
  * CGU-1 — premier jet des CGV (décisions d'Orso des 23 et 28 décembre 2026 : essai de 30 jours, au mois sans
- * engagement, pas de remboursement du mois entamé, données gardées 3 mois). Les prix, paliers et durées viennent du
+ * engagement, pas de remboursement du mois entamé, données gardées 3 mois ; 29 décembre : même durée après un essai
+ * sans offre, prélèvement SEPA). Les prix, paliers et durées viennent du
  * code : un changement de règle change la page. Clauses proposées par l'agent, à valider : liste dans `TODO.md`.
  */
 export default function ConditionsDeVentePage() {
@@ -34,7 +35,7 @@ export default function ConditionsDeVentePage() {
       <LegalSection title="1. Qui vend, à qui">
         <p>
           {APP_NAME} est vendu par {LEGAL_EDITOR.name}, {LEGAL_EDITOR.status}, SIREN {LEGAL_EDITOR.siren},{" "}
-          {LEGAL_EDITOR.address} (« l&apos;éditeur »).
+          {LEGAL_EDITOR.address} (« l&apos;éditeur »). Pour le joindre : <LegalEmail address={LEGAL_EDITOR.email} />.
         </p>
         <p>
           Ces conditions s&apos;adressent aux entreprises qui livrent d&apos;autres professionnels et s&apos;abonnent pour leur
@@ -77,8 +78,8 @@ export default function ConditionsDeVentePage() {
           s&apos;ajoute aux prix et l&apos;abonné en est prévenu avant.
         </p>
         <p>
-          L&apos;abonnement se paie d&apos;avance, chaque mois, par le moyen de paiement enregistré chez Stripe, prestataire de
-          paiement. {APP_NAME} ne voit ni ne garde les numéros de carte. Les factures sont disponibles dans Paramètres ›
+          L&apos;abonnement se paie d&apos;avance, chaque mois, par carte bancaire ou, lorsqu&apos;il est proposé, par prélèvement
+          SEPA, avec le moyen de paiement enregistré chez Stripe, prestataire de paiement. {APP_NAME} ne voit ni ne garde les numéros de carte. Les factures sont disponibles dans Paramètres ›
           Abonnement.
         </p>
         <p>
@@ -131,7 +132,7 @@ export default function ConditionsDeVentePage() {
           facturées. Les écrans des options payantes ne sont plus accessibles.
         </p>
         <p>
-          Après la fin d&apos;un abonnement, les données sont gardées {DATA_KEPT_AFTER_END_MONTHS} mois, puis supprimées. Pendant
+          Après la fin d&apos;un abonnement ou d&apos;un essai sans offre, les données sont gardées {DATA_KEPT_AFTER_END_MONTHS} mois, puis supprimées. Pendant
           ce délai, l&apos;abonné peut reprendre une offre et retrouver ses données, ou en télécharger une copie depuis
           Paramètres › Abonnement, dans un format courant et lisible par machine, sans frais. Les photos lui sont remises sur
           demande.
@@ -216,11 +217,11 @@ export default function ConditionsDeVentePage() {
         <LegalFacts
           rows={[
             ["Objet", "Commandes, préparation, livraisons, factures, avis aux clients et support"],
-            ["Durée", `Celle de l'abonnement, puis ${DATA_KEPT_AFTER_END_MONTHS} mois`],
-            ["Personnes", "Clients de l'abonné et leurs contacts, salariés, livreurs"],
+            ["Durée", `Celle de l'essai et de l'abonnement, puis ${DATA_KEPT_AFTER_END_MONTHS} mois`],
+            ["Personnes", "Clients de l'abonné et leurs contacts, particuliers qui passent une commande sur mesure, salariés, livreurs"],
             [
               "Données",
-              "Nom, coordonnées professionnelles, adresses et consignes de livraison, commandes, factures, comptes et droits, position du livreur pendant une tournée démarrée, photos d'incident",
+              "Nom, coordonnées professionnelles, adresses et consignes de livraison, commandes, factures, comptes et droits, position du livreur pendant une tournée démarrée, photos d'incident, messages de support, journal des actions, nom, téléphone et demandes des particuliers (allergies comprises, si elles sont indiquées)",
             ],
           ]}
         />

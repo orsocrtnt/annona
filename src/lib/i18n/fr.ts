@@ -1100,6 +1100,8 @@ export const fr = {
     dataHint: "Une copie de tout ce que contient Annona : clients, produits, commandes, tournées, factures, stock. Un seul fichier (JSON), lisible par un autre logiciel. Les photos s'obtiennent sur demande.",
     dataKeptUntil: (day: string) =>
       `Vos données sont gardées jusqu'au ${day}, puis supprimées. Téléchargez-en une copie, ainsi que vos factures en PDF, avant cette date.`,
+    dataKeptPast:
+      "La durée de conservation est passée. Vos données seront supprimées après un e-mail qui vous donnera la date. Téléchargez-en une copie, ainsi que vos factures en PDF, dès maintenant.",
     dataDownload: "Télécharger mes données",
     dataDownloaded: "Copie téléchargée.",
     sourceDefault: "Toutes les options sont ouvertes : aucun abonnement n'est encore enregistré.",

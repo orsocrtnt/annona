@@ -27,6 +27,7 @@ import {
   type PlanTier,
 } from "@/domains/company/plan";
 import { subscriptionVatWording } from "@/domains/billing/subscription-vat";
+import { formatCalendarDate, zonedTodayDate } from "@/lib/time/paris";
 import { dataKeptUntil, type ReadOnlyState } from "@/domains/company/read-only";
 import { formatTrialDay, type TrialState } from "@/domains/company/trial";
 import { TERMS, TERMS_REQUIRED_MESSAGE } from "@/domains/legal/terms";
@@ -314,7 +315,7 @@ export function SubscriptionContent() {
           <CardDescription>{t.dataHint}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {keptUntil ? <p className="text-sm font-medium">{t.dataKeptUntil(formatTrialDay(keptUntil))}</p> : null}
+          {keptUntil ? <p className="text-sm font-medium">{keptUntil < formatCalendarDate(zonedTodayDate(new Date())) ? t.dataKeptPast : t.dataKeptUntil(formatTrialDay(keptUntil))}</p> : null}
           <Button variant="outline" loading={download.isPending} onClick={() => download.mutate()}>
             <Download className="mr-2 h-4 w-4" aria-hidden />
             {t.dataDownload}
