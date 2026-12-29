@@ -13,7 +13,7 @@
 | | Orso | Théo |
 |---|---|---|
 | Fait | **30** : UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **30** : UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **4** : STRIPE-1, CGU-1, AUDIT-MVP, MOBILE-1 | **3** : SEP-1, AUTH-GOOGLE, RETOURS-2 |
+| À faire | **4** : STRIPE-1, CGU-1, AUDIT-MVP, MOBILE-1 | **2** : SEP-1, RETOURS-2 |
 
 **À faire par Claude**
 
@@ -21,6 +21,7 @@
 - VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (construire le tableau de bord)
 - SESSION-1 — Limiter les données d'entreprise renvoyées par la connexion et la session (à faire avant le premier vrai client)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
+- AUTH-GOOGLE — Inscription des entreprises et connexion avec Google (inscription par e-mail, vérification d'isolation (PLA-01) et clôture de la tâche (domaine d'envoi `mail.annona.pro` vérifié le 29 décembre, voir RETOURS-2))
 
 **À faire par Orso**
 
@@ -31,14 +32,13 @@
 
 **À faire par Théo**
 
-- SEP-1 — Séparer complètement Annona de TutelLiv sur GitHub (nom de domaine (le 30 décembre, regarder si `partner.dovendi.com` est sorti de maintenance (rachat d'`annona.fr`) ; sinon prendre `annona.pro` ou un nom proche), à rattacher ensuite à Vercel ; Orso — offre Pro avant les vrais clients)
-- AUTH-GOOGLE — Inscription des entreprises et connexion avec Google (le 30 décembre, regarder si `partner.dovendi.com` est sorti de maintenance (rachat d'`annona.fr`) ; sinon prendre `annona.pro` ou un nom proche (voir RETOURS-2), puis domaine d'envoi vérifié chez Resend ; Claude — ensuite inscription par e-mail, vérification d'isolation (PLA-01) et clôture de la tâche)
-- RETOURS-2 — Retouches des notes du tour de Théo (`outputs/notes-tour.md`, 21 novembre) (le 30 décembre, regarder si `partner.dovendi.com` est sorti de maintenance (rachat d'`annona.fr`) ; sinon prendre `annona.pro` ou un nom proche, puis poser les DNS, vérifier le domaine chez Resend et créer un accès Vente pour voir l'e-mail arriver)
+- SEP-1 — Séparer complètement Annona de TutelLiv sur GitHub (rattacher `annona.pro` (acheté le 29 décembre) au site, avec Supabase, Google et `NEXT_PUBLIC_APP_URL` ; Orso — offre Pro avant les vrais clients)
+- RETOURS-2 — Retouches des notes du tour de Théo (`outputs/notes-tour.md`, 21 novembre) (créer un accès Vente (ou « Mot de passe oublié ») pour voir l'e-mail arriver depuis `mail.annona.pro`)
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
 <!-- TODO_PROGRESS_END -->
 
-## Ce qu'il reste vraiment à faire (vue simple, à jour au 28 décembre 2026)
+## Ce qu'il reste vraiment à faire (vue simple, à jour au 29 décembre 2026)
 
 _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le met à jour à chaque fin de tâche (simples tirets ici : seules les cases des tâches comptent dans la jauge). Deux développeurs : Orso (propriétaire) et Théo ; règles du travail à deux dans `AGENTS.md`. Les tâches sont communes : « Qui » dit seulement qui doit agir ensuite. Garder ce bloc court : les anciens points datés vont dans le journal de `docs/TODO-ARCHIVE.md`._
 
@@ -53,9 +53,8 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - SEP-1 : offre Pro avant les vrais clients.
 
 **Théo**
-- **Nom de domaine et Resend, le plus urgent (RETOURS-2, AUTH-GOOGLE, SEP-1)** : tout te revient depuis le 23 décembre (décision d'Orso). D'ici là, aucun e-mail d'authentification ne part.
-  - Domaine : le 30 décembre, regarder si Dovendi est sorti de maintenance ; sinon prendre `annona.pro` ou un nom proche. Le rattacher ensuite à Vercel.
-  - Resend : poser les DNS, vérifier le domaine d'envoi, régler le SMTP de Supabase, et vérifier sur Vercel l'envoi des e-mails de l'application (`EMAIL_DELIVERY_MODE`, `RESEND_API_KEY`, `MAIL_FROM`), dont dépendent les avis de fin d'essai (STRIPE-1).
+- **E-mails (RETOURS-2, AUTH-GOOGLE)** : `annona.pro` acheté et `mail.annona.pro` vérifié chez Resend le 29 décembre ; SMTP de Supabase et `MAIL_FROM` réglés. `EMAIL_DELIVERY_MODE` = `test` (e-mails de l'application vers l'adresse de test ; `live` avant le premier client). Reste : voir un e-mail arriver (accès Vente ou « Mot de passe oublié »).
+  - Domaine (SEP-1) : rattacher `annona.pro` au site, avec Supabase, Google et `NEXT_PUBLIC_APP_URL`.
   - Adresse de contact de la vitrine, sur ce domaine (CGU-1).
 - Pour info : les noms par défaut des deux espaces de production redeviennent « Production » et « Atelier » (UNIV-1) ; la démo garde les tiens.
 
@@ -66,7 +65,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - LOT2-SUITES : petits restes du lot 2.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
-- AUTH-GOOGLE : inscription par e-mail et vérification d'isolation, dès que Théo a mis l'envoi en route.
+- AUTH-GOOGLE : inscription par e-mail et vérification d'isolation (envoi en route depuis le 29 décembre, à confirmer par un e-mail reçu).
 - MOBILE-1 : lancer l'application iOS sur le simulateur, avec le feu vert d'Orso.
 
 **Attente extérieure**
@@ -266,7 +265,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **SEP-1 — Séparer complètement Annona de TutelLiv sur GitHub.**
 
-  **Qui : Théo — nom de domaine (le 30 décembre, regarder si `partner.dovendi.com` est sorti de maintenance (rachat d'`annona.fr`) ; sinon prendre `annona.pro` ou un nom proche), à rattacher ensuite à Vercel ; Orso — offre Pro avant les vrais clients.**
+  **Qui : Théo — rattacher `annona.pro` (acheté le 29 décembre) au site, avec Supabase, Google et `NEXT_PUBLIC_APP_URL` ; Orso — offre Pro avant les vrais clients.**
 
   - **Anciennes branches archivées (23 décembre, décision d'Orso)** : `main` (`af614947`) et `preproduction` (`65b37850`) supprimées de GitHub après contrôle (contenu entièrement dans l'historique de `base`, aucune PR, aucun déploiement ni webhook dessus). Retour possible par les étiquettes `archive/main-2026-12-23` et `archive/preproduction-2026-12-23`. Déclencheur `push` sur ces branches retiré de `ci.yml`. L'environnement GitHub `preproduction` est gardé : il porte les secrets des crons.
   - 25 novembre 2026 (audit, Claude de Théo) : la liaison Git Vercel ↔ GitHub reste impossible depuis le compte de Théo (dépôt d'Orso invisible, offre Hobby à un seul membre) ; elle est remplacée par le workflow GitHub Actions de DEPLOY-1, qui met `base` en ligne à chaque fusion. À faire encore : le secret `VERCEL_AUTOMATION_BYPASS_SECRET`, exigé par les trois `cron-*.yml` de l'ancien produit, manque dans le dépôt (seul Orso peut l'ajouter).
@@ -322,7 +321,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **AUTH-GOOGLE — Inscription des entreprises et connexion avec Google.**
 
-  **Qui : Théo — le 30 décembre, regarder si `partner.dovendi.com` est sorti de maintenance (rachat d'`annona.fr`) ; sinon prendre `annona.pro` ou un nom proche (voir RETOURS-2), puis domaine d'envoi vérifié chez Resend ; Claude — ensuite inscription par e-mail, vérification d'isolation (PLA-01) et clôture de la tâche.**
+  **Qui : Claude — inscription par e-mail, vérification d'isolation (PLA-01) et clôture de la tâche (domaine d'envoi `mail.annona.pro` vérifié le 29 décembre, voir RETOURS-2).**
 
   - 23 novembre 2026 (audit, Claude de Théo) : le SMTP Resend de Théo est branché sur `annona-dev` depuis le 22 novembre (modèles d'e-mail collés, `AUTH_EMAIL_LINKS_ENABLED` en place) ; ce qui bloque, ce sont les DNS de `mail.annona.fr`, toujours absents (zone `annona.fr` inchangée ; Resend : « not_started »).
 
@@ -398,9 +397,10 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **RETOURS-2 — Retouches des notes du tour de Théo (`outputs/notes-tour.md`, 21 novembre).**
 
-  **Qui : Théo — le 30 décembre, regarder si `partner.dovendi.com` est sorti de maintenance (rachat d'`annona.fr`) ; sinon prendre `annona.pro` ou un nom proche, puis poser les DNS, vérifier le domaine chez Resend et créer un accès Vente pour voir l'e-mail arriver.**
+  **Qui : Théo — créer un accès Vente (ou « Mot de passe oublié ») pour voir l'e-mail arriver depuis `mail.annona.pro`.**
 
   - **Décision d'Orso (23 décembre, soir)** : tout ce qui touche au nom de domaine et à Resend passe à Théo (choix et achat du nom, DNS, vérification, SMTP Supabase, réglages d'envoi sur Vercel, adresse de contact). Dans les notes plus anciennes de ce fichier, lire « Théo » là où ces étapes sont confiées à Orso.
+  - **29 décembre (Théo et son Claude) : domaine `annona.pro` acheté, envoi des e-mails en route.** Théo a acheté `annona.pro` sur Vercel, équipe « track app » (celle du projet `annona`), DNS gérés par Vercel. Claude : domaine d'envoi `mail.annona.pro` créé dans le compte Resend de Théo (région eu-west-1, suivi des clics et des ouvertures coupé) ; 4 enregistrements posés dans la zone `annona.pro` (TXT `resend._domainkey.mail`, MX et TXT `send.mail`, CNAME `rsend.mail`) ; **domaine vérifié par Resend** (4/4). Théo : expéditeur du SMTP de Supabase `annona-dev` passé à `no-reply@mail.annona.pro` (clé `supabase-smtp` inchangée). Claude : `MAIL_FROM` = `Annona <no-reply@mail.annona.pro>` sur Vercel (production et préversion), puis redéploiement de `base` (action « Mise en ligne (Vercel) », exécution `52417293929`, succès). L'ancien domaine `mail.annona.fr` reste dans Resend, en échec, inutilisé (à supprimer). **Non vérifié** : arrivée réelle d'un e-mail (invitation ou mot de passe oublié) . Ensuite, à la demande de Théo : `EMAIL_DELIVERY_MODE` = `test` sur Vercel (production et préversion), donc tous les e-mails de l'application (notifications, factures, avis de fin d'essai) partent vers `EMAIL_TEST_RECIPIENT` (valeur secrète, non relue) ; passer à `live` avant le premier vrai client. `annona.pro` n'est pas encore rattaché au site (Supabase Site URL, Google, `NEXT_PUBLIC_APP_URL` à changer en même temps).
   - **Décision d'Orso sur le domaine (23 décembre, questionnaire)** : attendre une semaine. Le 30 décembre, si Dovendi est sorti de maintenance, regarder le rachat d'`annona.fr` ; sinon prendre un autre nom, `annona.pro` par exemple (disponibilité et prix pas encore vérifiés).
   - **22 novembre 2026, nuit (session Claude de Théo, en autonomie) : recette navigateur faite sur https://annona-gray.vercel.app**, Playwright sans affichage, comptes de démo, ordinateur (1280 px, clair) et téléphone (390 px) : **60 vérifications sur 60**. Scripts `outputs/scripts/recette-retours2.mjs` et `recette-retours2-jours.mjs` (hors Git), captures et `resultats*.json` dans `outputs/recette-retours2/`.
     - Vente : clôture du soir classée Pâtisserie puis Boulangerie (réception du jour vide un dimanche ; réception des 19 et 20 novembre lue par l'API : pâtisserie avant boulangerie, 4 et 25 lignes) ; commande de gâteau créée avec « Allergies / instructions » (**donnée de test** : `test-theo-recette-2026-11-22`, Castel 6 parts, retrait jeudi 26 novembre 11 h, réglée, boutique de `demo-vendeuse`) ; carte « À retirer » avec « ⚠ Sans fruits à coque ».
