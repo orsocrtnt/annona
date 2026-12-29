@@ -32,7 +32,7 @@
 
 **À faire par Théo**
 
-- TOUR-REPLI — Tournées repliables dans l'écran du gérant (ADM-06, ADM-07) (fusionner la PR quand la CI est verte, puis regarder l'écran en ligne)
+- TOUR-REPLI — Tournées repliables dans l'écran du gérant (ADM-06, ADM-07) (regarder l'écran « Tournées » en ligne sur un vrai téléphone ; Claude — ensuite clore et archiver)
 - RETOURS-2 — Retouches des notes du tour de Théo (`outputs/notes-tour.md`, 21 novembre) (créer un accès Vente pour voir l'e-mail d'invitation arriver (« Mot de passe oublié » reçu en boîte de réception le 29 décembre))
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
@@ -53,7 +53,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - SEP-1 : offre Pro avant les vrais clients.
 
 **Théo**
-- TOUR-REPLI : tournées repliables, PR ouverte, E2E 5/5 ; la fusionner quand la CI est verte, puis regarder l'écran.
+- TOUR-REPLI : tournées repliables, en ligne depuis le 29 décembre (PR #162) ; regarder l'écran « Tournées » sur ton téléphone.
 - **E-mails (RETOURS-2, AUTH-GOOGLE)** : en route depuis le 29 décembre. `annona.pro` acheté (Vercel, équipe « track app ») ; envoi depuis `no-reply@mail.annona.pro`, vérifié chez Resend, DMARC posé ; « Mot de passe oublié » reçu en boîte de réception ; modèles Supabase recollés, sujets français, expéditeur « Annona » ; boîte `contact@annona.pro` (Resend › Inboxes). `EMAIL_DELIVERY_MODE` = `test` (e-mails de l'application vers l'adresse de test ; `live` avant le premier client). Reste : créer un accès Vente pour voir l'e-mail d'invitation arriver.
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
   - `contact@annona.pro` affiché sur la vitrine (CGU-1), vérifié en ligne le 29 décembre.
@@ -91,7 +91,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **TOUR-REPLI — Tournées repliables dans l'écran du gérant (ADM-06, ADM-07).**
 
-  **Qui : Théo — fusionner la PR quand la CI est verte, puis regarder l'écran en ligne.**
+  **Qui : Théo — regarder l'écran « Tournées » en ligne sur un vrai téléphone ; Claude — ensuite clore et archiver.**
 
   **En cours : Théo.**
 
@@ -102,6 +102,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **PR vers `base` ouverte (29 décembre 2026, demande de Théo)**, après intégration des PR #159 et #160 : types, lint et tests relancés, sortie 0 (1 141 tests, 0 échec). Tournée dépliée montrée seule sur la carte : vu sur la capture de l'E2E.
   - **Recette navigateur (29 décembre 2026, Claude, compte gérant de démo, aucune écriture)** : 36/36 sur ordinateur clair, ordinateur sombre, téléphone 390 px et option « Tournées automatiques » absente (simulée dans le navigateur) : déplier, replier, « Tout déplier », « Tout replier », clavier, rechargement ; bouton désactivé avec cadenas et explication. Aucune erreur de console.
   - **Défaut trouvé et corrigé** : sur téléphone, une tournée dépliée dépassait à droite (533 px pour un écran de 390). Grille bornée dans `rounds-content.tsx` ; remesuré tout déplié à 360, 390, 768, 1 024, 1 280 et 1 536 px : plus de débordement. Ensuite types, lint et tests verts (1 141 tests, 0 échec), E2E `tour1-recette` 5/5.
+  - **En ligne (29 décembre 2026)** : PR #162 fusionnée à la demande de Théo (`474e6bbb`, CI verte), mise en ligne automatique réussie ; accueil, connexion et `/api/health` en 200 sur `annona.pro` et `annona-gray.vercel.app`. Écran connecté pas encore ouvert sur le site.
   - **Non vérifié** : vrai téléphone, vraie entreprise sans l'option. Le thème sombre n'existe pas sur téléphone (décision du 30 octobre 2026).
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
