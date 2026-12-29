@@ -240,7 +240,7 @@ export function RoundsContent() {
                           ) : null}
                         </div>
                         {slotRounds.length === 0 ? <p className="text-sm text-muted-foreground">{t.empty}</p> : null}
-                        <div className="grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+                        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                           {slotRounds.map((round) => (
                             <RoundCard
                               key={round.id}
