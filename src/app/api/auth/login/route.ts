@@ -9,6 +9,7 @@ import {
   getDashboardPathForRole,
   UserNotProvisionedError,
 } from "@/domains/auth/auth.service";
+import { toSessionUser } from "@/domains/auth/session-user";
 import { extractPermissionSlugs } from "@/domains/user/user.service";
 import {
   LOGIN_BUSY_MESSAGE,
@@ -110,7 +111,7 @@ export async function POST(request: Request) {
     const permissions = extractPermissionSlugs(user);
 
     return NextResponse.json({
-      user,
+      user: toSessionUser(user),
       permissions,
       redirectTo: getDashboardPathForRole(user.role.systemRole),
     });

@@ -9,6 +9,7 @@ import type { UserWithRole, UserStatus, CompanyStatus, SystemRole } from "../src
 import * as access from "../src/lib/auth/account-access";
 import * as rbac from "../src/lib/permissions/rbac";
 import * as authService from "../src/domains/auth/auth.service";
+import * as sessionUserModule from "../src/domains/auth/session-user";
 import * as userService from "../src/domains/user/user.service";
 import * as authValidation from "../src/lib/validations/auth";
 import * as normalize from "../src/lib/auth/normalize-email";
@@ -34,7 +35,7 @@ function user(role: SystemRole = "ADMIN"): UserWithRole {
     status: "ACTIVE", companyId: "a", roleId: "r", createdAt: new Date(), updatedAt: new Date(),
     settings: {},
     role: { id: "r", name: "Role", slug: "role", systemRole: role, isSystem: true, permissions: [{ slug: "users:read" }, { slug: "orders:read" }] },
-    company: { id: "a", status: "ACTIVE" },
+    company: { id: "a", name: "Fournil A", status: "ACTIVE", timezone: "Europe/Paris", createdAt: new Date() },
   } as UserWithRole;
 }
 test("statuts : seuls compte ACTIVE et entreprise ACTIVE/TRIAL sont admis", () => {
@@ -182,6 +183,7 @@ test("routes connexion et synchronisation : compte actif accepté, suspension re
       "@/services/supabase/admin": { createAdminClient: () => assert.fail("unexpected admin call") },
       "@/domains/auth/login-rate-limit.service": { startLoginAttempt: async () => ({ allowed: true, attempt: null }), settleLoginAttempt: async () => {} },
       "@/lib/security/request-source": { requestSourceFromHeaders: () => "test-source" },
+      "@/domains/auth/session-user": sessionUserModule,
       "@/domains/auth/auth.service": { ...authService, syncUserFromSupabase: async () => structuredClone(current) },
       "@/domains/user/user.service": { ...userService, getUserPermissions: async () => userService.extractPermissionSlugs(current) },
     }).POST;

@@ -59,6 +59,7 @@ export interface Company {
   city?: string | null;
   country?: string | null;
   status: CompanyStatus;
+  timezone: string;
   settings?: unknown;
   createdAt: Date;
   updatedAt: Date;
