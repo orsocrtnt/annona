@@ -37,7 +37,7 @@ Créer `.env.local` seulement s'il n'existe pas. `npm ci` utilise le lockfile et
 
 - `AUTH_EMAIL_LINKS_ENABLED=true` seulement après configuration complète décrite dans `AUTH_EMAIL_SETUP.md` ;
 - `RESEND_API_KEY`, `MAIL_FROM` ou `EMAIL_FROM` pour les notifications e-mail ;
-- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CHECKOUT` (interrupteur des nouveaux abonnements : `on` ou `off`) et `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (pas encore utilisée par le code) pour le paiement de l'abonnement (STRIPE-1). Clé de test partout ; clé réelle acceptée seulement si `VERCEL_ENV=production`. Voir « Paiement réel des abonnements » ;
+- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CHECKOUT` (interrupteur des nouveaux abonnements : `on` ou `off` ; vide = fermé sur le site en production, même avec une clé de test, et ouvert ailleurs) et `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (pas encore utilisée par le code) pour le paiement de l'abonnement (STRIPE-1). Clé de test partout ; clé réelle acceptée seulement si `VERCEL_ENV=production`. Voir « Paiement réel des abonnements » ;
 - `OPS_ALERT_RECIPIENT` pour recevoir les alertes par e-mail, une fois par jour et par type de panne (vide : `EMAIL_TEST_RECIPIENT`, sinon aucun e-mail) ;
 - `OPS_ALERT_WEBHOOK_URL` et `OPS_ALERT_WEBHOOK_TOKEN` pour le canal d'incident générique ;
 - variables `NEXT_PUBLIC_MAP_*` et `GEOCODING_URL` pour remplacer les fournisseurs d'essai ; `DRIVE_ROUTE_IGN_URL` (recommandé : `https://data.geopf.fr/navigation/itineraire`) ou `DRIVE_ROUTE_OSRM_URL` (OSRM privé) pour les itinéraires, calculés par le serveur seulement ;

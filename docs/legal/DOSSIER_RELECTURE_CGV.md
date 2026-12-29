@@ -17,7 +17,7 @@ Annona n'est ni vendeur, ni acheteur, ni transporteur : la vente se fait entre l
 
 ## 2. Qui édite Annona
 
-Carotenuto - Marchetti Orso, entrepreneur individuel (EI), 10 traverse de la Gaye, 13009 Marseille, France. SIREN 952 788 123. TVA non applicable, article 293 B du CGI. Adresse de contact : contact@annona.pro. Le numéro de téléphone n'est pas encore publié.
+Carotenuto - Marchetti Orso, entrepreneur individuel (EI), 10 traverse de la Gaye, 13009 Marseille, France. SIREN 952 788 123. TVA non applicable, article 293 B du CGI. Adresse de contact : contact@annona.pro. Le téléphone figure dans les mentions légales.
 
 ## 3. Le parcours d'un abonné
 
