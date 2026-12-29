@@ -16,6 +16,7 @@ import {
   startLoginAttempt,
   type LoginAttemptKeys,
 } from "../src/domains/auth/login-rate-limit.service";
+import * as sessionUserModule from "../src/domains/auth/session-user";
 import * as limiter from "../src/domains/auth/login-rate-limit.service";
 
 // SEC-2 : limitation des échecs de connexion. Chaque tentative est réservée (comptage puis
@@ -245,6 +246,7 @@ function loadLoginRoute(options: { blocked?: number; busy?: boolean; signIn: "ok
     "@/lib/security/request-source": { requestSourceFromHeaders: () => "203.0.113.10" },
     "@/domains/onboarding/onboarding.service": { resolveOnboardingLoginPath: async (_user: unknown, path: string) => path },
     "@/domains/auth/auth.service": { syncUserFromSupabase: async () => user, getDashboardPathForRole: () => "/portal", UserNotProvisionedError: class extends Error {} },
+    "@/domains/auth/session-user": sessionUserModule,
     "@/domains/user/user.service": { extractPermissionSlugs: () => [], getUserByAuthId: async () => null, updateLastLogin: async () => undefined },
   };
   const module = { exports: {} as { POST: (request: Request) => Promise<Response> } };

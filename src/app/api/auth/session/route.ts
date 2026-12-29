@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { toSessionUser } from "@/domains/auth/session-user";
 import { getServerAuth } from "@/lib/api/server-auth";
 
 export async function GET() {
@@ -10,7 +11,7 @@ export async function GET() {
     }
 
     return NextResponse.json({
-      user: auth.user,
+      user: toSessionUser(auth.user),
       permissions: auth.permissions,
     });
   } catch {

@@ -185,6 +185,7 @@ test("connexion : e-mail non confirmé refusé sans appel administrateur", async
     "@/services/supabase/server": { createClient: async () => ({ auth: { signInWithPassword: async () => ({ data: { user: null }, error: { code: "email_not_confirmed" } }) } }) },
     "@/domains/auth/login-rate-limit.service": { startLoginAttempt: async () => ({ allowed: true, attempt: null }), settleLoginAttempt: async () => {} },
     "@/lib/security/request-source": { requestSourceFromHeaders: () => "test-source" },
+    "@/domains/auth/session-user": {},
     "@/domains/auth/auth.service": {}, "@/domains/user/user.service": {},
   });
   assert.equal((await POST(new Request("http://local", { method: "POST", body: JSON.stringify({ email: "test@example.com", password: "TestLocal123!" }) }))).status, 401);

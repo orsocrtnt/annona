@@ -1,17 +1,18 @@
 "use client";
 
-import { useMemo } from "react";
-import { hasOption, readCompanyPlan, type CompanyPlan, type PlanOptionKey } from "@/domains/company/plan";
+import type { PlanOptionKey } from "@/domains/company/plan";
+import type { SessionCompany } from "@/domains/auth/session-user";
 import { useAuthStore } from "@/stores/auth.store";
 
-/** STRIPE-1 : offre de l'entreprise connectée, lue dans la session (`user.company.settings.plan`). */
-export function useCompanyPlan(): CompanyPlan {
-  const settings = useAuthStore((state) => state.user?.company?.settings);
-  return useMemo(() => readCompanyPlan(settings), [settings]);
+/**
+ * Option lue dans la session. Le serveur a déjà validé l'offre (`toSessionUser`) et un livreur ne reçoit que
+ * l'option de son écran : `readCompanyPlan`, qui attend l'offre entière, la croirait absente et ouvrirait tout.
+ */
+export function sessionHasOption(company: SessionCompany | null | undefined, key: PlanOptionKey): boolean {
+  return company?.settings?.plan?.options?.[key] !== false;
 }
 
-/** Option incluse dans l'offre de l'entreprise connectée (tout est inclus sans offre enregistrée). */
+/** STRIPE-1 : option incluse dans l'offre de l'entreprise connectée (tout est inclus sans offre enregistrée). */
 export function useHasOption(key: PlanOptionKey): boolean {
-  const settings = useAuthStore((state) => state.user?.company?.settings);
-  return useMemo(() => hasOption({ settings }, key), [settings, key]);
+  return useAuthStore((state) => sessionHasOption(state.user?.company, key));
 }

@@ -72,8 +72,10 @@ function isOpenWrite({ method, path }: RequestLine): boolean {
 }
 
 /** Le client d'un fournisseur n'a pas à connaître l'état de son abonnement. */
+export const CLIENT_READ_ONLY_MESSAGE = "Les commandes en ligne sont fermées pour le moment. Contactez votre fournisseur.";
+
 export function readOnlyMessage(role: string, reason: ReadOnlyReason): string {
-  if (role === "MERCHANT") return "Les commandes en ligne sont fermées pour le moment. Contactez votre fournisseur.";
+  if (role === "MERCHANT") return CLIENT_READ_ONLY_MESSAGE;
   const what = reason === "TRIAL_ENDED" ? "essai" : "abonnement";
   if (role === "ADMIN") return `Votre ${what} est terminé : Annona est en lecture seule. Choisissez une offre dans Paramètres › Abonnement pour reprendre.`;
   return `L'${what} de votre entreprise est terminé : Annona est en lecture seule. Parlez-en à votre gérant.`;
