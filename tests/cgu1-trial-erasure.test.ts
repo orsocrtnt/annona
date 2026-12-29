@@ -121,23 +121,26 @@ test("CGU-1 ENF-04 : ce qui interdit toute annonce et toute suppression d'un ess
     ["démo publique", null, trial({ id: "demopool_01_company" })],
     ["ancienne démo ou seed", null, trial({ settings: { demo: true } })],
     ["offre réglée par l'équipe", null, trial({ settings: plan({ source: "manual" }) })],
-    ["abonnement payé", null, trial({ status: "ACTIVE", settings: plan({ source: "stripe", stripeSubscriptionId: "sub", subscriptionStatus: "active" }) })],
+    ["abonnement payé", null, trial({ status: "ACTIVE", settings: plan({ source: "stripe", mode: "live", stripeSubscriptionId: "sub", subscriptionStatus: "active" }) })],
     ["suspendue", null, trial({ status: "SUSPENDED" })],
     ["désactivée", null, trial({ status: "INACTIVE" })],
     ...["incomplete", "incomplete_expired", "past_due", "unpaid", "active", "paused", "statut_inconnu"].map((subscriptionStatus): [string, string, Row] => [
-      `abonnement ${subscriptionStatus}`, "SUBSCRIPTION_OPEN", trial({ settings: plan({ source: "stripe", stripeSubscriptionId: "sub", subscriptionStatus }) }),
+      `abonnement ${subscriptionStatus}`, "SUBSCRIPTION_OPEN", trial({ settings: plan({ source: "stripe", mode: "live", stripeSubscriptionId: "sub", subscriptionStatus }) }),
     ]),
-    ["abonnement sans statut", "SUBSCRIPTION_OPEN", trial({ settings: plan({ source: "stripe", stripeSubscriptionId: "sub" }) })],
+    ["abonnement sans statut", "SUBSCRIPTION_OPEN", trial({ settings: plan({ source: "stripe", mode: "live", stripeSubscriptionId: "sub" }) })],
+    // STRIPE-1 : compte Stripe de test, ou offre d'avant le passage en réel (mode absent).
+    ["abonnement de test résilié", "SUBSCRIPTION_TEST", trial({ settings: plan({ source: "stripe", mode: "test", stripeSubscriptionId: "sub", subscriptionStatus: "canceled" }) })],
+    ["abonnement de test terminé", "SUBSCRIPTION_TEST", trial({ status: "ACTIVE", settings: plan({ source: "stripe", stripeSubscriptionId: "sub", subscriptionStatus: "canceled", endedAt: "2026-12-30T10:00:00.000Z" }) })],
     ["offre illisible", "PLAN_UNREADABLE", trial({ settings: { plan: { tier: "ancien", billing: { source: "manual" } } } })],
     ["paiement commencé (client Stripe créé)", "PAYMENT_PENDING", trial({ settings: plan({ source: "default", stripeCustomerId: "cus", updatedAt: "2027-04-20T10:00:00.000Z" }) })],
     ["CGV acceptées avant de payer", "PAYMENT_PENDING", trial({ settings: { termsAccepted: [{ document: "cgv", version: "2026-12-29", acceptedAt: "2027-04-20T10:00:00.000Z", userId: "boss" }] } })],
     ["date de paiement illisible", "PAYMENT_PENDING", trial({ settings: plan({ source: "default", updatedAt: "hier" }) })],
     [
-      "offre de l'équipe recouverte par un paiement terminé", "TEAM_OFFER", trial({ settings: plan({ source: "stripe", subscriptionStatus: "canceled" }) }),
+      "offre de l'équipe recouverte par un paiement terminé", "TEAM_OFFER", trial({ settings: plan({ source: "stripe", mode: "live", subscriptionStatus: "canceled" }) }),
       [{ id: "log", companyId: "A", actorId: null, entityType: "CompanyPlan", after: { source: "manual" } }],
     ],
     [
-      "offre de l'équipe posée sur un paiement terminé", "TEAM_OFFER", trial({ settings: plan({ source: "stripe", subscriptionStatus: "canceled" }) }),
+      "offre de l'équipe posée sur un paiement terminé", "TEAM_OFFER", trial({ settings: plan({ source: "stripe", mode: "live", subscriptionStatus: "canceled" }) }),
       [{ id: "log", companyId: "A", actorId: "team", entityType: "CompanyPlan", after: { source: "stripe" } }],
     ],
   ];
@@ -173,7 +176,7 @@ test("CGU-1 ENF-04 : offre prise ou paiement commencé après l'avis, rien ne pa
   const paid = world();
   await paid.passes("2027-02-20", "2027-03-10");
   assert.equal(paid.sent.length, 1);
-  Object.assign(paid.company(), { status: "ACTIVE", settings: plan({ source: "stripe", stripeSubscriptionId: "sub", subscriptionStatus: "active" }) });
+  Object.assign(paid.company(), { status: "ACTIVE", settings: plan({ source: "stripe", mode: "live", stripeSubscriptionId: "sub", subscriptionStatus: "active" }) });
   assert.equal(await paid.passes("2027-03-11", "2027-08-01"), null);
   assert.equal(paid.sent.length, 1);
 
@@ -227,7 +230,7 @@ test("CGU-1 ENF-04 : le délai complet ne vaut que pour l'essai et ne raccourcit
 
 /** Abonnement terminé le 28 décembre 2026. */
 const ended = (billing: Row = {}, more: Row = {}) =>
-  trial({ status: "ACTIVE", settings: plan({ source: "stripe", stripeSubscriptionId: "sub", subscriptionStatus: "canceled", endedAt: "2026-12-28T10:00:00.000Z", ...billing }), ...more });
+  trial({ status: "ACTIVE", settings: plan({ source: "stripe", mode: "live", stripeSubscriptionId: "sub", subscriptionStatus: "canceled", endedAt: "2026-12-28T10:00:00.000Z", ...billing }), ...more });
 
 test("CGU-1 ENF-04 : accès coupé puis rétabli entre l'avis et l'échéance, sept jours pleins recommencent", async () => {
   // L'entreprise, puis le compte du gérant ; essai et abonnement terminé.

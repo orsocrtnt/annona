@@ -11,6 +11,7 @@ import { lastAcceptance } from "@/domains/legal/terms";
  * - `ACCESS_CLOSED` : entreprise suspendue ou désactivée par l'équipe, son gérant ne peut pas récupérer ses données ;
  * - `TEAM_ACCOUNT` : l'entreprise porte un compte de l'équipe Annona ;
  * - `PLAN_UNREADABLE` : offre enregistrée illisible, elle pourrait être payée ;
+ * - `SUBSCRIPTION_TEST` : l'abonnement vient du compte Stripe de test, personne n'a vraiment été client ni prévenu ;
  * - `SUBSCRIPTION_OPEN` : un abonnement existe encore chez Stripe (impayé, premier paiement en attente…) ;
  * - `PAYMENT_PENDING` : paiement commencé ou offre modifiée il y a moins de `PAYMENT_QUIET_DAYS` jours ;
  * - `TEAM_OFFER` : essai pour lequel l'équipe a déjà réglé une offre à la main ;
@@ -20,6 +21,7 @@ export type ErasureBlocker =
   | "ACCESS_CLOSED"
   | "TEAM_ACCOUNT"
   | "PLAN_UNREADABLE"
+  | "SUBSCRIPTION_TEST"
   | "SUBSCRIPTION_OPEN"
   | "PAYMENT_PENDING"
   | "TEAM_OFFER"
@@ -63,9 +65,11 @@ export async function erasureStateBlocker(
   if (await db.user.count({ where: { companyId: company.id, roleId: { in: teamRoles.map((role) => role.id) } } })) return "TEAM_ACCOUNT";
   if (planUnreadable(company.settings)) return "PLAN_UNREADABLE";
   const { billing } = readCompanyPlan(company.settings);
-  // Tout statut Stripe autre que « terminé », même inconnu, bloque. Un premier paiement expiré
-  // (`incomplete_expired`) bloque aussi : la page de paiement refuse encore d'en ouvrir un autre, le gérant ne pourrait rien sauver.
   const neverPaid = !billing.stripeSubscriptionId && !billing.subscriptionStatus;
+  // Mode absent : offre d'avant le passage en réel, donc de test (`plan.ts`).
+  if (!neverPaid && billing.mode !== "live") return "SUBSCRIPTION_TEST";
+  // Tout statut Stripe autre que « terminé », même inconnu, bloque ; un premier paiement refusé ou expiré
+  // (`incomplete_expired`) aussi, par prudence : l'équipe regarde.
   if (billing.subscriptionStatus !== "canceled" && !(reason === "TRIAL_ENDED" && neverPaid)) return "SUBSCRIPTION_OPEN";
   if (isRecent(billing.updatedAt, now) || isRecent(lastAcceptance("cgv", company.settings)?.acceptedAt, now)) return "PAYMENT_PENDING";
   if (reason === "TRIAL_ENDED" && (await teamOffer(db, company.id))) return "TEAM_OFFER";

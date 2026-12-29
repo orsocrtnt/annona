@@ -20,7 +20,7 @@ const ENDED_AT = "2026-12-28T10:00:00.000Z";
 function company(billing: Row = {}, more: Row = {}) {
   return {
     id: "A", name: "Fournil A", status: "ACTIVE", createdAt: at("2026-06-01T08:00:00Z"), updatedAt: at("2026-12-28T10:00:00Z"), timezone: "Europe/Paris",
-    settings: { plan: { tier: "start", options: allOptions(false), billing: { source: "stripe", subscriptionStatus: "canceled", endedAt: ENDED_AT, ...billing } } },
+    settings: { plan: { tier: "start", options: allOptions(false), billing: { source: "stripe", mode: "live", subscriptionStatus: "canceled", endedAt: ENDED_AT, ...billing } } },
     ...more,
   };
 }
