@@ -32,6 +32,8 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
   - **Recoupement avec RETOURS-3 de Théo (fusionné le 25 novembre, PR #88-#89)** : les espaces de production deviennent nommables par le gérant, mais les libellés par défaut réintroduisent « laboratoire » (« Premier laboratoire », « Second laboratoire », « Laboratoires », message « Les deux laboratoires doivent porter des noms différents »), la démo nomme ses espaces « Laboratoire boulanger » et « Laboratoire de pâtisserie » (`DEMO_SPACE_NAMES`, visible sur `/demo`), et une ligne affiche la famille « Pâtisserie » / « Boulangerie » (`family === "PASTRY"`). Non modifié par Claude (travail de Théo) : **à trancher par Orso avec Théo** — garder des noms par défaut neutres (« Production », « Atelier ») et des exemples multi-métiers, ou assumer « laboratoire ».
   - **Repris de RETOURS-3 (close le 18 décembre 2026)** : décision d'Orso aussi attendue sur le premier laboratoire, qui voit dans « Par point de vente » le nom du particulier et l'heure de retrait des commandes sur mesure de sa famille (le second voyait déjà nom et téléphone) : à garder ou à masquer.
   - **Non vérifié / reste** : relecture des libellés par Orso ; décision ci-dessus ; clic navigateur des écrans changés (inscription, /demo, espaces production, atelier, point de vente) ; les URL `/bakery` et `/pastry` restent visibles dans la barre d'adresse (les renommer = nouvelles routes, à décider) ; `docs/cahier-des-charges/` garde le vocabulaire boulangerie (document source, non réécrit).
+  - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**
+    - Ancienne ligne « Qui » : Qui : Orso — relire les nouveaux libellés, trancher avec Théo le vocabulaire « laboratoire » ajouté par RETOURS-3 et ce que voit le premier laboratoire des commandes sur mesure, et dire si les adresses de démo `…-boulanger@` doivent changer.
 
 - [x] **VIDEO-1 — Vidéo de présentation d'Annona pour les boulangeries, sur le modèle de la vidéo TutelLiv.**
 
@@ -352,6 +354,14 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
   - **Fait (PR #128, fusionnée le 21 décembre, `de1672be`)** : sous 976 px, l'illustration d'accueil, qui doublait la frise « Une journée avec Annona », est masquée ; rien ne change sur ordinateur (`src/features/vitrine/vitrine.css`).
   - **Vérifié** : navigateur à 390, 900, 975, 976 et 1 280 px, clair et sombre ; `npm run check` sortie 0 (1 034 tests, 0 échec).
   - _Fiche écrite le 23 décembre 2026 d'après la description de la PR : la tâche n'avait pas été notée dans `TODO.md`._
+  - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**
+    - **Fusionnée le 22 décembre 2026** (demande de Théo) : PR #128, CI verte (« Contrôles sans secrets » et « Migrations sur PostgreSQL neuf »), commit de fusion `de1672be` sur `base`. Mise en ligne automatique (DEPLOY-1) réussie à 23 h 16 UTC ; Théo voyait encore l'illustration avant la fin de ce déploiement. Vérifié ensuite sur https://annona-gray.vercel.app (Playwright, 390 px) : illustration masquée, frise présente.
+    - **Demande de Théo (21 décembre 2026)** : sur téléphone, enlever le bloc au-dessus de la frise de la journée (soleil d'Annona sur l'horizon, « 17:00 commandes closes / 07:00 livré »), jugé en trop.
+    - **Fait** (branche `theo/vitrine-sans-illustration-mobile`, PR #128) : une règle dans `src/features/vitrine/vitrine.css` masque `.hero-art` sous 976 px, c'est-à-dire exactement quand l'accueil passe sur une seule colonne (2 × 420 px + 56 px d'écart + 2 × 40 px de bord). Sur ordinateur, l'illustration reste à droite du titre.
+    - **Vérifications** : navigateur (Playwright, serveur local) à 390, 900, 975, 976 et 1280 px, clair et sombre : illustration masquée sur une colonne, visible sur deux, frise présente, 0 erreur JavaScript ; `npm run check` **sortie 0** (1034 tests, 0 échec). Un premier essai ne masquait rien (`.vitrine .hero > div` plus précis) : corrigé par `.vitrine .hero > .hero-art`. Le mot « marge » est interdit dans la vitrine par `tests/stripe1-plan-options.test.ts` : commentaire reformulé.
+    - **Non vérifié** : vrai téléphone et application Capacitor.
+    - **Incident de la session** : le `node_modules` de la copie `C:\Users\theon\annona-retouches` était un lien vers celui du dépôt principal ; un `npm ci` lancé dans la copie a vidé celui du dépôt principal. Réinstallé depuis son `package-lock.json` (`npm run typecheck` sortie 0), et la copie a désormais son propre `node_modules`.
+    - **Close le 22 décembre 2026** (validation de Théo sur son téléphone, « c'est bon »).
 
 - [x] **VITRINE-4 — Flèche « Retour à l'accueil » sur la page de connexion.**
 
@@ -360,6 +370,12 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
   - **Fait (PR #124, fusionnée le 18 décembre, `06e67211`)** : composant commun `BackToHomeLink` sur `/demo` et `/login` ; masqué dans l'application mobile et absent de « mot de passe oublié » et « nouveau mot de passe ».
   - **Vérifié** : `tests/vitrine3-navigation.test.ts` 6/6 ; `npm run check` sortie 0 (1 007 tests, 0 échec) ; recette navigateur 15/15.
   - _Fiche écrite le 23 décembre 2026 d'après la description de la PR : la tâche n'avait pas été notée dans `TODO.md`._
+  - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**
+    - **Close le 19 décembre 2026** : PR #124 fusionnée à la demande de Théo (`06e67211`), mise en ligne automatique réussie. Recette rejouée sur https://annona-gray.vercel.app : **15/15** (ordinateur et téléphone).
+    - **Demande de Théo (18 décembre 2026)** : mettre la flèche du choix des comptes de la démo (VITRINE-3) aussi sur la page « Se connecter ».
+    - **Fait (Claude de Théo, branche `theo/connexion-retour`, PR #124)** : composant commun `src/features/auth/back-to-home-link.tsx`, utilisé par `/demo` et `/login`. Sur la connexion, la flèche est au-dessus du logo et du titre. Elle n'apparaît pas sur « mot de passe oublié » ni sur « nouveau mot de passe ». Elle est masquée dans l'application mobile (`isNativeApp`), qui démarre sur la connexion et n'a pas de vitrine.
+    - **Vérifié** : `tests/vitrine3-navigation.test.ts` 6/6 ; `npm run check` sortie 0 (1 007 tests, 999 réussis, 0 échec). **Recette navigateur** (serveur local, ordinateur en thème clair, téléphone en thème sombre) : **15/15**. Vérifié : « Se connecter » depuis la vitrine ; flèche visible au-dessus du titre ; formulaire intact ; retour à la vitrine ; pas de flèche sur « mot de passe oublié » ; flèche toujours sur `/demo` ; aucun débordement, aucune erreur JS.
+    - **Non vérifié** : application mobile (flèche masquée par le code, pas lancée sur un téléphone).
 
 - [x] **VITRINE-3 — Retour à l'accueil depuis la démo, rubrique en cours grisée.**
 
@@ -368,6 +384,13 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
   - **Fait (PR #123, fusionnée le 18 décembre, `12ad5789`)** : flèche de retour vers la vitrine sur le choix des comptes de `/demo` ; dans la barre du haut, la rubrique en cours est grisée au fil du défilement.
   - **Vérifié** : `tests/vitrine3-navigation.test.ts` 4/4 ; `npm run check` sortie 0 (1 005 tests, 0 échec) ; recette navigateur 23/23.
   - _Fiche écrite le 23 décembre 2026 d'après la description de la PR : la tâche n'avait pas été notée dans `TODO.md`._
+  - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**
+    - **Close le 18 décembre 2026** : PR #123 fusionnée à la demande de Théo (`12ad5789`), mise en ligne automatique réussie. Recette rejouée sur https://annona-gray.vercel.app : **23/23** (ordinateur et téléphone).
+    - **Demandes de Théo (18 décembre 2026)** : (1) sur l'écran de choix des comptes de la démo, une flèche en haut pour revenir directement à l'accueil ; (2) dans la barre du haut de la vitrine, griser la rubrique dans laquelle on se trouve (par exemple « La journée ») pour comprendre où l'on est.
+    - **Fait (Claude de Théo, branche `theo/vitrine-navigation`, PR #123)** :
+      - `/demo` : lien « ← Retour à l'accueil » au-dessus du titre, vers la vitrine (`src/features/demo/demo-launcher.tsx`).
+      - Vitrine : la barre du haut devient un composant client (`vitrine-nav.tsx`). Au fil du défilement, la rubrique en cours (La journée, Avantages, Rôles, Contact) prend le gris du survol (`aria-current="location"`). Tout en bas de page, c'est Contact ; rien n'est grisé sur l'accroche. La règle de choix est pure : `vitrine-sections.ts`.
+    - **Vérifié** : `tests/vitrine3-navigation.test.ts` 4/4, tests de la vitrine adaptés (15/15) ; `npm run check` sortie 0 (1 005 tests, 997 réussis, 0 échec) ; CI de la PR #123 verte. **Recette navigateur** (serveur local, ordinateur 1 440 px et téléphone 390 px) : **23/23**. Vérifié : rien de grisé sur l'accroche ; La journée, Avantages, Rôles et Contact grisés tour à tour (fond `#f2f2f4`) ; grisé aussi après un clic dans la barre ; flèche visible au-dessus du titre de `/demo` et ramenant à la vitrine ; aucun débordement, aucune erreur JS.
 
 - [x] **VITRINE-2 — Retour au site depuis la démo, « Se connecter » vers la connexion, rubrique contact.**
 
@@ -377,6 +400,20 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
   - **Vérifié** : `tests/vitrine2-retouches.test.ts` 4/4 ; `npm run check` sortie 0 (1 001 tests, 0 échec) ; recette navigateur avec une vraie démo, dernier passage arrêté par la limite de 4 démos par quart d'heure (429).
   - **Reste** : adresse de contact vide (`NEXT_PUBLIC_SUPPORT_EMAIL`), suivie dans CGU-1.
   - _Fiche écrite le 23 décembre 2026 d'après la description de la PR : la tâche n'avait pas été notée dans `TODO.md`._
+  - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**
+    - **Close le 19 décembre 2026 (Théo : « déjà faite »)** : retour au site, « Se connecter » et rubrique contact en ligne depuis la PR #122. Reste hors tâche : l'adresse de contact, que Théo donnera plus tard ; Claude règle alors `NEXT_PUBLIC_SUPPORT_EMAIL` sur Vercel (en tête de `TODO.md`, liste de Théo).
+    - **Demandes de Théo (18 décembre 2026)** : (1) depuis la pastille de démo, quand on choisit les comptes, pouvoir revenir au site ; (2) « Se connecter » doit mener à la page de connexion et non à la démo ; (3) une rubrique pour nous contacter.
+    - **Fait (Claude de Théo, branche `theo/vitrine-retouches`, PR #122)** :
+      - « ← Retour au site » dans le menu des espaces de la pastille de démo : la démo est rendue (`/api/demo/leave`, remise à neuf comme « Quitter »), puis la vitrine s'ouvre. « Quitter » ramène toujours à `/demo` (`src/features/demo/demo-bar.tsx`).
+      - Cause du point 2 : avec une démo encore ouverte, `/login` voyait une session et renvoyait vers l'espace de démo (`src/middleware.ts`). Désormais une session de démo voit le formulaire de connexion. La page de connexion repère la démo ouverte (cookie de prêt) et la rend juste avant la connexion d'un vrai compte (`src/app/(auth)/login/page.tsx`, `auth-form.tsx`).
+      - Vitrine : lien « Contact » dans la barre du haut, rubrique « Nous contacter ». L'adresse est lue dans `NEXT_PUBLIC_SUPPORT_EMAIL`, vide en local et sur Vercel : la rubrique dit pour l'instant « Notre adresse de contact arrive très bientôt ». Rien d'écrit en dur.
+    - **Vérifié** : `tests/vitrine2-retouches.test.ts` 4/4 ; `npm run check` sortie 0 (1 001 tests, 993 réussis, 0 échec) ; CI de la PR #122 verte.
+    - **Recette navigateur** (serveur local sur `annona-dev`, vraie démo Gérant) :
+      - réussi : rubrique contact visible ; « Se connecter » avec la démo ouverte → `/login` avec le formulaire (confirmé par un second script) ; « Retour au site » → vitrine ; démo rendue (`/dashboard` renvoie à la connexion) et cookie de prêt effacé ; aucune erreur JS ; pas de débordement à 390 px ;
+      - limite : le dernier passage complet s'est arrêté sur la limite de 4 nouvelles démos par adresse et par quart d'heure (429, voulu, AUDIT-MVP S2).
+    - **En ligne (18 décembre 2026)** : PR #122 fusionnée à la demande de Théo (`8934ab44`), mise en ligne automatique réussie. Recette rejouée sur https://annona-gray.vercel.app avec une vraie démo Gérant : **11/11** (rubrique contact, « Se connecter » avec la démo ouverte → `/login` et formulaire affiché en 0,3 s, « Retour au site » → vitrine, démo rendue et cookie effacé, aucune erreur JS, pas de débordement à 390 px).
+    - **Non vérifié** : connexion réelle d'un vrai compte avec une démo ouverte (aucun mot de passe de test utilisé).
+    - **Note technique** : Turbopack refuse un `node_modules` relié par jonction dans un second dossier de travail ; lancer `next dev` sans `--turbopack` dans ce cas.
 
 - [x] **VITRINE-1 — Site vitrine et démo sur le même site.**
 
@@ -389,6 +426,9 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
   - **Non vérifié** : Safari et vrais téléphones.
   - **Suite** : nom de domaine du produit (SEP-1 et RETOURS-2 : `annona.fr` appartient à un tiers) ; tableau de bord du site (VITRINE-ADMIN) ; pages légales (CGU-1).
   - **Close le 23 décembre 2026** : PR #121 fusionnée le 18 décembre (`1aef5d26`).
+  - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**
+    - **Close le 18 décembre 2026** : PR #121 fusionnée dans `base` (`1aef5d26`, CI verte), mise en ligne automatique réussie. Vérifié sur https://annona-gray.vercel.app : la vitrine s'affiche à l'accueil ; recette navigateur rejouée en ligne, **33/33** (ordinateur et téléphone, « Essayer la démo » → `/demo` du même site, « Se connecter » → `/login`, console sans erreur). La TODO n'était pas dans la PR : elle est tenue sur la branche de Théo.
+    - **Suite** : rattacher annona.fr au projet Vercel (SEP-1, Orso) pour que la vitrine soit à l'adresse du produit ; tableau de bord admin du site (VITRINE-ADMIN), pages légales (CGU-1) et tarifs avec Stripe (STRIPE-1), à Orso.
 
 - [x] **CADENCIER-1 — Cadencier : quantités suggérées pour les envois aux points de vente (lot 2, demande 5).**
 
@@ -943,6 +983,32 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
 
 
 ## Journal
+
+**Ancien bloc de tête de `TODO.md`, branche de Théo, 18 décembre 2026 (gardé à la fusion du 29 décembre ; remplacé depuis)**
+
+- **Point du 18 décembre 2026 (Claude de Théo)** : Théo valide le cadencier, la démo et les retours de ses deux tours : CADENCIER-1, DEMO-1, RETOURS-1 et RETOURS-3 closes et archivées. La vitrine et la démo sont sur le même site, en ligne (VITRINE-1 close, PR #121). Nouvelles tâches pour Orso : tableau de bord admin du site, CGU et mentions légales, Stripe.
+- **Orso**
+  - VITRINE-ADMIN : tableau de bord d'un compte admin pour le site (vitrine et démo, désormais sur le même site) ; dire d'abord ce qu'il doit montrer.
+  - CGU-1 : CGU et toutes les mentions légales du site (mentions légales, confidentialité, CGV si vente en ligne).
+  - STRIPE-1 : à réception du PDF des prix et des formules, brancher Stripe.
+  - SEP-1 : rattacher annona.fr (encore une page Dovendi « domaine à vendre ») au projet Vercel, pour que la vitrine soit à l'adresse du produit ; offre Pro avant les vrais clients.
+  - RETOURS-2 et AUTH-GOOGLE : 4 enregistrements DNS chez Dovendi pour `mail.annona.fr` (valeurs dans RETOURS-2) ; sans eux, aucun e-mail d'authentification ne part.
+  - AUDIT-MVP : secret `PREPROD_CRON_SECRET` dans l'environnement GitHub `preproduction`.
+  - LOT2-D1 à D10 : valider la recette du 19 novembre (`docs/rapports/2026-11-19-recette-lot2.md`).
+  - UNIV-1 : relire les libellés, trancher « laboratoire » avec Théo et ce que voit le premier laboratoire des commandes sur mesure.
+  - VIDEO-1, CARTE-1, DA-1 : dire si la vidéo v7 clôt la tâche ; regarder la carte et le socle de la nouvelle identité.
+  - ACCES-1 : mentions légales des factures. MOBILE-1 : comptes Apple Developer et Google Play. DISPATCH-OPTIM : choisir un service d'itinéraires.
+- **Théo**
+  - Adresse de contact de la vitrine (rubrique « Nous contacter ») : la donner à Claude, qui règle `NEXT_PUBLIC_SUPPORT_EMAIL` sur Vercel.
+  - DISPATCH-OPTIM : vérifier `DRIVE_ROUTE_OSRM_URL` sur Vercel.
+- **Claude**
+  - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
+  - AUTH-GOOGLE et RETOURS-2 : vérifier `mail.annona.fr` chez Resend dès que les DNS sont posés.
+  - CGU-1 : mettre en pages les textes légaux une fois fournis.
+- **Attente extérieure**
+  - STRIPE-1 : PDF des prix et des formules.
+  - MOBILE-1 : comptes Apple Developer et Google Play, Firebase plus tard, vrais téléphones.
+  - Avant le premier client : base de production séparée de `annona-dev`.
 
 - 6 novembre 2026 : nouvelle TODO écrite à partir du cahier des charges développeur et de `docs/cahier-des-charges/TRI-BASE.md` ; projet Supabase `annona-dev` créé (Paris) après mise en pause de `tutelliv-dev`.
 - 6 novembre 2026 : NET-1 close (`f2b5cce`) ; `.env.local` rempli par le propriétaire (connexion directe et clé `service_role` vérifiées).

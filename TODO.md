@@ -4,16 +4,16 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**52 tâches terminées sur 62 — 84 %**
+**52 tâches terminées sur 63 — 83 %**
 
-`█████████████████░░░` · 10 tâches restantes
+`█████████████████░░░` · 11 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
 | Fait | **31** : SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **30** : UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **5** : STRIPE-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **1** : RETOURS-2 |
+| À faire | **5** : STRIPE-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **2** : TOUR-REPLI, RETOURS-2 |
 
 **À faire par Claude**
 
@@ -32,6 +32,7 @@
 
 **À faire par Théo**
 
+- TOUR-REPLI — Tournées repliables dans l'écran du gérant (ADM-06, ADM-07) (fusionner la PR quand la CI est verte, puis regarder l'écran en ligne)
 - RETOURS-2 — Retouches des notes du tour de Théo (`outputs/notes-tour.md`, 21 novembre) (créer un accès Vente pour voir l'e-mail d'invitation arriver (« Mot de passe oublié » reçu en boîte de réception le 29 décembre))
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
@@ -52,6 +53,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - SEP-1 : offre Pro avant les vrais clients.
 
 **Théo**
+- TOUR-REPLI : tournées repliables, PR ouverte, E2E 5/5 ; la fusionner quand la CI est verte, puis regarder l'écran.
 - **E-mails (RETOURS-2, AUTH-GOOGLE)** : en route depuis le 29 décembre. `annona.pro` acheté (Vercel, équipe « track app ») ; envoi depuis `no-reply@mail.annona.pro`, vérifié chez Resend, DMARC posé ; « Mot de passe oublié » reçu en boîte de réception ; modèles Supabase recollés, sujets français, expéditeur « Annona » ; boîte `contact@annona.pro` (Resend › Inboxes). `EMAIL_DELIVERY_MODE` = `test` (e-mails de l'application vers l'adresse de test ; `live` avant le premier client). Reste : créer un accès Vente pour voir l'e-mail d'invitation arriver.
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
   - `contact@annona.pro` affiché sur la vitrine (CGU-1), vérifié en ligne le 29 décembre.
@@ -86,6 +88,21 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 ## Tâches ouvertes
 
 _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
+
+- [ ] **TOUR-REPLI — Tournées repliables dans l'écran du gérant (ADM-06, ADM-07).**
+
+  **Qui : Théo — fusionner la PR quand la CI est verte, puis regarder l'écran en ligne.**
+
+  **En cours : Théo.**
+
+  - **Demande de Théo (8 décembre 2026)**, branche `theo/tournees-repliables` (commit `89539174`, non poussée) : tournées repliées par défaut (nom, avancement, livreur), dépliées d'un clic ; la tournée dépliée est montrée seule sur la carte ; bouton « Tout déplier / Tout replier ». Fichiers : `src/features/rounds/round-card.tsx`, `rounds-content.tsx`, `src/lib/i18n/fr.ts`, `tests/e2e/tour1-recette.spec.ts`.
+  - **Fusion de `base` (29 décembre 2026, `9da56434`)** : conflit avec STRIPE-1 dans `round-card.tsx` (import des icônes, bouton « Recalculer l'ordre » verrouillé sans l'option « Tournées automatiques »). Résolu avec l'accord de Théo en gardant les deux : bouton visible seulement si la tournée est dépliée, désactivé avec un cadenas sans l'option.
+  - **Vérifié après la fusion (29 décembre 2026)** : `npm run check` sortie 0 (1 141 tests : 1 133 réussis, 0 échec, 7 ignorés, 1 marqué « à améliorer » dans `dispatch-optimisation.test.ts`, déjà connu).
+  - **E2E `tour1-recette` (29 décembre 2026, commit `cc98964d`, serveur local sur `annona-dev`)** : 5/5 en 1,4 min, aucune erreur de console. Clics réels sur « déplier une tournée » et « Tout déplier », glisser-déposer entre tournées, attribution, critères 6, 7 et 8. Données d'essai supprimées, commandes et tournées du jour inchangées (comptes avant et après).
+  - **PR vers `base` ouverte (29 décembre 2026, demande de Théo)**, après intégration des PR #159 et #160 : types, lint et tests relancés, sortie 0 (1 141 tests, 0 échec). Tournée dépliée montrée seule sur la carte : vu sur la capture de l'E2E.
+  - **Recette navigateur (29 décembre 2026, Claude, compte gérant de démo, aucune écriture)** : 36/36 sur ordinateur clair, ordinateur sombre, téléphone 390 px et option « Tournées automatiques » absente (simulée dans le navigateur) : déplier, replier, « Tout déplier », « Tout replier », clavier, rechargement ; bouton désactivé avec cadenas et explication. Aucune erreur de console.
+  - **Défaut trouvé et corrigé** : sur téléphone, une tournée dépliée dépassait à droite (533 px pour un écran de 390). Grille bornée dans `rounds-content.tsx` ; remesuré tout déplié à 360, 390, 768, 1 024, 1 280 et 1 536 px : plus de débordement. Ensuite types, lint et tests verts (1 141 tests, 0 échec), E2E `tour1-recette` 5/5.
+  - **Non vérifié** : vrai téléphone, vraie entreprise sans l'option. Le thème sombre n'existe pas sur téléphone (décision du 30 octobre 2026).
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
 
@@ -148,6 +165,11 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **En ligne le 28 décembre, 3 (accord d'Orso)** : PR #146 fusionnée (`c6b10aab`), « Mise en ligne (Vercel) » réussie (exécution `52379730548`) ; `/`, `/tarifs`, `/login` en 200, `/api/company/export` sans compte et `/api/cron/data-retention` sans secret en 401. Suppression toujours coupée : `COMPANY_DATA_ERASURE` n'est pas posé. Non vérifié en ligne : téléchargement avec un vrai compte de gérant.
   - **Reste** : Orso — accord avant de poser `COMPANY_DATA_ERASURE=on` sur Vercel, une fois les e-mails en route (CGV validées le 28 décembre) ; aucune suppression possible avant fin mars 2027. Sans date décidée : données d'un essai terminé sans offre. Pas d'écran pour relire les factures d'une entreprise partie.
   - **Suite** : « Payer en ligne » est visible sur le site public, encore en mode test : les CGV sont en ligne depuis le 28 décembre, il manque le passage de Stripe en réel. Un vrai fournisseur inscrit aujourd'hui passerait en lecture seule vers le 22 janvier sans pouvoir payer pour de bon (d'ici là, régler son offre à la main depuis le super-admin). Repères : webhook de production `https://annona-gray.vercel.app/api/billing/webhook`, `we_1UpDm7E7AdXbp9H5wornU8it`, version d'API `2026-12-16.endive`, 6 événements.
+  - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**
+    - Ancienne ligne « Qui » : Qui : Orso — après réception du PDF des prix et des formules : brancher Stripe (formules, paiement, abonnements).
+    - **Demande de Théo (18 décembre 2026)** : une fois le PDF des prix et des différentes formules reçu, Orso branche Stripe.
+    - Attente extérieure : le PDF des prix et des formules.
+    - À prévoir avec : une page « Tarifs » sur la vitrine (VITRINE-1), les CGV (CGU-1), le suivi des abonnements dans le tableau de bord admin (VITRINE-ADMIN). Aucun code Stripe dans le dépôt à ce jour.
 
 - [ ] **VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo).**
 
@@ -156,6 +178,9 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **Contenu choisi par Orso (23 décembre, questionnaire)** : inscriptions et essais (entreprises, jours d'essai restants, offre choisie) ; abonnements et revenus (actifs, total par mois, paiements refusés) ; démos lancées par jour et par espace ; visites de la vitrine et des tarifs, avec un outil sans cookie. Accès par défaut : le super-admin existant.
   - **Demande de Théo (18 décembre 2026)** : Orso crée un tableau de bord pour un compte admin du site vitrine et de la démo, qui sont maintenant sur le même site (VITRINE-1).
   - Existant à réutiliser : la page super admin `/admin/demos` (état des 6 démos, « Remettre à neuf », « Tout déconnecter », DEMO-1).
+  - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**
+    - Ancienne ligne « Qui » : Qui : Orso — définir ce que le tableau de bord doit montrer, puis le créer.
+    - **À préciser par Orso** : contenu (visites de la vitrine, démos lancées et par quel espace, demandes de contact ou d'inscription, abonnements une fois Stripe branché ?), et quel compte y a accès (super admin existant ou nouveau rôle).
 
 - [ ] **CGU-1 — Conditions générales et mentions légales du site.**
 
@@ -194,6 +219,10 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **Vérifié (déjà inscrites)** : types et lint verts ; 1 071 tests (1 069 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là) ; build vert ; navigateur 18/18 sur base jetable et Supabase simulé (clair, sombre, 390 px, refus du serveur, réseau coupé, second onglet, mini admin, livreur, lecture seule). La recette a fait corriger un message anglais affiché hors réseau. `annona-dev` n'a pas été touchée. Non vérifié : E2E connectés (`recette-v1.spec.ts` crée maintenant une entreprise qui a déjà accepté).
   - **En ligne le 28 décembre (déjà inscrites, accord d'Orso)** : PR #149 fusionnée (`453895e4`), « Mise en ligne (Vercel) » réussie (exécution `52408002423`) ; accueil, tarifs, connexion, inscription, `/cgu` et `/cgv` répondent 200, et `POST /api/company/terms` sans compte est refusé (401). Non vérifié en ligne : l'écran « Avant de continuer » avec un vrai compte gérant.
   - **Adresse de contact (constat du 23 décembre)** : la rubrique « Nous contacter » de la vitrine en ligne affiche encore « Notre adresse de contact arrive très bientôt » (`NEXT_PUBLIC_SUPPORT_EMAIL` vide). Théo — choisir l'adresse avec le domaine (RETOURS-2), la poser sur Vercel et redéployer.
+  - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**
+    - Ancienne ligne « Qui » : Qui : Orso — rédiger ou faire rédiger les CGU (et CGV si vente en ligne), compléter les mentions légales et la politique de confidentialité ; Claude — ensuite les mettre en pages et les relier au pied de page de la vitrine.
+    - Existant : `/mentions-legales` et `/confidentialite`, versions provisoires (SIREN « en cours », bandeau « Version provisoire, en cours de vérification », `tests/legal-liens.test.ts`). Mentions légales des factures : ACCES-1. Aucune page CGU ni CGV. Cookies : à vérifier selon les outils de mesure choisis pour VITRINE-ADMIN.
+    - Rien à inventer : textes et identité de l'éditeur fournis par Orso.
 
 - [ ] **AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026).**
 
@@ -455,3 +484,6 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
     Ensuite, le Claude de Théo vérifie le domaine et crée la clé Resend ; Théo règle le SMTP dans Supabase.
   - Vérifications : `tests/retours1-tour-theo.test.ts` 7/7 (classement des commandes, regroupement du stock, « pour qui », allergènes non déclarés, libellé « Vente », classement par rayon) ; `tests/lot2-d6-d8-stock.test.ts` adapté (pâtisserie avant boulangerie) ; `npx tsc --noEmit` sans erreur ; `npm run check` sortie 0 (920 tests : 913 réussis, 0 échec, 7 ignorés).
   - Non vérifié : clic réel dans le navigateur (aucun serveur lancé) sur les six écrans, en clair et en sombre, sur tablette et téléphone.
+  - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**
+    - **E-mail de l'accès Vente (SMTP)** : domaine `mail.annona.fr` créé le 21 novembre dans le compte Resend de Théo (région eu-west-1, suivi des clics et des ouvertures coupé ; un sous-domaine pour ne pas toucher au DKIM d'`annona.fr` déjà chez Resend côté Orso). Reste : (1) Orso ajoute 4 enregistrements DNS sur `annona.fr` (`resend._domainkey.mail` TXT, `send.mail` MX et TXT, `rsend.mail` CNAME ; valeurs exactes ci-dessous), (2) vérifier le domaine, (3) créer une clé Resend « envoi seulement » limitée à ce domaine, (4) Supabase `annona-dev` › Authentication › Emails › SMTP : hôte `smtp.resend.com`, port 465, utilisateur `resend`, mot de passe = la clé, expéditeur `no-reply@mail.annona.fr`, (5) `AUTH_EMAIL_LINKS_ENABLED=true` sur Vercel. Les étapes 4 et 5 ne sont pas faisables par l'agent (jeton Supabase dans le coffre Windows, équipe Vercel hors de portée de l'outil).
+    - **Rappel, DNS pour l'e-mail des invitations (21 novembre, RETOURS-2, le plus urgent ; depuis le 22 novembre, le SMTP réglé par Théo bloque tous les e-mails d'authentification de `annona-dev` tant que ces DNS manquent)** : chez Dovendi, zone `annona.fr`, ajouter exactement ces 4 enregistrements (noms relatifs à `annona.fr` ; aucun enregistrement existant n'est touché) :

@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CheckCheck, Lock, LockOpen, Plus } from "lucide-react";
+import { CheckCheck, ChevronsDownUp, ChevronsUpDown, Lock, LockOpen, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DayLockFailedAlert } from "@/features/orders/day-lock-failed-alert";
@@ -44,6 +44,8 @@ export function RoundsContent() {
   // CARTE-1 : tournées affichées sur la carte ; une seule = celle choisie dans la liste.
   const [visible, setVisible] = useState<VisibleRounds>("all");
   const [drag, setDrag] = useState<DragState | null>(null);
+  // Tournées dépliées : repliées par défaut, la liste tient sur un écran et la carte reste en vue.
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
 
   const setDate = useCallback(
     (value: string) => {
@@ -51,6 +53,7 @@ export function RoundsContent() {
       next.set("date", value);
       router.replace(`${pathname}?${next.toString()}`, { scroll: false });
       setVisible("all");
+      setOpenIds(new Set());
     },
     [params, pathname, router]
   );
@@ -112,6 +115,23 @@ export function RoundsContent() {
   const draftWithDriver = (data?.rounds ?? []).filter((round) => round.status === "DRAFT" && round.driverId && round.stops.length > 0).length;
   const roundIds = (data?.rounds ?? []).map((round) => round.id);
   const selectedRoundId = visible === "all" ? null : soloRoundId(normalizeVisible(visible, roundIds), roundIds);
+  const allOpen = roundIds.length > 0 && roundIds.every((id) => openIds.has(id));
+  /** Déplier une tournée la montre seule sur la carte ; la replier rend toutes les tournées à la carte. */
+  const toggleRound = (roundId: string) => {
+    const opening = !openIds.has(roundId);
+    setOpenIds((current) => {
+      const next = new Set(current);
+      if (opening) next.add(roundId);
+      else next.delete(roundId);
+      return next;
+    });
+    if (opening) setVisible([roundId]);
+    else if (selectedRoundId === roundId) setVisible("all");
+  };
+  const toggleAll = () => {
+    setOpenIds(allOpen ? new Set() : new Set(roundIds));
+    setVisible("all");
+  };
   const mapRounds = (data?.rounds ?? []).map((round) => ({
     id: round.id,
     name: round.name,
@@ -188,7 +208,15 @@ export function RoundsContent() {
           ) : (
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
               <div className="space-y-6">
-                <p className="text-xs text-muted-foreground">{t.dragHint}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground">{openIds.size > 0 ? t.dragHint : t.listHint}</p>
+                  {roundIds.length > 0 ? (
+                    <Button variant="ghost" size="sm" onClick={toggleAll} data-testid="admin-rounds-toggle-all">
+                      {allOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
+                      {allOpen ? t.collapseAll : t.expandAll}
+                    </Button>
+                  ) : null}
+                </div>
                 {data.slots
                   .filter((slot) => data.closed || data.rounds.some((round) => round.slotId === slot.id))
                   .map((slot) => {
@@ -212,7 +240,7 @@ export function RoundsContent() {
                           ) : null}
                         </div>
                         {slotRounds.length === 0 ? <p className="text-sm text-muted-foreground">{t.empty}</p> : null}
-                        <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+                        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                           {slotRounds.map((round) => (
                             <RoundCard
                               key={round.id}
@@ -221,9 +249,10 @@ export function RoundsContent() {
                               siblings={slotRounds.filter((other) => other.id !== round.id)}
                               drivers={data.drivers}
                               selected={selectedRoundId === round.id}
+                              open={openIds.has(round.id)}
                               busy={mutation.isPending}
                               drag={drag}
-                              onSelect={() => setVisible(selectedRoundId === round.id ? "all" : [round.id])}
+                              onToggle={() => toggleRound(round.id)}
                               onAssign={(driverId) => run({ type: "assign", roundId: round.id, driverId })}
                               onReorder={(stopId, position) => reorder(round, stopId, position)}
                               onMove={(stopId, roundId, position) => run({ type: "move", stopId, roundId, position })}
