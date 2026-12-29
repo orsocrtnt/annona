@@ -94,13 +94,18 @@ test("STRIPE-1 : clé réelle acceptée seulement sur le site en production", ()
   for (const key of ["pk_live_x1", "sk_live_", "live", "", undefined, `x ${LIVE}`]) assert.equal(stripeKeyMode(key), null);
 });
 
-test("STRIPE-1 : interrupteur dans les quatre cas, et valeurs douteuses", () => {
-  const open = (key: string, value?: string, webhook = "whsec_1") =>
-    readStripeConfig({ STRIPE_SECRET_KEY: key, STRIPE_WEBHOOK_SECRET: webhook, VERCEL_ENV: "production", STRIPE_CHECKOUT: value })?.checkoutOpen;
+test("STRIPE-1 : interrupteur selon la clé et l'endroit, et valeurs douteuses", () => {
+  const open = (key: string, value?: string, webhook = "whsec_1", VERCEL_ENV: string | undefined = "production") =>
+    readStripeConfig({ STRIPE_SECRET_KEY: key, STRIPE_WEBHOOK_SECRET: webhook, VERCEL_ENV, STRIPE_CHECKOUT: value })?.checkoutOpen;
   assert.equal(open(LIVE), false, "réel, rien de posé : fermé");
   assert.equal(open(LIVE, "on"), true);
-  assert.equal(open(TEST), true, "test : ouvert comme avant");
-  assert.equal(open(TEST, "off"), false);
+  assert.equal(open(TEST), false, "test sur le site en ligne : la carte de test donnerait un abonnement gratuit");
+  assert.equal(open(TEST, "on"), true, "test sur le site en ligne : ouvert exprès");
+  for (const value of ["", "off", "true", "1", "oui"]) assert.equal(open(TEST, value), false, value);
+  for (const place of ["", "preview", "development"]) {
+    assert.equal(open(TEST, undefined, "whsec_1", place), true, `test ailleurs (${place}) : ouvert`);
+    assert.equal(open(TEST, "off", "whsec_1", place), false, place);
+  }
   for (const value of ["", "off", "true", "1", "oui"]) assert.equal(open(LIVE, value), false, value);
   assert.equal(open(LIVE, "on", ""), false, "pas de secret du webhook : un client serait débité sans offre");
 });
