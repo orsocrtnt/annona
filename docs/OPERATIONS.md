@@ -37,7 +37,7 @@ Créer `.env.local` seulement s'il n'existe pas. `npm ci` utilise le lockfile et
 
 - `AUTH_EMAIL_LINKS_ENABLED=true` seulement après configuration complète décrite dans `AUTH_EMAIL_SETUP.md` ;
 - `RESEND_API_KEY`, `MAIL_FROM` ou `EMAIL_FROM` pour les notifications e-mail ;
-- `STRIPE_SECRET_KEY` (clé de **test** `sk_test_…` seulement, STRIPE-1), `STRIPE_WEBHOOK_SECRET` et `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` pour le paiement de l'abonnement ; catalogue créé par `npm run stripe:sync`, webhook à déclarer sur `https://<site>/api/billing/webhook` ; sans clé de test, l'écran Abonnement indique que le paiement en ligne n'est pas ouvert ;
+- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CHECKOUT` (interrupteur des nouveaux abonnements : `on` ou `off`) et `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (pas encore utilisée par le code) pour le paiement de l'abonnement (STRIPE-1). Clé de test partout ; clé réelle acceptée seulement si `VERCEL_ENV=production`. Voir « Paiement réel des abonnements » ;
 - `OPS_ALERT_RECIPIENT` pour recevoir les alertes par e-mail, une fois par jour et par type de panne (vide : `EMAIL_TEST_RECIPIENT`, sinon aucun e-mail) ;
 - `OPS_ALERT_WEBHOOK_URL` et `OPS_ALERT_WEBHOOK_TOKEN` pour le canal d'incident générique ;
 - variables `NEXT_PUBLIC_MAP_*` et `GEOCODING_URL` pour remplacer les fournisseurs d'essai ; `DRIVE_ROUTE_IGN_URL` (recommandé : `https://data.geopf.fr/navigation/itineraire`) ou `DRIVE_ROUTE_OSRM_URL` (OSRM privé) pour les itinéraires, calculés par le serveur seulement ;
@@ -75,7 +75,7 @@ La lecture courante se fait exclusivement dans ce Markdown du dépôt. Après mo
 - `/api/cron/lock-orders` (LOCK-1) verrouille chaque date dont l'heure limite est passée et pas encore traitée (aujourd'hui et demain, fuseau de l'entreprise) : commandes récurrentes générées (RG-04), commandes validées verrouillées, prix figés (RG-05), tournées brouillon par créneau (RG-09). Idempotente. Appelée toutes les 10 minutes par `.github/workflows/cron-lock-orders.yml` et deux fois par jour, à 15 h 05 et 16 h 05 UTC, par `vercel.json` (filet : 17 h 05 à Paris en été comme en hiver ; le passage d’avant l’heure limite ne fait rien). Les écrans boulanger (`/bakery`) et commandes (`/dashboard/orders`) verrouillent aussi la date à l'ouverture si l'heure limite est passée : un cron en retard ne bloque pas la production. Hors production, `?now=<ISO>` simule l'heure pour la recette locale.
 - `/api/cron/order-reminders` (NOTIF-1, NOT-01) met en file le rappel des clients sans commande ni récurrente active pour le lendemain, `reminderLeadMinutes` avant l'heure limite de chaque entreprise ; une tâche par compte, client et date (idempotente), rien après l'heure limite. Appelée par le même workflow que le verrouillage (`.github/workflows/cron-lock-orders.yml`, toutes les 10 minutes). Hors production, `?now=<ISO>` simule l'heure. Confirmations (NOT-02, regroupées : au plus une toutes les 5 minutes par commande) et « livreur en approche » (NOT-03) partent de la file `OperationJob` ; `/api/cron/operations` reprend celles qui échouent ou sont différées.
 - `/api/cron/recurring-orders` et `/api/cron/billing` n'existent plus depuis NET-1 (la génération des récurrentes est faite par `/api/cron/lock-orders`) ; `cron-daily.yml` les appelle encore, à retirer.
-- `/api/cron/data-retention` (STRIPE-1, ENF-04), chaque jour à 6 h 40 UTC (Vercel) : données des abonnements terminés. **Coupée tant que `COMPANY_DATA_ERASURE` ne vaut pas `on`** : elle signale alors seulement les entreprises arrivées à terme. Activée : avis au gérant 30 puis 7 jours avant, puis suppression trois mois après la fin, une entreprise par passage. Détail : `docs/operations/data02/README.md`.
+- `/api/cron/data-retention` (STRIPE-1, ENF-04), chaque jour à 6 h 40 UTC (Vercel) : données des abonnements terminés et des essais finis sans offre. **Coupée tant que `COMPANY_DATA_ERASURE` ne vaut pas `on`** : elle signale alors seulement les entreprises arrivées à terme. Activée : avis au gérant 30 puis 7 jours avant, puis suppression trois mois après la fin, une entreprise par passage. Détail : `docs/operations/data02/README.md`.
 - `/api/cron/operations` reprend les notifications et factures différées ; appelée toutes les 5 minutes par GitHub Actions (voir ci-dessous), non déclarée dans `vercel.json` car l'offre Vercel Hobby n'autorise qu'un cron par jour.
 
 Les effets différés (notifications, factures) sont lancés après la réponse HTTP par `after()` de Next.js (`src/lib/operations/after-response.ts`) pour que Vercel ne gèle pas la fonction avant la fin ; hors requête (tests, scripts) la tâche est lancée directement. Le filet cron reprend ce qui resterait en `PENDING`.
@@ -125,6 +125,111 @@ Procédure de vérification :
 4. Les migrations d'index (`20261028090000_fk_indexes`) sont à appliquer séparément, après accord du propriétaire. Cette migration crée les index avec `CREATE INDEX IF NOT EXISTS` (non concurrent, verrou d'écriture le temps de la création) : acceptable sur une base de développement aux tables petites. En production avec un volume réel, créer ces index en `CREATE INDEX CONCURRENTLY IF NOT EXISTS`, hors transaction (une instruction par exécution, hors `prisma migrate deploy` en bloc).
 
 Le retard comprend les tâches `PENDING` dont l'échéance a plus de 15 minutes et les tâches `PROCESSING` dont le bail a expiré depuis plus de 15 minutes sans reprise. Un échec terminal et un retard simultanés émettent deux incidents distincts.
+
+## Paiement réel des abonnements (Stripe, STRIPE-1)
+
+Pour Orso. Les étapes 1 à 6 préparent tout **sans rien ouvrir** : tant que `STRIPE_CHECKOUT` ne vaut pas `on`, personne ne peut s'abonner pour de vrai. L'étape 8 attend la relecture des CGV par un professionnel.
+
+Le libellé exact des menus Stripe peut changer : chercher le nom en gras dans la barre de recherche de Stripe.
+
+### 1. Créer le compte séparé
+
+1. Dans Stripe, en haut à gauche : **Nouveau compte**, nommé « Annona ». Pas le compte de TutelLiv, qui garde seulement les essais.
+2. **Activer le compte** : micro-entreprise, SIRET, pièce d'identité, IBAN, site `https://annona.pro`. Attendre que les paiements soient autorisés.
+3. Activer la double authentification.
+4. **Informations publiques** : nom « Annona », libellé sur les relevés bancaires `ANNONA`, e-mail `contact@annona.pro`.
+
+### 2. Moyens de paiement et relances
+
+1. **Paramètres › Moyens de paiement** : activer **Cartes** et **Prélèvement SEPA**. L'application ne propose que ces deux-là, et seulement s'ils sont activés.
+2. **Facturation › Recouvrement des revenus › Nouvelles tentatives** : activer les relances des cartes et celles des **prélèvements** (2 au plus pour le SEPA).
+3. Même page, après la dernière relance : **annuler l'abonnement**. Important : avec « laisser en retard », un client qui ne paie plus garderait ses fonctions sans fin.
+4. **E-mails aux clients** : activer l'envoi des factures et des échecs de paiement.
+
+### 3. Créer le catalogue (sur le Mac)
+
+```bash
+npm run stripe:sync -- --live
+```
+
+Coller la **clé secrète** du nouveau compte (Développeurs › Clés API) quand le terminal la demande : elle ne s'affiche pas et n'est écrite nulle part. Ne jamais la mettre dans la commande ni dans `.env.local`. Vérifier le nom du compte affiché, lire la liste (6 produits, 18 prix, 1 portail), puis taper `oui`. Relancer la commande doit répondre « Catalogue déjà à jour ».
+
+### 4. Clé restreinte pour le site
+
+Développeurs › Clés API › **Créer une clé restreinte**, nommée « Site Annona ». Tout laisser sur « Aucun », sauf :
+
+| Ressource | Droit | Pourquoi |
+|---|---|---|
+| Customers (clients) | Écriture | créer le client |
+| Checkout Sessions | Écriture | ouvrir et fermer la page de paiement |
+| Subscriptions (abonnements) | Écriture | lire, changer d'offre, annuler un abonnement jamais payé |
+| Invoices (factures) | Écriture | savoir si une facture est payée, annuler celle d'un abonnement jamais payé |
+| PaymentIntents | Lecture | savoir si un prélèvement est en cours ou refusé |
+| Prices (prix) | Lecture | retrouver les prix du catalogue |
+| Customer portal (portail) | Écriture | ouvrir le portail client |
+
+Si TVA un jour (`subscription-vat.ts`) : ajouter Tax Rates en lecture. S'il manque un droit, l'écran répond « Le service de paiement ne répond pas » et Stripe › Développeurs › Journaux dit lequel ajouter.
+
+### 5. Webhook
+
+Développeurs › **Webhooks** › Ajouter une destination, dans le compte réel :
+
+- adresse : `https://annona.pro/api/billing/webhook` ;
+- version d'API : `2026-12-16.endive` (celle du paquet `stripe` du code ; à revoir si ce paquet change de version) ;
+- événements : `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.dispute.created`.
+
+Garder le **secret de signature** (`whsec_…`) pour l'étape 6. Désactiver ensuite l'ancien webhook de test qui vise le site en ligne : avec le nouveau secret, il serait refusé.
+
+### 6. Fermer les abonnements de test, puis variables sur Vercel
+
+**Avant de changer la clé**, dans l'environnement de test de Stripe : annuler tous les abonnements encore actifs. Le webhook de test passe alors ces entreprises en lecture seule. Après le changement de clé, une entreprise « payée » avec une carte de test garderait ses fonctions sans jamais payer. Contrôle, en lecture seule, dans l'éditeur SQL de Supabase :
+
+```sql
+select id, name, status from companies
+where settings->'plan'->'billing'->>'source' = 'stripe'
+  and coalesce(settings->'plan'->'billing'->>'mode', 'test') = 'test'
+  and settings->'plan'->'billing'->>'endedAt' is null;
+```
+
+La liste doit être vide, ou ne contenir que des entreprises à garder ouvertes volontairement.
+
+
+Environnement **Production** seulement, type « Sensitive » :
+
+| Variable | Valeur |
+|---|---|
+| `STRIPE_SECRET_KEY` | la clé restreinte de l'étape 4 |
+| `STRIPE_WEBHOOK_SECRET` | le secret de l'étape 5 |
+| `STRIPE_CHECKOUT` | `off` |
+
+Remettre le site en ligne (une variable ne compte qu'après un nouveau déploiement). Dans Paramètres › Abonnement, l'écran doit dire « Le paiement en ligne n'est pas encore ouvert ». Une clé réelle posée ailleurs qu'en Production est refusée par le code.
+
+Le poste de développement et les aperçus gardent la clé de test.
+
+### 7. Essai réel, puis remboursement
+
+1. Passer `STRIPE_CHECKOUT` à `on` et remettre en ligne, à une heure calme : l'ouverture vaut pour tout le monde.
+2. Avec une entreprise à soi, payer l'offre la moins chère par carte. Vérifier : offre ouverte, « Abonnement payé en ligne », facture avec « TVA non applicable, art. 293 B du CGI », webhook « livré » chez Stripe.
+3. Dans Stripe : **annuler l'abonnement immédiatement**, puis **rembourser** le paiement. Rembourser seul ne suffit pas : l'abonnement continuerait. L'entreprise passe en lecture seule.
+4. Remettre `STRIPE_CHECKOUT` à `off` et redéployer si l'ouverture n'est pas encore décidée.
+5. Le SEPA se vérifie d'abord en mode test, avec les IBAN de test de Stripe (réussi, refusé) ; un vrai prélèvement met plusieurs jours ouvrés.
+
+### 8. Ouvrir
+
+Après la relecture des CGV : `STRIPE_CHECKOUT` à `on`, redéployer, vérifier que « Payer en ligne » apparaît.
+
+### Refermer
+
+`STRIPE_CHECKOUT` à `off`, redéployer. Plus aucun **nouvel** abonnement ; les abonnés continuent de payer, de changer d'offre, d'ouvrir leur portail et de résilier. **Ne jamais retirer la clé ni le secret du webhook, ni remettre la clé de test**, tant qu'un client paie : ses paiements et sa résiliation ne seraient plus suivis. Une page de paiement déjà ouverte reste payable 24 heures au plus.
+
+### Ce que fait l'application
+
+- **Prélèvement SEPA** : l'offre s'ouvre dès le mandat accepté, avec « Prélèvement en cours ». Si ce premier prélèvement échoue, tout revient comme avant et l'offre est à reprendre ; les suivants n'ouvrent plus rien avant l'encaissement.
+- **Renouvellement refusé** : bandeau au gérant, aucune coupure pendant les relances ; lecture seule quand Stripe annule l'abonnement.
+- **Contestation** : un client peut faire reprendre un prélèvement par sa banque pendant 8 semaines, sans motif et sans recours. L'application ne coupe rien seule : elle alerte l'équipe (`OPS_ALERT_RECIPIENT`). Sans accord avec le client, annuler l'abonnement dans Stripe.
+- **Deux abonnements pour la même entreprise** : empêché avant le paiement. Si cela arrive quand même, l'équipe est alertée, avec l'abonnement gardé et celui en trop : résilier et rembourser ce dernier.
+- **Annuler un abonnement pendant un prélèvement** : la banque peut encore l'encaisser. L'équipe est alors alertée : rembourser.
+- **Test et réel** : les identifiants de test ne sont jamais utilisés en réel. Une entreprise payée avec une carte de test garde son offre, marquée « Abonnement de test » sur sa fiche super-admin, tant que cet abonnement n'est pas annulé en mode test (étape 6).
 
 ## Santé et incidents
 

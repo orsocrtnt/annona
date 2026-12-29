@@ -15,6 +15,7 @@ import { checkoutRequestSchema, planChoiceSchema } from "../src/lib/billing/bill
 import { termsRequiredOn } from "../src/lib/permissions/terms-access";
 import { trialWriteDenial } from "../src/lib/permissions/trial-access";
 import { companySignupSchema } from "../src/lib/validations/auth";
+import { createFakeStripe } from "./helpers/fake-stripe";
 import { createMemoryDb } from "./helpers/memory-db";
 
 type Row = Record<string, unknown>;
@@ -36,9 +37,10 @@ function fixture() {
 function checkoutStripe() {
   const sessions: Row[] = [];
   const stripe = {
+    ...createFakeStripe().client,
     customers: { create: async () => ({ id: "cus_new" }) },
     prices: { list: async ({ lookup_keys }: { lookup_keys: string[] }) => ({ data: lookup_keys.map((key) => ({ id: `price_${key}`, lookup_key: key })) }) },
-    checkout: { sessions: { create: async (params: Row) => (sessions.push(params), { url: "https://checkout.stripe.test/s" }) } },
+    checkout: { sessions: { create: async (params: Row) => (sessions.push(params), { id: "cs_1", url: "https://checkout.stripe.test/s" }), list: async () => ({ data: [] }) } },
   } as unknown as StripeBillingClient;
   return { stripe, sessions };
 }
@@ -86,7 +88,7 @@ test("CGU-1 PLA-05 : paiement, CGV gardées avec le compte et au journal ; rien 
   const { tables, db, accepted } = fixture();
   const actor = { companyId: "A", userId: "u1", email: null };
   const choice = { tier: "start" as const, options: [] };
-  const pay = (stripe: StripeBillingClient, terms: Terms) => createCheckoutSession(stripe, actor, choice, "http://app.test", db as never, "franchise", terms);
+  const pay = (stripe: StripeBillingClient, terms: Terms) => createCheckoutSession({ client: stripe, mode: "test", checkoutOpen: true }, actor, choice, "http://app.test", db as never, "franchise", terms);
   await pay(checkoutStripe().stripe, DRAFT);
   assert.equal(accepted("A"), undefined);
 

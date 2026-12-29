@@ -1,12 +1,12 @@
 import { create } from "zustand";
-import type { UserWithRole } from "@/types";
+import type { SessionUser } from "@/domains/auth/session-user";
 
 interface AuthState {
-  user: UserWithRole | null;
+  user: SessionUser | null;
   permissions: string[];
   isLoading: boolean;
   isAuthenticated: boolean;
-  setUser: (user: UserWithRole | null) => void;
+  setUser: (user: SessionUser | null) => void;
   setPermissions: (permissions: string[]) => void;
   setLoading: (loading: boolean) => void;
   logout: () => void;

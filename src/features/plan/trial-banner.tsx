@@ -8,7 +8,7 @@ import { readOnlyState } from "@/domains/company/read-only";
 import { formatTrialDay, trialNoticeFor, trialState } from "@/domains/company/trial";
 import { fr } from "@/lib/i18n/fr";
 import { miniAdminModules } from "@/lib/permissions/mini-admin";
-import { readOnlyMessage } from "@/lib/permissions/trial-access";
+import { CLIENT_READ_ONLY_MESSAGE, readOnlyMessage } from "@/lib/permissions/trial-access";
 import { useAuthStore } from "@/stores/auth.store";
 
 const SUBSCRIPTION_PATH = "/settings/subscription";
@@ -23,22 +23,22 @@ export function TrialBanner({ className }: { className?: string }) {
   const pathname = usePathname();
   const trial = trialState(user?.company);
   const readOnly = readOnlyState(user?.company);
+  // SESSION-1 : le client ne reçoit que « fermé ou non », jamais l'état de l'abonnement de son fournisseur.
+  const closedForClient = user?.company?.ordersClosed === true;
   // L'écran Abonnement dit déjà tout.
-  if (!user || (!trial && !readOnly) || pathname.startsWith(SUBSCRIPTION_PATH)) return null;
+  if (!user || (!trial && !readOnly && !closedForClient) || pathname.startsWith(SUBSCRIPTION_PATH)) return null;
   const role = user.role.systemRole;
   const manager = role === "ADMIN" && miniAdminModules(user) === null;
   const ending = trial && !readOnly && manager && trialNoticeFor(trial.daysLeft) ? trial : null;
-  if (!readOnly && !ending) return null;
+  if (!readOnly && !ending && !closedForClient) return null;
 
   return (
-    <Alert variant={readOnly ? "destructive" : "warning"} className={className} data-testid="trial-banner">
+    <Alert variant={readOnly || closedForClient ? "destructive" : "warning"} className={className} data-testid="trial-banner">
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
         <span>
-          {readOnly
-            ? readOnlyMessage(role === "ADMIN" && !manager ? "STAFF" : role, readOnly.reason)
-            : ending
-              ? fr.plan.trialEnding(ending.daysLeft, formatTrialDay(ending.lastDay))
-              : null}
+          {closedForClient ? CLIENT_READ_ONLY_MESSAGE : null}
+          {readOnly ? readOnlyMessage(role === "ADMIN" && !manager ? "STAFF" : role, readOnly.reason) : null}
+          {ending ? fr.plan.trialEnding(ending.daysLeft, formatTrialDay(ending.lastDay)) : null}
         </span>
         {manager ? (
           <Button asChild size="sm" variant="outline">

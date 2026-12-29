@@ -7,6 +7,7 @@ import {
   getDashboardPathForRole,
   UserNotProvisionedError,
 } from "@/domains/auth/auth.service";
+import { toSessionUser } from "@/domains/auth/session-user";
 import { getUserPermissions } from "@/domains/user/user.service";
 
 // Aucun champ accepté : le profil vient uniquement de la base, jamais du client.
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
     const permissions = await getUserPermissions(authUser.id);
 
     return NextResponse.json({
-      user,
+      user: toSessionUser(user),
       permissions,
       redirectTo: getDashboardPathForRole(user.role.systemRole),
     });

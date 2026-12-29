@@ -1,120 +1,67 @@
 /**
- * STRIPE-1 (étape 3) — crée ou retrouve le catalogue Stripe d'Annona, **en mode test seulement** :
- * un produit par morceau (socle et chaque option achetable), un prix mensuel en euros par palier (clé de
- * recherche `annona_<morceau>_<palier>`), la configuration du portail client et, hors franchise de TVA
- * (`subscription-vat.ts`), le taux de TVA française à 20 %.
- * Idempotent : relancé, il ne crée que ce qui manque ; un prix changé dans la grille crée un nouveau prix,
- * reprend la clé de recherche et archive l'ancien (les abonnements en cours gardent leur prix).
+ * STRIPE-1 (étape 3) — crée ou complète le catalogue Stripe d'Annona (voir `catalog.ts`).
  *
- * Lancement : `npm run stripe:sync` (lit `STRIPE_SECRET_KEY` dans `.env.local`, jamais affichée).
+ * - `npm run stripe:sync` : mode test, avec `STRIPE_SECRET_KEY` de `.env.local` (une clé réelle y est refusée).
+ * - `npm run stripe:sync -- --live` : compte réel, à lancer à la main sur le Mac. La clé se colle dans le
+ *   terminal sans s'afficher ; elle n'est ni lue dans l'environnement, ni acceptée en argument, ni écrite, ni
+ *   journalisée. Le compte et la liste de ce qui sera créé sont montrés avant de demander confirmation.
  */
+import { createInterface } from "node:readline/promises";
+import { Writable } from "node:stream";
 import Stripe from "stripe";
-import { readStripeConfig } from "../../src/lib/billing/stripe-config";
-import {
-  PLAN_OPTION_INFO,
-  PLAN_OPTION_KEYS,
-  PLAN_PRICES,
-  PLAN_TIER_INFO,
-  PLAN_TIERS,
-  planPieceLabel,
-  stripeLookupKey,
-  stripeProductId,
-  type PlanPiece,
-} from "../../src/domains/company/plan";
-import { SUBSCRIPTION_VAT_REGIME } from "../../src/domains/billing/subscription-vat";
-import { STRIPE_PORTAL_KEY, STRIPE_VAT_RATE_KEY } from "../../src/domains/billing/stripe-plan";
+import { stripeKeyMode } from "../../src/lib/billing/stripe-config";
+import { syncCatalog } from "./catalog";
 
-async function main() {
-  const config = readStripeConfig();
-  if (!config) {
-    console.error("STRIPE_SECRET_KEY absente ou pas une clé de test (sk_test_…) : rien n'est fait.");
-    process.exit(1);
+class Stop extends Error {}
+
+async function ask(question: string, hidden = false): Promise<string> {
+  process.stdout.write(question);
+  // Saisie cachée : ce que le terminal renverrait à l'écran est jeté.
+  const output = hidden ? new Writable({ write: (_chunk, _encoding, done) => done() }) : process.stdout;
+  const prompt = createInterface({ input: process.stdin, output, terminal: true, historySize: 0 });
+  prompt.on("SIGINT", () => process.exit(130));
+  try {
+    return (await prompt.question("")).trim();
+  } finally {
+    prompt.close();
+    if (hidden) process.stdout.write("\n");
   }
-  const stripe = new Stripe(config.secretKey, { appInfo: { name: "Annona catalogue" } });
-  const pieces: PlanPiece[] = ["base", ...PLAN_OPTION_KEYS.filter((key) => PLAN_OPTION_INFO[key].available)];
-  const report: string[] = [];
-
-  for (const piece of pieces) {
-    const id = stripeProductId(piece);
-    const name = planPieceLabel(piece);
-    const description = piece === "base" ? "Socle Annona : commande, production, préparation, tournées à la main, livreur, factures." : PLAN_OPTION_INFO[piece].description;
-    let product: Stripe.Product | null = null;
-    try {
-      product = await stripe.products.retrieve(id);
-    } catch (error) {
-      if (!(error instanceof Stripe.errors.StripeInvalidRequestError) || error.statusCode !== 404) throw error;
-    }
-    if (!product) {
-      product = await stripe.products.create({ id, name, description, metadata: { annona: piece } });
-      report.push(`produit créé : ${id}`);
-    } else if (product.name !== name || product.description !== description || !product.active) {
-      product = await stripe.products.update(id, { name, description, active: true });
-      report.push(`produit mis à jour : ${id}`);
-    }
-
-    for (const tier of PLAN_TIERS) {
-      const lookupKey = stripeLookupKey(piece, tier);
-      const amount = PLAN_PRICES[piece][tier] * 100;
-      const { data } = await stripe.prices.list({ lookup_keys: [lookupKey], active: true, limit: 10 });
-      const current = data[0];
-      const same =
-        current &&
-        current.unit_amount === amount &&
-        current.currency === "eur" &&
-        current.recurring?.interval === "month" &&
-        current.tax_behavior === "exclusive" &&
-        (typeof current.product === "string" ? current.product : current.product.id) === id;
-      if (same) continue;
-      const price = await stripe.prices.create({
-        product: id,
-        currency: "eur",
-        unit_amount: amount,
-        recurring: { interval: "month" },
-        tax_behavior: "exclusive",
-        lookup_key: lookupKey,
-        transfer_lookup_key: true,
-        nickname: `${name} · ${PLAN_TIER_INFO[tier].label}`,
-        metadata: { piece, tier },
-      });
-      if (current) await stripe.prices.update(current.id, { active: false });
-      report.push(`prix ${current ? "remplacé" : "créé"} : ${lookupKey} = ${amount / 100} €/mois (${price.id})`);
-    }
-  }
-
-  const rates = await stripe.taxRates.list({ active: true, limit: 100 });
-  if (SUBSCRIPTION_VAT_REGIME === "standard" && !rates.data.some((rate) => rate.metadata?.annona === STRIPE_VAT_RATE_KEY)) {
-    const rate = await stripe.taxRates.create({
-      display_name: "TVA",
-      description: "TVA française 20 %",
-      percentage: 20,
-      inclusive: false,
-      country: "FR",
-      jurisdiction: "FR",
-      tax_type: "vat",
-      metadata: { annona: STRIPE_VAT_RATE_KEY },
-    });
-    report.push(`taux de TVA créé : 20 % (${rate.id})`);
-  }
-
-  const portals = await stripe.billingPortal.configurations.list({ active: true, limit: 100 });
-  const portalFeatures: Stripe.BillingPortal.ConfigurationCreateParams.Features = {
-    payment_method_update: { enabled: true },
-    invoice_history: { enabled: true },
-    customer_update: { enabled: true, allowed_updates: ["address", "tax_id", "email", "name"] },
-    subscription_cancel: { enabled: true, mode: "at_period_end" },
-  };
-  const existing = portals.data.find((portal) => portal.metadata?.annona === STRIPE_PORTAL_KEY);
-  const business_profile = { headline: "Annona : votre abonnement" };
-  if (existing) await stripe.billingPortal.configurations.update(existing.id, { features: portalFeatures, business_profile });
-  else {
-    const portal = await stripe.billingPortal.configurations.create({ features: portalFeatures, business_profile, metadata: { annona: STRIPE_PORTAL_KEY } });
-    report.push(`portail client configuré (${portal.id})`);
-  }
-
-  console.log(report.length ? report.join("\n") : "Catalogue déjà à jour : rien à créer.");
 }
 
-main().catch((error) => {
-  console.error("Échec de la synchronisation du catalogue Stripe :", error instanceof Error ? error.message : error);
+const client = (key: string) => new Stripe(key, { appInfo: { name: "Annona catalogue" } });
+
+async function syncTest() {
+  const key = process.env.STRIPE_SECRET_KEY?.trim() ?? "";
+  if (stripeKeyMode(key) !== "test") throw new Stop("STRIPE_SECRET_KEY absente ou pas une clé de test : rien n'est fait. Compte réel : npm run stripe:sync -- --live");
+  await syncCatalog(client(key), { print: console.log, confirm: async () => true });
+}
+
+async function syncLive() {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Stop("Le passage en réel se lance à la main, dans un terminal.");
+  const key = await ask("Collez la clé secrète du compte réel (elle ne s'affiche pas), puis Entrée : ", true);
+  if (stripeKeyMode(key) !== "live") throw new Stop("Ce n'est pas une clé du compte réel : rien n'est fait.");
+  const stripe = client(key);
+  const account = await stripe.accounts.retrieveCurrent();
+  const name = account.settings?.dashboard?.display_name || account.business_profile?.name || "sans nom";
+  console.log(`\nCompte Stripe RÉEL : ${name} (${account.id}, ${account.email ?? "sans e-mail"})`);
+  if (!account.charges_enabled) console.log("Attention : ce compte ne peut pas encore encaisser (activation à terminer chez Stripe).");
+  console.log("Vérifiez que c'est bien le compte d'Annona, et pas celui de TutelLiv.\n\nCe qui va être fait :");
+  await syncCatalog(stripe, {
+    print: console.log,
+    confirm: async (actions) => (await ask(`\nFaire ces ${actions.length} actions sur le compte « ${name} » ? Tapez oui : `)).toLowerCase() === "oui",
+  });
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  if (args.some((arg) => arg !== "--live")) throw new Stop("Seule l'option --live existe. Ne mettez jamais une clé dans la commande : si vous venez de le faire, renouvelez-la chez Stripe.");
+  await (args.includes("--live") ? syncLive() : syncTest());
+}
+
+main().catch((error: unknown) => {
+  // Une erreur Stripe peut citer la clé : seuls son type et son code sortent.
+  if (error instanceof Stop) console.error(error.message);
+  else if (error instanceof Stripe.errors.StripeError) console.error("Échec chez Stripe :", error.type, error.code ?? "", error.statusCode ?? "", error.requestId ?? "", "\nCe qui a été marqué « fait » le reste ; relancer reprend où ça s'est arrêté.");
+  else console.error("Échec de la synchronisation du catalogue Stripe :", error instanceof Error ? error.name : "erreur inconnue");
   process.exit(1);
 });

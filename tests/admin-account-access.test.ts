@@ -9,9 +9,17 @@ function stub(t: TestContext, model: string, value: Record<string, unknown>) {
   t.after(() => { Reflect.deleteProperty(prisma, model); });
 }
 
+/** CGU-1 (ENF-04) : un accès rétabli périme les avis de suppression envoyés avant ; sa trace au journal. */
+function stubAudit(t: TestContext) {
+  const traces: unknown[] = [];
+  stub(t, "auditLog", { create: async ({ data }: { data: unknown }) => void traces.push(data) });
+  return traces;
+}
+
 test("COUPER : un compte actif est coupé puis rétabli ; super admin et autre statut refusés", async (t) => {
   const writes: unknown[] = [];
-  let current: Record<string, unknown> | null = { id: "u1", status: "ACTIVE", role: { systemRole: "DRIVER" }, company: { id: "c" } };
+  const traces = stubAudit(t);
+  let current: Record<string, unknown> | null = { id: "u1", companyId: "c", status: "ACTIVE", role: { systemRole: "DRIVER" }, company: { id: "c" } };
   stub(t, "user", {
     findUnique: async () => current,
     updateMany: async (args: unknown) => { writes.push(args); return { count: 1 }; },
@@ -28,10 +36,12 @@ test("COUPER : un compte actif est coupé puis rétabli ; super admin et autre s
   current = null;
   assert.deepEqual(await setPlatformUserAccess("x", "suspend"), { ok: false, code: "NOT_FOUND" });
   assert.equal(writes.length, 2);
+  assert.deepEqual(traces, [{ companyId: "c", entityType: "Access", entityId: "u1", action: "RESTORED" }]);
 });
 
 test("COUPER : une entreprise en essai est suspendue puis rendue en essai", async (t) => {
   const writes: Array<{ where: unknown; data: { status: string; settings: Record<string, unknown> } }> = [];
+  const traces = stubAudit(t);
   let current: Record<string, unknown> = { id: "c1", status: "TRIAL", settings: { theme: "x" } };
   stub(t, "company", {
     findUnique: async () => current,
@@ -45,6 +55,7 @@ test("COUPER : une entreprise en essai est suspendue puis rendue en essai", asyn
   assert.deepEqual(writes[1]!.data, { status: "TRIAL", settings: { theme: "x" } });
   current = { id: "c2", status: "SUSPENDED", settings: null };
   assert.deepEqual(await setPlatformCompanyAccess("c2", "restore"), { ok: true, status: "ACTIVE" }, "sans repère : active");
+  assert.deepEqual(traces, ["c1", "c2"].map((id) => ({ companyId: id, entityType: "Access", entityId: id, action: "RESTORED" })));
 });
 
 test("COUPER : action validée, routes POST protégées", () => {

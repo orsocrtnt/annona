@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { updateProfileSchema, type UpdateProfileInput } from "@/lib/validations/user";
 import { useAuthStore } from "@/stores/auth.store";
 import { toast } from "sonner";
-import type { UserWithRole } from "@/types";
+import type { SessionUser } from "@/domains/auth/session-user";
 
 interface ProfileFormProps {
   title?: string;
@@ -43,7 +43,7 @@ export function ProfileForm({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error);
 
-      setUser(json.data as UserWithRole);
+      setUser(json.data as SessionUser);
       toast.success("Profil mis à jour");
     } catch (error) {
       toast.error("Erreur", {

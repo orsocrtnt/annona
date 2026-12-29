@@ -22,11 +22,13 @@ import {
   PLAN_TIERS,
   PURCHASABLE_OPTION_KEYS,
   planMonthlyTotal,
+  type BillingLabel,
   type CompanyPlanView,
   type PlanOptionKey,
   type PlanTier,
 } from "@/domains/company/plan";
 import { subscriptionVatWording } from "@/domains/billing/subscription-vat";
+import { formatCalendarDate, zonedTodayDate } from "@/lib/time/paris";
 import { dataKeptUntil, type ReadOnlyState } from "@/domains/company/read-only";
 import { formatTrialDay, type TrialState } from "@/domains/company/trial";
 import { TERMS, TERMS_REQUIRED_MESSAGE } from "@/domains/legal/terms";
@@ -39,7 +41,18 @@ const euros = (value: number) => `${value} €`;
 
 const vat = subscriptionVatWording();
 
-type PlanResponse = CompanyPlanView & { onlinePayment: boolean; trial: TrialState | null; readOnly: ReadOnlyState | null };
+/** `onlinePayment` : portail et changement d'offre ; `checkoutOpen` : nouveaux abonnements. */
+type PlanResponse = CompanyPlanView & { onlinePayment: boolean; checkoutOpen: boolean; trial: TrialState | null; readOnly: ReadOnlyState | null };
+
+const SOURCE_TEXT: Record<BillingLabel, string> = {
+  default: t.sourceDefault,
+  manual: t.sourceManual,
+  ended: t.sourceStripeEnded,
+  none: t.sourceNone,
+  test: t.sourceTest,
+  stripe: t.sourceStripe,
+};
+const frenchDay = (iso: string) => new Date(iso).toLocaleDateString("fr-FR");
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init });
@@ -63,7 +76,7 @@ async function downloadCompanyData(): Promise<void> {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** STRIPE-1 (PLA-05) : l'offre du fournisseur, et le paiement ou la gestion de l'abonnement Stripe (mode test). */
+/** STRIPE-1 (PLA-05) : l'offre du fournisseur, et le paiement ou la gestion de l'abonnement Stripe. */
 export function SubscriptionContent() {
   const params = useSearchParams();
   const plan = useQuery({ queryKey: ["company", "plan"], queryFn: () => call<PlanResponse>("/api/company/plan") });
@@ -89,7 +102,7 @@ export function SubscriptionContent() {
     const result = params.get("paiement");
     if (result === "ok") {
       clearStoredPlanChoice();
-      toast.success("Paiement enregistré : votre offre se met à jour dans un instant.");
+      toast.success("Merci : votre offre se met à jour dans un instant.");
     }
     if (result === "annule") toast("Paiement annulé : rien n'a été prélevé.");
   }, [params]);
@@ -134,7 +147,7 @@ export function SubscriptionContent() {
   const trial = current.trial;
   const readOnly = current.readOnly;
   const keptUntil = dataKeptUntil(readOnly);
-  const sourceText = trial && !trial.ended ? t.trialRunning(trial.daysLeft, formatTrialDay(trial.lastDay)) : current.source === "stripe" ? t.sourceStripe : current.source === "manual" ? t.sourceManual : t.sourceDefault;
+  const sourceText = trial && !trial.ended ? t.trialRunning(trial.daysLeft, formatTrialDay(trial.lastDay)) : SOURCE_TEXT[current.label];
   const toggle = (key: PlanOptionKey, on: boolean) =>
     setChosen((list) => (on ? [...new Set([...list, key])] : list.filter((value) => value !== key)));
 
@@ -161,11 +174,31 @@ export function SubscriptionContent() {
         </Alert>
       ) : null}
 
-      {current.paymentFailedAt && !readOnly ? (
+      {current.paymentPendingAt ? (
+        <Alert variant="info" data-testid="payment-pending">
+          <AlertDescription>
+            {t.paymentPending(frenchDay(current.paymentPendingAt))}
+            {current.firstPaymentFailedAt ? ` ${t.paymentPendingClosed}` : null}
+          </AlertDescription>
+        </Alert>
+      ) : current.firstPaymentFailedAt ? (
+        <Alert variant="destructive" data-testid="first-payment-failed">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>{t.firstPaymentFailed(frenchDay(current.firstPaymentFailedAt))}</span>
+            {current.onlinePayment && current.hasPortal ? (
+              <Button size="sm" variant="outline" loading={portal.isPending} onClick={() => portal.mutate()}>
+                Voir la facture
+              </Button>
+            ) : null}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {current.paymentFailedAt && !current.paymentPendingAt && !readOnly ? (
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
             <span>
-              Le dernier paiement a échoué le {new Date(current.paymentFailedAt).toLocaleDateString("fr-FR")}. Mettez à jour votre moyen de
+              Le dernier paiement a échoué le {frenchDay(current.paymentFailedAt)}. Mettez à jour votre moyen de
               paiement : vos fonctions restent ouvertes en attendant.
             </span>
             {current.onlinePayment && current.hasSubscription ? (
@@ -276,7 +309,7 @@ export function SubscriptionContent() {
                 {PLAN_BASE_FEATURES.map((feature) => <li key={feature}>{feature}</li>)}
               </ul>
             </details>
-            {current.onlinePayment && !current.hasSubscription ? (
+            {current.checkoutOpen && !current.hasSubscription ? (
               <TermsCheckbox
                 document="cgv"
                 error={termsError}
@@ -293,7 +326,7 @@ export function SubscriptionContent() {
               </p>
               {current.onlinePayment && current.hasSubscription ? (
                 <Button loading={update.isPending} onClick={() => update.mutate()}>Mettre à jour l&apos;abonnement</Button>
-              ) : current.onlinePayment ? (
+              ) : current.checkoutOpen && !current.hasSubscription ? (
                 <Button
                   loading={checkout.isPending}
                   onClick={() => (TERMS.cgv.draft || acceptedTerms ? checkout.mutate() : setTermsError(TERMS_REQUIRED_MESSAGE.cgv))}
@@ -314,7 +347,7 @@ export function SubscriptionContent() {
           <CardDescription>{t.dataHint}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {keptUntil ? <p className="text-sm font-medium">{t.dataKeptUntil(formatTrialDay(keptUntil))}</p> : null}
+          {keptUntil ? <p className="text-sm font-medium">{keptUntil < formatCalendarDate(zonedTodayDate(new Date())) ? t.dataKeptPast : t.dataKeptUntil(formatTrialDay(keptUntil))}</p> : null}
           <Button variant="outline" loading={download.isPending} onClick={() => download.mutate()}>
             <Download className="mr-2 h-4 w-4" aria-hidden />
             {t.dataDownload}

@@ -7,6 +7,7 @@ import { createClient } from "@/services/supabase/server";
 import { signUpCompanyWithGoogle } from "@/domains/auth/company-signup.service";
 import { sessionIdentity } from "@/domains/auth/supabase-signup";
 import { syncUserFromSupabase, getDashboardPathForRole } from "@/domains/auth/auth.service";
+import { toSessionUser } from "@/domains/auth/session-user";
 import { extractPermissionSlugs } from "@/domains/user/user.service";
 import type { CompanyAdminDb } from "@/domains/admin/company-admin.service";
 
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
     await signUpCompanyWithGoogle(parsed.data, identity, { db: prisma as unknown as CompanyAdminDb });
     const user = await syncUserFromSupabase({ authId: identity.authId, email: identity.email });
     return NextResponse.json(
-      { user, permissions: extractPermissionSlugs(user), redirectTo: getDashboardPathForRole(user.role.systemRole) },
+      { user: toSessionUser(user), permissions: extractPermissionSlugs(user), redirectTo: getDashboardPathForRole(user.role.systemRole) },
       { status: 201, headers: { "Cache-Control": "no-store" } }
     );
   });

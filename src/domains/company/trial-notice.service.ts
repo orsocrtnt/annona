@@ -5,6 +5,7 @@
  */
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
+import { DATA_KEPT_AFTER_END_MONTHS } from "@/domains/company/read-only";
 import { TRIAL_DAYS, formatTrialDay, trialNoticeFor, trialState } from "@/domains/company/trial";
 import { enqueueOperationJob, skippedJobError } from "@/domains/operations/operation-job.service";
 import { sendTransactionalEmail, type EmailContentFreezer, type ReplayWindowStart } from "@/lib/email/transactional-email";
@@ -82,7 +83,7 @@ export async function deliverTrialNoticeJob(rawPayload: Prisma.JsonValue, jobKey
     text: [
       `Bonjour ${user.firstName},`,
       `L'essai de ${TRIAL_DAYS} jours de ${company.name} se termine le ${day} au soir.`,
-      "Ensuite, Annona passe en lecture seule : vous gardez vos données, mais aucune nouvelle commande ne peut être passée, par vous ou par vos clients, tant qu'une offre n'est pas choisie.",
+      `Ensuite, Annona passe en lecture seule : aucune nouvelle commande ne peut être passée, par vous ou par vos clients, tant qu'une offre n'est pas choisie. Sans offre, vos données sont gardées ${DATA_KEPT_AFTER_END_MONTHS} mois, puis supprimées.`,
       `Pour continuer sans interruption, choisissez votre offre dans Paramètres › Abonnement${appUrl ? ` : ${appUrl}/settings/subscription` : "."}`,
     ].join("\n\n"),
     idempotencyKey: jobKey,

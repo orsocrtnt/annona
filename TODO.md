@@ -4,28 +4,27 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**51 tâches terminées sur 62 — 82 %**
+**52 tâches terminées sur 62 — 84 %**
 
-`████████████████░░░░` · 11 tâches restantes
+`█████████████████░░░` · 10 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
-| Fait | **30** : UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **30** : UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
+| Fait | **31** : SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **30** : UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
 | À faire | **4** : STRIPE-1, CGU-1, AUDIT-MVP, MOBILE-1 | **2** : SEP-1, RETOURS-2 |
 
 **À faire par Claude**
 
 - LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock)
 - VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (construire le tableau de bord)
-- SESSION-1 — Limiter les données d'entreprise renvoyées par la connexion et la session (à faire avant le premier vrai client)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
 - AUTH-GOOGLE — Inscription des entreprises et connexion avec Google (inscription par e-mail, vérification d'isolation (PLA-01) et clôture de la tâche (domaine d'envoi `mail.annona.pro` vérifié le 29 décembre, voir RETOURS-2))
 
 **À faire par Orso**
 
-- STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (ouvrir et activer un compte Stripe séparé pour Annona, avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — ensuite catalogue, portail et webhook réels sur `https://annona.pro`, puis un paiement réel vérifié et remboursé)
+- STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (finir l'activation du compte Stripe Annona (identité, téléphone, IBAN, double authentification, envoi), avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — ensuite catalogue, portail et webhook réels sur `https://annona.pro`, puis un paiement réel vérifié et remboursé)
 - CGU-1 — Conditions générales et mentions légales du site (donner le téléphone à publier et faire relire les CGV par un professionnel avant d'ouvrir le vrai paiement (STRIPE-1))
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - MOBILE-1 — Applications iOS et Android (Capacitor) (comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — compilation iOS sur le simulateur du Mac d'Orso ; Firebase plus tard)
@@ -45,8 +44,8 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 **Point du 23 décembre 2026, soir (Claude d'Orso)** : questionnaire rempli par Orso, 15 tâches closes (LOT2-D1 à D10, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM). Anciennes branches `main` et `preproduction` archivées. STRIPE-1 codé et vérifié : essai de 30 jours puis lecture seule, abonnements sans TVA (en ligne depuis le 28 décembre, PR #142). La mise à jour de Théo du 18 décembre a été reprise le même jour.
 
 **Orso**
-- STRIPE-1 : ouvrir un compte Stripe séparé pour Annona et l'activer (identité, IBAN, carte et SEPA), avant le 22 janvier environ ; le vrai paiement reste fermé jusqu'à ton feu vert. Plus tard, accord pour activer la suppression des données (e-mails en réel d'abord).
-- CGU-1 : donner le téléphone à publier (un numéro perso convient, mais il sera public) ; faire relire les CGV par un professionnel avant d'ouvrir le paiement (dossier préparé par Claude) ; confirmer le droit d'exercer depuis les États-Unis (`docs/legal/VERIFICATION_2026-11-02.md`, section 4).
+- STRIPE-1 : finir l'activation du compte Stripe « Annona », déjà créé (identité, téléphone, IBAN, double authentification, envoi), avant le 22 janvier environ ; dire si l'on ferme aussi le paiement de test sur le site en ligne ; confirmer l'ouverture de l'accès dès le lancement du prélèvement. Plus tard, accord pour activer la suppression des données (e-mails en réel d'abord).
+- CGU-1 : donner le téléphone à publier (un numéro perso convient, mais il sera public) ; faire relire les CGV par un professionnel avant d'ouvrir le paiement (dossier prêt : `docs/legal/DOSSIER_RELECTURE_CGV.md`) ; confirmer le droit d'exercer depuis les États-Unis (`docs/legal/VERIFICATION_2026-11-02.md`, section 4).
 - AUDIT-MVP : secret `PREPROD_CRON_SECRET` dans l'environnement GitHub `preproduction` (valeur à demander à Théo).
 - Comptes de démo : mettre le mot de passe actuel (à demander à Théo) dans ta copie de `outputs/comptes-demo.json`, qui date du 10 novembre ; la recette visuelle de DA-1 en dépend.
 - MOBILE-1 : ouvrir les comptes Apple Developer et Google Play.
@@ -59,9 +58,8 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Pour info : les noms par défaut des deux espaces de production redeviennent « Production » et « Atelier » (UNIV-1) ; la démo garde les tiens.
 
 **Claude**
-- STRIPE-1 : en cours dans le cloud (branche `orso/stripe-reel`) : clé réelle, interrupteur fermé, prélèvement SEPA.
-- SESSION-1 : en cours dans le cloud (branche `orso/session-1`).
-- CGU-1 : en cours dans le cloud (branche `orso/cgu-conservation`) : pages légales, durées, dossier de relecture.
+- STRIPE-1 : dès que le compte Annona est activé, moyens de paiement, catalogue, portail et webhook réels (paiement toujours fermé).
+- CGU-1 : publier le téléphone dès qu'il est donné.
 - VITRINE-ADMIN : tableau de bord du site.
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - LOT2-SUITES : petits restes du lot 2.
@@ -92,12 +90,16 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
 
-  **En cours : Orso.** (Claude dans le cloud, branche `orso/stripe-reel`, depuis le 29 décembre 2026)
-
-  **Qui : Orso — ouvrir et activer un compte Stripe séparé pour Annona, avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — ensuite catalogue, portail et webhook réels sur `https://annona.pro`, puis un paiement réel vérifié et remboursé.**
+  **Qui : Orso — finir l'activation du compte Stripe Annona (identité, téléphone, IBAN, double authentification, envoi), avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — ensuite catalogue, portail et webhook réels sur `https://annona.pro`, puis un paiement réel vérifié et remboursé.**
 
   - **Décisions d'Orso (29 décembre 2026, questionnaire)** : compte Stripe séparé pour Annona (le mode test est dans celui de TutelLiv) ; vrai paiement fermé par un interrupteur jusqu'à son feu vert, après relecture des CGV par un professionnel ; carte et prélèvement SEPA ; données d'un essai terminé sans offre gardées 3 mois, puis supprimées (codé avec CGU-1) ; Claude fusionne une branche quand elle est verte, relue et cliquée.
 
+  - **Compte Stripe créé (29 décembre 2026, Claude, dans le Chrome d'Orso et à sa demande)** : compte distinct « Annona » (`acct_1Us6joCrf485sj01`), à côté de TutelLiv, qui n'a pas été modifié. Rempli : entrepreneur individuel, France, logiciel en ligne, `https://annona.pro`, description de l'activité, libellé de relevé `ANNONA`. Refusés : vente par Stripe en son nom (+3,5 %), anti-fraude payant (Radar Lite, inclus, gardé), calcul des taxes, contribution Climate. **Reste à Orso** : informations personnelles, téléphone public, IBAN, double authentification, envoi du dossier. Les moyens de paiement réels (carte, SEPA) ne se règlent qu'après l'activation.
+  - **Passage en réel codé, fermé (29 décembre 2026, PR #157)** : clé réelle acceptée seulement sur le site en production ; `STRIPE_CHECKOUT` ouvre ou ferme les nouveaux abonnements (réel : fermé sauf `on` ; test : ouvert sauf `off`) ; prélèvement SEPA ; état relu chez Stripe à chaque événement ; double paiement refusé ; `npm run stripe:sync -- --live` ; mode d'emploi en 8 étapes dans `docs/OPERATIONS.md`. Rapport : `docs/rapports/agents/2026-12-29-stripe-reel.md`.
+  - **Choix fait par Claude, à confirmer par Orso** : l'accès s'ouvre dès que le prélèvement SEPA est lancé et se referme si la banque le refuse (l'autre choix : attendre l'argent, plusieurs jours).
+  - **Vérifié (29 décembre)** : types, lint, 1 141 tests (0 échec), build, CI. Contre le vrai Stripe de test : page de paiement en euros (98 € pour Départ et tournées automatiques) avec carte et SEPA ; prélèvement réussi (en route, puis payé), lent (en route) et refusé (en route, refusé, terminé). Clients de test supprimés. Écran Abonnement vu avec un état simulé : prélèvement en cours, refusé, essai terminé.
+  - **Non vérifié** : page de paiement remplie de bout en bout avec un IBAN, portail en SEPA, droits exacts de la clé restreinte, tout ce qui touche au compte réel.
+  - **Proposé à Orso** : `STRIPE_CHECKOUT=off` sur Vercel dès maintenant. Le site en ligne accepte encore la carte de test de Stripe, qui ouvre un abonnement sans payer.
   - **Demande d'Orso (21 décembre 2026)** : prompt « offres sur la vitrine, paiement Stripe et options activables par client », avec la grille `Annona - Grille tarifaire.pdf` du 18 décembre (coûts et marges internes, jamais sur le site). VITRINE-ADMIN et CGU-1, cités par le prompt, sont les deux tâches ci-dessous (écrites par Théo le 18 décembre, arrivées dans `base` le 23). Branche `orso/offres-options-stripe`.
   - **Étape 1, options par fournisseur (PLA-04)** : source unique `src/domains/company/plan.ts` (paliers Départ, Croissance, Établi ; prix de la grille ; `hasOption`, `assertOption` → 403 `OPTION_NOT_INCLUDED`). Offre rangée dans `Company.settings.plan` (aucune migration) ; toutes les options ouvertes par défaut. Blocage serveur : tournées automatiques (génération au verrouillage, `/api/rounds/[id]/optimize` ; déplacer un arrêt reste permis), suivi en direct (`/api/driver/location`, `/api/tracking`, carte), avis aux clients (rappel avant l'heure limite et approche du livreur ; la confirmation de commande reste), relances de paiement (`/api/invoices/[id]/remind`), points de vente et stock (routes et pages du module). Facture électronique : « Bientôt disponible », non achetable ; Factur-X reste pour tous. Écrans : « Option non incluse » avec un lien vers l'abonnement, entrées du menu marquées « Option », « Recalculer l'ordre » et « Relancer » désactivés. Super-admin : carte « Offre » sur `/companies/[id]` (palier et options). Gérant : Paramètres › Abonnement (`/settings/subscription`).
   - **Étape 2, vitrine (PLA-02)** : section « Tarifs » avec ancre dans la barre : palier selon les clients livrés par jour, socle toujours compris, un interrupteur par option, total HT en direct, « Tout compris », « Démarrer » vers `/inscription?palier=…&options=…` (rappel de l'offre sur l'inscription, choix gardé dans le navigateur), « Plus de 300 clients par jour ? Nous contacter », mise en service « offerte avec un engagement d'un an ».
@@ -158,16 +160,18 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **CGU-1 — Conditions générales et mentions légales du site.**
 
-  **En cours : Orso.** (Claude dans le cloud, branche `orso/cgu-conservation`, depuis le 29 décembre 2026)
-
   **Qui : Orso — donner le téléphone à publier et faire relire les CGV par un professionnel avant d'ouvrir le vrai paiement (STRIPE-1).**
 
   - **Décisions d'Orso (29 décembre 2026, questionnaire)** : messages de support, photos d'incident, journaux et coordonnées des particuliers gardés pendant l'abonnement puis 3 mois ; même durée de 3 mois après un essai sans offre. Conséquence : nouvelle version des CGV (durée, prélèvement SEPA, `contact@annona.pro`) ; le texte des CGU ne change pas, pour ne pas redemander l'accord de tous les gérants. Téléphone : numéro perso possible, pas encore donné.
+  - **Fait (29 décembre 2026, PR #157)** : `contact@annona.pro` publié ; `/confidentialite` complète, sans bandeau ; `/mentions-legales` garde le sien jusqu'au téléphone (une seule valeur à remplir, `phone` dans `src/features/legal/legal-identity.ts`) ; CGV du 29 décembre (contact, SEPA, essai sans offre, données des particuliers) ; CGU inchangées ; dossier pour le professionnel : `docs/legal/DOSSIER_RELECTURE_CGV.md`. Suppression 3 mois après un essai sans offre, avec avis 30 et 7 jours avant, **toujours coupée** (`COMPANY_DATA_ERASURE`). Un abonnement du compte Stripe de test ne mène jamais à une suppression. Rapport : `docs/rapports/agents/2026-12-29-cgu-conservation.md`.
+  - **Vérifié (29 décembre)** : types, lint, 1 141 tests (0 échec), build, CI (suppression rejouée sur un PostgreSQL neuf) ; les quatre pages légales vues en clair à 1 280 px et avec un appareil en sombre à 390 px, sans débordement ni erreur. **Non vérifié** : envoi réel des avis, suppression réelle chez Supabase, relecture juridique.
+  - **Avant d'activer la suppression** : `/confidentialite` et les CGV l'annoncent déjà, donc l'activer avant la première échéance (3 mois après la première fin d'essai d'un vrai client) ; décider du cas d'un essai dont le premier paiement a été refusé (bloqué par prudence, l'équipe est prévenue).
+  - **Encore ouvert** : durée des e-mails reçus sur `contact@annona.pro` et de la preuve d'acceptation, purge des factures après 10 ans, téléphone des hébergeurs.
   - **À confirmer par Orso avant toute vente** : droit d'exercer depuis les États-Unis (visa J-1) et résidence fiscale, notés le 2 novembre dans `docs/legal/VERIFICATION_2026-11-02.md` (section 4) ; aucune réponse trouvée dans le dépôt.
 
   - **Décision d'Orso (23 décembre, questionnaire)** : Claude prépare les textes (abonnement, essai de 30 jours, données, micro-entreprise), Orso relit. La micro-entreprise est déjà créée, au nom d'Orso.
   - **Demande de Théo (18 décembre 2026)** : Orso fait les CGU et toutes les mentions légales du site (vitrine, démo et application, sur le même site).
-  - État au 28 décembre : `/cgu` et `/cgv` en vigueur. `/mentions-legales` et `/confidentialite` gardent le bandeau « Version provisoire, en cours de vérification » : il manque le téléphone, l'e-mail et quelques durées de conservation. Mentions légales des factures : ACCES-1. Cookies : à vérifier selon les outils de mesure choisis pour VITRINE-ADMIN.
+  - Mentions légales des factures : ACCES-1. Cookies : à vérifier selon les outils de mesure choisis pour VITRINE-ADMIN.
   - Rien à inventer : l'identité de l'éditeur (SIREN, adresse) est fournie par Orso.
   - **Identité (28 décembre)** : SIREN 952 788 123, trouvé dans les e-mails de l'Urssaf à la demande d'Orso ; micro-entreprise active et adresse gardée, confirmé par Orso. Téléphone et e-mail à publier : manquants.
   - **Premier jet (28 décembre, Claude d'Orso, branche `orso/cgu-cgv`)** : pages `/cgu` et `/cgv` (avec annexe sur les données personnelles), marquées « projet, pas encore applicable » ; liens en pied de la vitrine et des pages légales. SIREN et TVA dans `/mentions-legales`, durées décidées dans `/confidentialite`. Paliers, durées, mise en service et TVA sont lus dans le code. Identité dans `src/features/legal/legal-identity.ts`.
@@ -187,16 +191,6 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **Vérifié (déjà inscrites)** : types et lint verts ; 1 071 tests (1 069 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là) ; build vert ; navigateur 18/18 sur base jetable et Supabase simulé (clair, sombre, 390 px, refus du serveur, réseau coupé, second onglet, mini admin, livreur, lecture seule). La recette a fait corriger un message anglais affiché hors réseau. `annona-dev` n'a pas été touchée. Non vérifié : E2E connectés (`recette-v1.spec.ts` crée maintenant une entreprise qui a déjà accepté).
   - **En ligne le 28 décembre (déjà inscrites, accord d'Orso)** : PR #149 fusionnée (`453895e4`), « Mise en ligne (Vercel) » réussie (exécution `52408002423`) ; accueil, tarifs, connexion, inscription, `/cgu` et `/cgv` répondent 200, et `POST /api/company/terms` sans compte est refusé (401). Non vérifié en ligne : l'écran « Avant de continuer » avec un vrai compte gérant.
   - **Adresse de contact (constat du 23 décembre)** : la rubrique « Nous contacter » de la vitrine en ligne affiche encore « Notre adresse de contact arrive très bientôt » (`NEXT_PUBLIC_SUPPORT_EMAIL` vide). Théo — choisir l'adresse avec le domaine (RETOURS-2), la poser sur Vercel et redéployer.
-
-- [ ] **SESSION-1 — Limiter les données d'entreprise renvoyées par la connexion et la session.**
-
-  **En cours : Orso.** (Claude dans le cloud, branche `orso/session-1`, depuis le 29 décembre 2026)
-
-  **Qui : Claude — à faire avant le premier vrai client.**
-
-  - **Constat (28 décembre, Claude d'Orso, en lisant le code pour CGU-1)** : la connexion et `/api/auth/session` renvoient la fiche de l'entreprise en entier, quel que soit le rôle. Ce comportement existait avant CGU-1. Aucun mot de passe ni clé vu dans ces données. Pas encore reproduit dans un navigateur.
-  - **Attendu** : chaque rôle ne reçoit que les champs utiles à ses écrans. Relever d'abord les champs lus par l'interface, puis filtrer côté serveur au même endroit pour la connexion et la session.
-  - **Réussite** : un test par rôle (gérant, mini admin, employé, livreur, client) sur les champs renvoyés ; `npm run check` et `npm run build` verts ; clic réel dans les espaces gérant, livreur et client.
 
 - [ ] **AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026).**
 

@@ -14,9 +14,5 @@ export function useSpaceNames(): SpaceNames {
 export function applySpaceNamesToSession(names: SpaceNames) {
   const { user, setUser } = useAuthStore.getState();
   if (!user?.company) return;
-  const settings =
-    user.company.settings && typeof user.company.settings === "object" && !Array.isArray(user.company.settings)
-      ? (user.company.settings as Record<string, unknown>)
-      : {};
-  setUser({ ...user, company: { ...user.company, settings: { ...settings, spaceNames: names } } });
+  setUser({ ...user, company: { ...user.company, settings: { ...user.company.settings, spaceNames: names } } });
 }

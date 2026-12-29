@@ -18,7 +18,7 @@ export async function seedCompany(id: string, billing: Record<string, unknown> =
         plan: {
           tier: "start",
           options: { autoRounds: false, liveTracking: false, customerNotices: false, einvoicing: false, paymentReminders: false, shops: false },
-          billing: { source: "stripe", stripeCustomerId: "cus_test", stripeSubscriptionId: "sub_test", subscriptionStatus: "canceled", endedAt: "2026-12-28T10:00:00.000Z", processedEventIds: ["evt_1"], ...billing },
+          billing: { source: "stripe", mode: "live", stripeCustomerId: "cus_test", stripeSubscriptionId: "sub_test", subscriptionStatus: "canceled", endedAt: "2026-12-28T10:00:00.000Z", processedEventIds: ["evt_1"], ...billing },
         },
       },
     },

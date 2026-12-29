@@ -20,7 +20,7 @@ const ENDED_AT = "2026-12-28T10:00:00.000Z";
 function company(billing: Row = {}, more: Row = {}) {
   return {
     id: "A", name: "Fournil A", status: "ACTIVE", createdAt: at("2026-06-01T08:00:00Z"), updatedAt: at("2026-12-28T10:00:00Z"), timezone: "Europe/Paris",
-    settings: { plan: { tier: "start", options: allOptions(false), billing: { source: "stripe", subscriptionStatus: "canceled", endedAt: ENDED_AT, ...billing } } },
+    settings: { plan: { tier: "start", options: allOptions(false), billing: { source: "stripe", mode: "live", subscriptionStatus: "canceled", endedAt: ENDED_AT, ...billing } } },
     ...more,
   };
 }
@@ -31,7 +31,8 @@ test("STRIPE-1 ENF-04 : données gardées trois mois jour pour jour, fin de mois
   assert.equal(ended("2026-11-30"), "2027-02-28");
   assert.equal(ended("2027-11-30"), "2028-02-29", "année bissextile");
   assert.equal(ended("2026-10-31"), "2027-01-31");
-  assert.equal(dataKeptUntil({ reason: "TRIAL_ENDED", since: "2026-12-28" }), null, "un essai sans offre n'a pas de date de suppression");
+  assert.equal(dataKeptUntil({ reason: "TRIAL_ENDED", since: "2026-12-30" }), "2027-03-30", "essai sans offre : même durée (29 décembre 2026)");
+  assert.equal(dataKeptUntil({ reason: "TRIAL_ENDED", since: "2026-11-30" }), "2027-02-28");
   assert.equal(dataKeptUntil(null), null);
 });
 
@@ -40,7 +41,7 @@ test("STRIPE-1 ENF-04 : calendrier de suppression et avis à 30 puis 7 jours", (
   assert.equal(left("2027-03-28T20:00:00Z"), 1, "dernier jour gardé");
   assert.equal(left("2027-03-28T22:30:00Z"), 0, "le lendemain à Paris");
   assert.equal(left("2027-03-22T06:40:00Z"), 7);
-  for (const subject of [company({ endedAt: null }), company({ source: "manual" }), company({}, { status: "TRIAL" })]) {
+  for (const subject of [company({ endedAt: null }), company({ source: "manual" }), company({ source: "manual" }, { status: "TRIAL" }), company({}, { status: "SUSPENDED", settings: {} })]) {
     assert.equal(erasureSchedule(subject, at("2028-01-01T00:00:00Z")), null);
   }
   assert.deepEqual([31, 30, 8, 7, 1, 0].map(erasureNoticeFor), [null, 30, 30, 7, 7, 7]);
@@ -85,8 +86,8 @@ function noticeFixture(subject: Row = company()) {
 
 test("STRIPE-1 ENF-04 : un seul avis par échéance ; sans avis reçu depuis 7 jours, pas de suppression", async () => {
   const { tables, db } = noticeFixture();
-  const queue = (iso: string) => queueErasureNotice(db, "A", erasureSchedule(company(), at(iso))!);
-  const served = (iso: string) => erasureNoticeServed(db, company(), erasureSchedule(company(), at(iso))!, at(iso));
+  const queue = (iso: string) => queueErasureNotice(db, { id: "A", timezone: "Europe/Paris" }, erasureSchedule(company(), at(iso))!);
+  const served = (iso: string) => erasureNoticeServed(db, company(), erasureSchedule(company(), at(iso))!);
   assert.equal((await queue("2027-02-20T06:40:00Z")).length, 0, "trop tôt");
   for (const iso of ["2027-02-27T06:40:00Z", "2027-02-28T06:40:00Z", "2027-03-22T06:40:00Z", "2027-03-23T06:40:00Z"]) await queue(iso);
   assert.deepEqual(tables.operationJob!.map((job) => job.jobKey), ["stripe1-erasure:A:2026-12-28:30:boss", "stripe1-erasure:A:2026-12-28:7:boss"]);
@@ -102,6 +103,15 @@ test("STRIPE-1 ENF-04 : un seul avis par échéance ; sans avis reçu depuis 7 j
   assert.equal(await served("2027-04-04T06:40:00Z"), false, "6 jours");
   assert.equal(await served("2027-04-05T06:40:00Z"), true, "7 jours");
   assert.equal((await queue("2027-04-05T06:40:00Z")).length, 0, "avis reçu : jamais renvoyé");
+
+  // Suppression restée bloquée longtemps (entreprise suspendue…) : l'ancien avis ne vaut plus, un autre part, une fois.
+  assert.equal(await served("2027-06-01T06:40:00Z"), false, "avis de deux mois");
+  assert.equal((await queue("2027-06-01T06:40:00Z")).length, 1);
+  assert.equal(tables.operationJob!.at(-1)!.jobKey, "stripe1-erasure:A:2026-12-28:7:boss:2027-06-01");
+  Object.assign(tables.operationJob!.at(-1)!, { status: "SUCCEEDED", completedAt: at("2027-06-01T06:41:00Z") });
+  assert.equal((await queue("2027-06-02T06:40:00Z")).length, 0);
+  assert.equal(tables.operationJob!.length, 3, "un seul renouvellement");
+  assert.deepEqual([await served("2027-06-07T06:40:00Z"), await served("2027-06-08T06:40:00Z")], [false, true]);
 });
 
 test("STRIPE-1 ENF-04 : contenu de l'avis, et abandon si l'abonnement a repris", async () => {
