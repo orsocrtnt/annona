@@ -63,8 +63,9 @@ export async function erasureStateBlocker(
   if (await db.user.count({ where: { companyId: company.id, roleId: { in: teamRoles.map((role) => role.id) } } })) return "TEAM_ACCOUNT";
   if (planUnreadable(company.settings)) return "PLAN_UNREADABLE";
   const { billing } = readCompanyPlan(company.settings);
-  // Tout statut Stripe autre que « terminé », même inconnu, bloque. Essai : jamais abonné, ou premier paiement expiré.
-  const neverPaid = billing.subscriptionStatus === "incomplete_expired" || (!billing.stripeSubscriptionId && !billing.subscriptionStatus);
+  // Tout statut Stripe autre que « terminé », même inconnu, bloque. Un premier paiement expiré
+  // (`incomplete_expired`) bloque aussi : la page de paiement refuse encore d'en ouvrir un autre, le gérant ne pourrait rien sauver.
+  const neverPaid = !billing.stripeSubscriptionId && !billing.subscriptionStatus;
   if (billing.subscriptionStatus !== "canceled" && !(reason === "TRIAL_ENDED" && neverPaid)) return "SUBSCRIPTION_OPEN";
   if (isRecent(billing.updatedAt, now) || isRecent(lastAcceptance("cgv", company.settings)?.acceptedAt, now)) return "PAYMENT_PENDING";
   if (reason === "TRIAL_ENDED" && (await teamOffer(db, company.id))) return "TEAM_OFFER";

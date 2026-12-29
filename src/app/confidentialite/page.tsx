@@ -52,13 +52,13 @@ export default function ConfidentialitePage() {
             "Même durée pour les messages envoyés depuis la rubrique Support, les photos d'incident, le journal des actions faites dans l'application, et le nom, le téléphone et les demandes des particuliers (commandes sur mesure).",
             `Essai terminé sans offre choisie : ${DATA_KEPT_AFTER_END_MONTHS} mois après le dernier jour d'essai.`,
             "Factures : 10 ans, durée légale de conservation des pièces comptables, avec ce qui y figure (identité et coordonnées de facturation, livraisons facturées, règlements, logo).",
-            "Preuve de l'acceptation de nos conditions (version, date, compte) : gardée après la suppression des autres données, tant qu'elle peut servir à prouver cet accord.",
+            "Preuve de l'acceptation de nos conditions (version, date, compte), avec le nom et le logo de l'entreprise : gardée après la suppression des autres données, tant qu'elle peut servir à prouver cet accord.",
             "Position d'un livreur : la dernière seulement, relevée pendant une tournée démarrée.",
           ]}
         />
         <p>
-          Avant toute suppression, le gérant est prévenu par e-mail. Elle peut attendre plus longtemps si cet e-mail n&apos;a pas
-          pu partir, si un paiement est en cours ou si l&apos;accès de l&apos;entreprise est suspendu.
+          Avant toute suppression, le gérant est prévenu par e-mail. Elle peut attendre plus longtemps, par exemple si cet e-mail n&apos;a pas
+          pu partir, si un paiement ou un abonnement reste ouvert ou si l&apos;accès de l&apos;entreprise est suspendu.
         </p>
         <p>
           Nos hébergeurs et prestataires tiennent aussi leurs propres journaux techniques (connexions, erreurs, envois

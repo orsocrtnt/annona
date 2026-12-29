@@ -31,7 +31,7 @@ Carotenuto - Marchetti Orso, entrepreneur individuel (EI), 10 traverse de la Gay
 
 **Après la fin.** Le logiciel passe en lecture seule : aucune nouvelle commande, mais celles déjà prises peuvent être livrées et facturées. Les données sont gardées 3 mois, puis supprimées. La règle est la même après un essai sans offre. Pendant ces 3 mois, le gérant peut télécharger une copie de ses données sans frais ; les photos sont remises sur demande.
 
-**La suppression.** Elle est prête mais pas encore activée. Une fois activée, le gérant recevra deux e-mails avant : un mois, puis une semaine. Resteront les factures avec les informations qu'elles contiennent, et la preuve d'acceptation des conditions.
+**La suppression.** Elle est prête mais pas encore activée. Une fois activée, le gérant recevra deux e-mails avant : un mois, puis une semaine. Resteront les factures avec les informations qu'elles contiennent, la preuve d'acceptation des conditions, ainsi que le nom et le logo de l'entreprise. La suppression attendra plus longtemps en cas de doute : e-mail non parti, paiement en cours, accès suspendu. Rien n'efface encore automatiquement les factures au bout de dix ans.
 
 ## 4. Les textes publiés
 

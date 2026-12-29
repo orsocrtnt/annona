@@ -5,6 +5,7 @@ import { seedCompany } from "./company-fixture";
 import { prisma } from "../../src/services/prisma/client";
 import { ERASED_MODELS, KEPT_MODELS, PARTLY_ERASED_MODELS, eraseCompanyData, runCompanyErasure } from "../../src/domains/data-lifecycle/company-erasure.service";
 import { companyErasure } from "../../src/domains/data-lifecycle/company-erasure";
+import { setPlatformCompanyAccess } from "../../src/domains/admin/account-access.service";
 import { exportCompanyData } from "../../src/domains/data-lifecycle/company-export.service";
 import { loadFacturXInvoice } from "../../src/domains/invoice/facturx/facturx.service";
 
@@ -144,7 +145,14 @@ test("CGU-1 : essai sans offre, trois mois après, avec ses deux avis ; ni avant
   await prisma.company.update({ where: { id: C }, data: { settings: paying } });
   assert.equal(await eraseCompanyData(C, due, prisma), null, "prélèvement peut-être en cours");
   await prisma.company.update({ where: { id: C }, data: { settings } });
-  assert.deepEqual(await counts(C), { ...before, operationJob: before.operationJob! + 1 });
+  // Vrai geste de l'équipe : couper puis rétablir laisse la trace qui périme les avis antérieurs, essai rétabli.
+  assert.equal((await setPlatformCompanyAccess(C, "suspend")).ok, true);
+  assert.deepEqual(await setPlatformCompanyAccess(C, "restore"), { ok: true, status: "TRIAL" });
+  const trace = await prisma.auditLog.findFirstOrThrow({ where: { companyId: C, entityType: "Access" } });
+  await prisma.auditLog.update({ where: { id: trace.id }, data: { createdAt: new Date("2027-03-25T09:00:00.000Z") } });
+  assert.equal(await eraseCompanyData(C, due, prisma), null, "accès rétabli après l'avis");
+  await prisma.auditLog.update({ where: { id: trace.id }, data: { createdAt: new Date("2027-03-20T09:00:00.000Z") } });
+  assert.deepEqual(await counts(C), { ...before, operationJob: before.operationJob! + 1, auditLog: before.auditLog! + 1 });
 
   const done = externals();
   assert.equal((await runCompanyErasure({ now: due, db: prisma, externals: done, enabled: true })).run.erased, 1);

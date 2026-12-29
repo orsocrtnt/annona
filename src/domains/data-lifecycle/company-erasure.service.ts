@@ -34,6 +34,12 @@ export const PARTLY_ERASED_MODELS = ["merchant", "user"] as const;
 /** Réglages dont les factures gardées ont besoin (mentions légales, pied de page), l'offre terminée et les conditions acceptées (preuve). */
 const KEPT_SETTINGS = ["billing", "einvoicing", "plan", "termsAccepted"] as const;
 
+/** Aucune facture (essai surtout) : rien n'oblige à garder l'identité légale. Restent le nom et la preuve d'acceptation. */
+const KEPT_WITHOUT_INVOICE = ["plan", "termsAccepted"] as const;
+const IDENTITY_ERASED = {
+  email: null, address: null, city: null, legalName: null, siren: null, siret: null, billingAddress: null, billingPostalCode: null, billingCity: null,
+} satisfies Prisma.CompanyUpdateManyMutationInput;
+
 const INVOICE_PAGE = 200;
 const ERASURE_TIMEOUT_MS = 50_000;
 
@@ -116,8 +122,8 @@ export async function eraseCompanyData(companyId: string, now: Date, db: PrismaC
 
       const erasure: CompanyErasure = { erasedAt: now.toISOString(), authIds: accounts.map((account) => account.authId), filesPending: true };
       await saveErasure(tx, companyId, erasure, {
-        data: { status: "INACTIVE", phone: null, depotLatitude: null, depotLongitude: null },
-        keep: KEPT_SETTINGS,
+        data: { status: "INACTIVE", phone: null, depotLatitude: null, depotLongitude: null, ...(archived.length ? {} : IDENTITY_ERASED) },
+        keep: archived.length ? KEPT_SETTINGS : KEPT_WITHOUT_INVOICE,
       });
       return erasure;
     },
@@ -191,7 +197,7 @@ export async function runCompanyErasure(
       const state = await erasureStateBlocker(db, company, due.reason, now);
       const { schedule, announced } = await announcedSchedule(db, company, due);
       // Impayé, abonnement encore ouvert : le gérant est prévenu quand même. Tout autre blocage : aucune annonce.
-      if (!state || (state === "SUBSCRIPTION_OPEN" && due.reason === "SUBSCRIPTION_ENDED")) jobIds.push(...(await queueErasureNotice(db, company, schedule)));
+      if (!state || (state === "SUBSCRIPTION_OPEN" && due.reason === "SUBSCRIPTION_ENDED")) jobIds.push(...(await queueErasureNotice(db, company, schedule, !state)));
       if (due.daysLeft > 0 || run.erased) continue;
       // Essai déjà prévenu, dans ses 30 jours : rien d'anormal à signaler.
       if (!state && schedule.daysLeft > 0 && announced) continue;

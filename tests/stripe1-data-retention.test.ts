@@ -110,6 +110,7 @@ test("STRIPE-1 ENF-04 : un seul avis par échéance ; sans avis reçu depuis 7 j
   assert.equal(tables.operationJob!.at(-1)!.jobKey, "stripe1-erasure:A:2026-12-28:7:boss:2027-06-01");
   Object.assign(tables.operationJob!.at(-1)!, { status: "SUCCEEDED", completedAt: at("2027-06-01T06:41:00Z") });
   assert.equal((await queue("2027-06-02T06:40:00Z")).length, 0);
+  assert.equal(tables.operationJob!.length, 3, "un seul renouvellement");
   assert.deepEqual([await served("2027-06-07T06:40:00Z"), await served("2027-06-08T06:40:00Z")], [false, true]);
 });
 

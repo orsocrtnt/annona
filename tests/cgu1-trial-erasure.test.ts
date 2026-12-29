@@ -4,6 +4,7 @@
  * l'e-mail, le stockage et les comptes Supabase sont simulés. Suppression sur PostgreSQL : tests/db/company-erasure.test.ts.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import type { PrismaClient } from "@prisma/client";
 import { allOptions } from "../src/domains/company/plan";
@@ -43,10 +44,14 @@ function world(company: Row = trial(), auditLog: Row[] = []) {
   const externals = { deleteFiles: async () => {}, deleteAccount: async () => {} };
 
   /** Un passage, puis l'envoi des avis mis en file, comme la vraie file de tâches. */
-  async function pass(day: string, options: { email?: boolean; time?: string } = {}): Promise<ErasureRun> {
+  async function pass(day: string, options: { email?: boolean; time?: string; fail?: boolean } = {}): Promise<ErasureRun> {
     const now = at(`${day}T${options.time ?? "06:40:00"}Z`);
     const { run, jobIds } = await runCompanyErasure({ now, db, externals, enabled: true });
     for (const job of tables.operationJob!.filter((row) => jobIds.includes(row.id as string))) {
+      if (options.fail) {
+        Object.assign(job, { status: "FAILED", lastError: "RESEND" });
+        continue;
+      }
       const send = async (input: TransactionalEmailInput) => {
         if (options.email === false) return { status: "disabled" as const, mode: "disabled" as const, reason: "disabled" };
         sent.push({ day, input });
@@ -72,7 +77,7 @@ function world(company: Row = trial(), auditLog: Row[] = []) {
 }
 
 test("CGU-1 ENF-04 : essai sans offre, avis à 30 puis 7 jours, suppression au lendemain des 3 mois", async () => {
-  const { sent, passes, company } = world();
+  const { sent, passes, company } = world(trial({ email: "contact@fournil.test", siren: "123456789", settings: { einvoicing: { vatNumber: "FR1" }, termsAccepted: [] } }));
   assert.equal(await passes("2026-12-20", "2027-06-30"), "2027-03-31");
   assert.deepEqual(sent.map(({ day }) => day), ["2027-03-01", "2027-03-24"]);
   for (const { input } of sent) {
@@ -82,6 +87,9 @@ test("CGU-1 ENF-04 : essai sans offre, avis à 30 puis 7 jours, suppression au l
   }
   assert.equal(company().status, "INACTIVE");
   assert.ok(companyErasure(company().settings));
+  // Aucune facture : l'identité légale part aussi, il reste le nom et la preuve d'acceptation.
+  assert.deepEqual([company().name, company().email, company().siren], ["Fournil A", null, null]);
+  assert.deepEqual(Object.keys(company().settings as Row).sort(), ["dataErasure", "termsAccepted"]);
 });
 
 test("CGU-1 ENF-04 : essai fini bien avant l'activation, délais complets et dates annoncées tenues", async () => {
@@ -112,7 +120,7 @@ test("CGU-1 ENF-04 : ce qui interdit toute annonce et toute suppression d'un ess
     ["abonnement payé", null, trial({ status: "ACTIVE", settings: plan({ source: "stripe", stripeSubscriptionId: "sub", subscriptionStatus: "active" }) })],
     ["suspendue", null, trial({ status: "SUSPENDED" })],
     ["désactivée", null, trial({ status: "INACTIVE" })],
-    ...["incomplete", "past_due", "unpaid", "active", "paused", "statut_inconnu"].map((subscriptionStatus): [string, string, Row] => [
+    ...["incomplete", "incomplete_expired", "past_due", "unpaid", "active", "paused", "statut_inconnu"].map((subscriptionStatus): [string, string, Row] => [
       `abonnement ${subscriptionStatus}`, "SUBSCRIPTION_OPEN", trial({ settings: plan({ source: "stripe", stripeSubscriptionId: "sub", subscriptionStatus }) }),
     ]),
     ["abonnement sans statut", "SUBSCRIPTION_OPEN", trial({ settings: plan({ source: "stripe", stripeSubscriptionId: "sub" }) })],
@@ -121,11 +129,11 @@ test("CGU-1 ENF-04 : ce qui interdit toute annonce et toute suppression d'un ess
     ["CGV acceptées avant de payer", "PAYMENT_PENDING", trial({ settings: { termsAccepted: [{ document: "cgv", version: "2026-12-29", acceptedAt: "2027-04-20T10:00:00.000Z", userId: "boss" }] } })],
     ["date de paiement illisible", "PAYMENT_PENDING", trial({ settings: plan({ source: "default", updatedAt: "hier" }) })],
     [
-      "offre de l'équipe recouverte par un paiement expiré", "TEAM_OFFER", trial({ settings: plan({ source: "stripe", subscriptionStatus: "incomplete_expired" }) }),
+      "offre de l'équipe recouverte par un paiement terminé", "TEAM_OFFER", trial({ settings: plan({ source: "stripe", subscriptionStatus: "canceled" }) }),
       [{ id: "log", companyId: "A", actorId: null, entityType: "CompanyPlan", after: { source: "manual" } }],
     ],
     [
-      "offre de l'équipe posée sur un paiement expiré", "TEAM_OFFER", trial({ settings: plan({ source: "stripe", subscriptionStatus: "canceled" }) }),
+      "offre de l'équipe posée sur un paiement terminé", "TEAM_OFFER", trial({ settings: plan({ source: "stripe", subscriptionStatus: "canceled" }) }),
       [{ id: "log", companyId: "A", actorId: "team", entityType: "CompanyPlan", after: { source: "stripe" } }],
     ],
   ];
@@ -211,4 +219,66 @@ test("CGU-1 ENF-04 : le délai complet ne vaut que pour l'essai et ne raccourcit
   assert.equal(withFullNotice({ ...schedule, today: "2027-04-10", daysLeft: 0 }, null).daysLeft, 30);
   const ended = { ...schedule, reason: "SUBSCRIPTION_ENDED" as const, today: "2027-04-10", daysLeft: 0 };
   assert.deepEqual(withFullNotice(ended, null), ended);
+});
+
+/** Abonnement terminé le 28 décembre 2026. */
+const ended = (billing: Row = {}, more: Row = {}) =>
+  trial({ status: "ACTIVE", settings: plan({ source: "stripe", stripeSubscriptionId: "sub", subscriptionStatus: "canceled", endedAt: "2026-12-28T10:00:00.000Z", ...billing }), ...more });
+
+test("CGU-1 ENF-04 : accès coupé puis rétabli entre l'avis et l'échéance, sept jours pleins recommencent", async () => {
+  // L'entreprise, puis le compte du gérant ; essai et abonnement terminé.
+  for (const [subject, entityId] of [[trial(), "A"], [trial(), "boss"], [ended(), "A"]] as const) {
+    const { tables, sent, passes } = world(subject);
+    await passes("2027-02-20", "2027-03-26");
+    assert.equal(sent.length, 2);
+    tables.auditLog!.push({ id: "restore", companyId: "A", entityType: "Access", entityId, action: "RESTORED", createdAt: at("2027-04-14T18:00:00Z") });
+    assert.equal(await passes("2027-04-15", "2027-06-01"), "2027-04-22", entityId);
+    assert.deepEqual([sent.length, sent.at(-1)!.day], [3, "2027-04-15"]);
+    assert.match(sent.at(-1)!.input.subject, /21 avril 2027/);
+  }
+});
+
+test("CGU-1 ENF-04 : abonnement terminé puis entreprise suspendue, ni avis ni suppression", async () => {
+  const { sent, pass, passes } = world(ended({}, { status: "SUSPENDED" }));
+  assert.equal(await passes("2027-02-20", "2027-05-01"), null);
+  assert.equal(sent.length, 0);
+  assert.deepEqual((await pass("2027-05-02")).blocked, { ACCESS_CLOSED: 1 });
+});
+
+test("STRIPE-1 ENF-04 : impayé, abonnement encore ouvert, deux avis et jamais plus", async () => {
+  const { sent, pass, passes } = world(ended({ subscriptionStatus: "unpaid" }));
+  assert.equal(await passes("2027-02-20", "2027-12-31"), null);
+  assert.equal(sent.length, 2);
+  assert.deepEqual((await pass("2028-01-01")).blocked, { SUBSCRIPTION_OPEN: 1 });
+});
+
+test("CGU-1 ENF-04 : envoi en échec, un nouvel essai chaque jour ; e-mails coupés, aucune tâche en double", async () => {
+  const failing = world();
+  for (const day of ["2027-03-01", "2027-03-02", "2027-03-03"]) await failing.pass(day, { fail: true });
+  assert.equal(await failing.passes("2027-03-04", "2027-06-01"), "2027-04-03", "30 jours pleins depuis le premier envoi réussi");
+  assert.deepEqual(failing.sent.map(({ day }) => day), ["2027-03-04", "2027-03-27"]);
+  const off = world();
+  await off.passes("2027-02-20", "2027-05-01", { email: false });
+  assert.equal(off.tables.operationJob!.length, 1);
+});
+
+test("CGU-1 ENF-04 : gérant nommé juste avant l'échéance, la date qu'on lui annonce est tenue", async () => {
+  const { tables, sent, passes } = world();
+  await passes("2027-02-20", "2027-03-28");
+  tables.user!.push({ id: "boss2", companyId: "A", roleId: "r-admin", status: "ACTIVE", email: "deux@exemple.test", firstName: "Lou", settings: {}, authId: "auth-2" });
+  assert.equal(await passes("2027-03-29", "2027-06-01"), "2027-04-05");
+  assert.deepEqual([sent.at(-1)!.input.to, sent.length], ["deux@exemple.test", 3]);
+  assert.match(sent.at(-1)!.input.subject, /4 avril 2027/);
+});
+
+test("CGU-1 ENF-04 : avis en file refusé pour une démo ; verrou pris avant de relire l'entreprise", async () => {
+  const { db } = world(trial({ settings: { demo: true } }));
+  const payload = { kind: "ERASURE_NOTICE", companyId: "A", userId: "boss", endedOn: "2026-12-30" };
+  await assert.rejects(
+    deliverErasureNoticeJob(payload, "k", { db: db as unknown as ErasureNoticeDb, now: at("2027-03-31T06:41:00Z"), replayWindowStart: null, enabled: true, send: async () => assert.fail("envoi") }),
+    /ERASURE_NOT_DUE/
+  );
+  const source = readFileSync("src/domains/data-lifecycle/company-erasure.service.ts", "utf8");
+  const [lock, reread] = [source.indexOf("FOR UPDATE`"), source.indexOf("await tx.company.findUnique")];
+  assert.ok(lock > 0 && lock < reread);
 });

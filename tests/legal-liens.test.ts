@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import * as React from "react";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import ConditionsUtilisationPage from "../src/app/cgu/page";
 import ConditionsDeVentePage from "../src/app/cgv/page";
 import ConfidentialitePage, { metadata as privacyMetadata } from "../src/app/confidentialite/page";
 import { ERASED_MODELS, KEPT_MODELS } from "../src/domains/data-lifecycle/company-erasure.service";
@@ -93,6 +95,20 @@ test("CGU-1 : CGV du 29 décembre (essai sans offre, SEPA, contact) ; CGU inchan
   assert.match(page, /Après la fin d(&#x27;|')un abonnement ou d(&#x27;|')un essai sans offre, les données sont gardées 3 mois, puis supprimées/);
   assert.match(page, /par carte bancaire ou, lorsqu(&#x27;|')il est proposé, par prélèvement SEPA/);
   assert.match(page, /href="mailto:contact@annona\.pro"/);
+});
+
+/** Empreinte du texte publié de chaque version : un mot changé demande une nouvelle version et une nouvelle ligne ici. */
+const PUBLISHED_TEXTS: Record<string, string> = {
+  "cgu 2026-12-28": "7a73901603b530a4",
+  "cgv 2026-12-29": "7c63f77eb67f3772",
+};
+
+test("CGU-1 : un texte publié ne change pas sans nouvelle version", () => {
+  for (const [name, Page] of [["cgu", ConditionsUtilisationPage], ["cgv", ConditionsDeVentePage]] as const) {
+    const article = /<article[\s\S]*<\/article>/.exec(html(createElement(Page)))![0];
+    const text = article.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    assert.equal(createHash("sha256").update(text).digest("hex").slice(0, 16), PUBLISHED_TEXTS[`${name} ${TERMS[name].version}`], name);
+  }
 });
 
 test("CGU-1 : CGU et CGV publiées avec leur version, reliées au site, règles lues dans le code", () => {

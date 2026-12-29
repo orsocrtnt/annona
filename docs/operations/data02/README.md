@@ -74,10 +74,11 @@ Décision d'Orso du 28 décembre 2026 : données gardées 3 mois en lecture seul
 
 - **Copie** : Paramètres › Abonnement › « Télécharger mes données » (`GET /api/company/export`), pour le gérant seulement, à tout moment. Même document que `exportCompanyData`. Les photos n'y sont pas : `scripts/data02/export-archive.ts`, sur demande.
 - **Interrupteur** : `COMPANY_DATA_ERASURE=on`. Sans lui, aucun avis et aucune suppression.
-- **Avis** : e-mail au gérant 30 puis 7 jours avant. Sans avis réellement parti depuis 7 jours, rien n'est supprimé. Un avis de plus de 30 jours ne vaut plus : un autre part.
+- **Avis** : e-mail au gérant 30 puis 7 jours avant. Sans avis réellement parti depuis 7 jours, rien n'est supprimé. Un avis de plus de 30 jours ne vaut plus : un autre part. De même si l'accès de l'entreprise ou du gérant a été coupé puis rétabli depuis (journal, `Access`). Chaque gérant actif doit avoir eu ses 7 jours.
 - **Essai** : la suppression attend toujours 30 jours pleins après le premier avis parti. Les essais finis avant l'activation ont donc leurs deux avis en entier.
-- **Bloqué et signalé** : entreprise suspendue ou désactivée (son gérant ne peut pas récupérer ses données), abonnement encore ouvert chez Stripe (impayé, premier paiement en attente), paiement commencé ou offre modifiée depuis moins de 30 jours, offre illisible, essai pour lequel l'équipe a déjà réglé une offre, entreprise qui porte un compte de l'équipe Annona. Pour un essai bloqué, aucun avis ne part. Règles : `company-erasure-blocker.ts`.
-- **Jamais concernées** : les entreprises de démonstration.
+- **Bloqué et signalé** : entreprise suspendue ou désactivée (son gérant ne peut pas récupérer ses données), abonnement encore ouvert chez Stripe (impayé, premier paiement en attente ou expiré), paiement commencé ou offre modifiée depuis moins de 30 jours, offre illisible, essai pour lequel l'équipe a déjà réglé une offre, entreprise qui porte un compte de l'équipe Annona. Pour un essai bloqué, aucun avis ne part. Règles : `company-erasure-blocker.ts`.
+- **Jamais concernées, sans signalement** : les entreprises de démonstration et les essais suspendus.
+- **Sans facture** : l'identité légale de l'entreprise part aussi ; restent son nom, son logo et la preuve d'acceptation.
 - **Supprimé** : clients, catalogue, commandes, tournées, stock, support, journal, tâches, comptes (base et Supabase Auth), photos d'incident et de produits.
 - **Gardé** : factures, lignes, règlements, identité de facturation du fournisseur et des clients facturés, logo, et les livraisons de chaque facture (journal, `DELIVERIES_ARCHIVED`), pour que le PDF reste identique ; les conditions acceptées (`settings.termsAccepted` : texte, version, date, compte ; CGU-1).
 - **Reprise** : la base part en une transaction ; comptes et photos restants sont notés dans `Company.settings.dataErasure` et repris chaque jour.

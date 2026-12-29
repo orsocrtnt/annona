@@ -5,8 +5,9 @@
  */
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
+import { ACCESS_AUDIT_ENTITY } from "@/domains/admin/account-access.service";
 import { DATA_KEPT_AFTER_END_MONTHS } from "@/domains/company/read-only";
-import { dayNumber, formatTrialDay, type TrialSubject } from "@/domains/company/trial";
+import { dayNumber, formatTrialDay } from "@/domains/company/trial";
 import { companyManagers, type TrialNoticeDeps } from "@/domains/company/trial-notice.service";
 import {
   ERASURE_NOTICE_DAYS,
@@ -31,37 +32,63 @@ const noticeKey = (companyId: string, endedOn: string, notice: ErasureNotice) =>
 
 const daysBetween = (from: string, to: string) => dayNumber(parseCalendarDate(to)!) - dayNumber(parseCalendarDate(from)!);
 
+type NoticeCompany = { id: string; timezone?: string | null };
+
 /** Jours (AAAA-MM-JJ, du plus ancien au plus récent) où cet avis est réellement parti. Un e-mail non envoyé (envoi coupé) ne compte pas. */
-async function sentNoticeDays(db: Pick<ErasureNoticeDb, "operationJob">, company: { id: string; timezone?: string | null }, endedOn: string, notice: ErasureNotice) {
-  const jobs = await db.operationJob.findMany({
-    where: { companyId: company.id, jobKey: { startsWith: noticeKey(company.id, endedOn, notice) }, status: "SUCCEEDED" },
-    select: { completedAt: true, lastError: true },
-  });
+function sentDays(company: NoticeCompany, jobs: Array<{ status: string; completedAt: Date | null; lastError: string | null }>): string[] {
   return jobs
-    .flatMap((job) => (!job.lastError && job.completedAt ? [formatCalendarDate(zonedTodayDate(job.completedAt, company.timezone || PARIS_TIME_ZONE))] : []))
+    .flatMap((job) =>
+      job.status === "SUCCEEDED" && !job.lastError && job.completedAt ? [formatCalendarDate(zonedTodayDate(job.completedAt, company.timezone || PARIS_TIME_ZONE))] : []
+    )
     .sort();
 }
+
+const noticeJobs = (db: Pick<ErasureNoticeDb, "operationJob">, companyId: string, endedOn: string, notice: ErasureNotice) =>
+  db.operationJob.findMany({
+    where: { companyId, jobKey: { startsWith: noticeKey(companyId, endedOn, notice) } },
+    select: { id: true, jobKey: true, status: true, completedAt: true, lastError: true },
+  });
 
 /** Calendrier tenant compte des avis déjà partis (`withFullNotice`). `announced` : le premier avis est parti. */
 export async function announcedSchedule(
   db: Pick<ErasureNoticeDb, "operationJob">,
-  company: { id: string; timezone?: string | null },
+  company: NoticeCompany,
   schedule: ErasureSchedule
 ): Promise<{ schedule: ErasureSchedule; announced: boolean }> {
-  const [first] = await sentNoticeDays(db, company, schedule.endedOn, 30);
+  const [first] = sentDays(company, await noticeJobs(db, company.id, schedule.endedOn, 30));
   return { schedule: withFullNotice(schedule, first ?? null), announced: first !== undefined };
 }
 
-export async function queueErasureNotice(db: ErasureNoticeDb, company: { id: string; timezone?: string | null }, schedule: ErasureSchedule): Promise<string[]> {
+/**
+ * Dernier avis de chaque gérant actif : sa tâche la plus récente, et s'il vaut encore. Il ne vaut plus au bout de
+ * `ERASURE_NOTICE_VALID_DAYS` jours, ni si l'accès de l'entreprise ou du compte a été coupé puis rétabli depuis : le
+ * gérant ne pouvait pas récupérer ses données pendant ce temps.
+ */
+async function managerNotices(db: ErasureNoticeDb, company: NoticeCompany, schedule: ErasureSchedule, notice: ErasureNotice) {
+  const jobs = await noticeJobs(db, company.id, schedule.endedOn, notice);
+  const restored = await db.auditLog.findMany({ where: { companyId: company.id, entityType: ACCESS_AUDIT_ENTITY }, select: { entityId: true, createdAt: true } });
+  return (await companyManagers(db, company.id)).map((user) => {
+    const key = `${noticeKey(company.id, schedule.endedOn, notice)}${user.id}`;
+    // Une clé renouvelée porte sa date à la fin : l'ordre du texte est celui du temps.
+    const last = jobs.filter((job) => job.jobKey === key || job.jobKey.startsWith(`${key}:`)).sort((x, y) => (x.jobKey < y.jobKey ? -1 : 1)).at(-1);
+    const sentOn = last ? sentDays(company, [last])[0] : undefined;
+    const age = sentOn ? daysBetween(sentOn, schedule.today) : null;
+    const cut = Boolean(last?.completedAt && restored.some((entry) => [company.id, user.id].includes(entry.entityId) && entry.createdAt >= last.completedAt!));
+    return { user, key, last, age, expired: age !== null && notice === 7 && (cut || age > ERASURE_NOTICE_VALID_DAYS) };
+  });
+}
+
+/** Met les avis dus en file. `renew` : faux quand la suppression est bloquée, un avis périmé n'est alors pas répété. */
+export async function queueErasureNotice(db: ErasureNoticeDb, company: NoticeCompany, schedule: ErasureSchedule, renew = true): Promise<string[]> {
   const notice = erasureNoticeFor(schedule.daysLeft);
   if (!notice) return [];
   const companyId = company.id;
-  const last = notice === 7 ? (await sentNoticeDays(db, company, schedule.endedOn, 7)).at(-1) : undefined;
-  const renewal = last && daysBetween(last, schedule.today) > ERASURE_NOTICE_VALID_DAYS ? `:${schedule.today}` : "";
   const jobIds: string[] = [];
-  for (const user of await companyManagers(db, companyId)) {
+  for (const { user, key, last, expired } of await managerNotices(db, company, schedule, notice)) {
+    // Avis périmé, ou envoi abandonné après ses essais : nouvelle tâche, donc nouveau texte et nouvelle date.
+    const again = last && ((expired && renew) || last.status === "FAILED");
     const job = await enqueueOperationJob(db, {
-      jobKey: `${noticeKey(companyId, schedule.endedOn, notice)}${user.id}${renewal}`,
+      jobKey: again ? `${key}:${schedule.today}` : (last?.jobKey ?? key),
       type: "CLIENT_NOTIFICATION",
       companyId,
       payload: { kind: "ERASURE_NOTICE", companyId, userId: user.id, endedOn: schedule.endedOn },
@@ -76,16 +103,10 @@ export async function queueErasureNotice(db: ErasureNoticeDb, company: { id: str
   return jobIds;
 }
 
-/** Vrai si un gérant a reçu le dernier avis depuis au moins 7 jours, et pas depuis trop longtemps. */
-export async function erasureNoticeServed(
-  db: Pick<ErasureNoticeDb, "operationJob">,
-  company: TrialSubject & { id: string },
-  schedule: ErasureSchedule
-): Promise<boolean> {
-  return (await sentNoticeDays(db, company, schedule.endedOn, 7)).some((day) => {
-    const age = daysBetween(day, schedule.today);
-    return age >= ERASURE_NOTICE_DAYS && age <= ERASURE_NOTICE_VALID_DAYS;
-  });
+/** Vrai si chaque gérant actif a reçu le dernier avis depuis au moins 7 jours, et s'il vaut encore : la date annoncée à chacun est tenue. */
+export async function erasureNoticeServed(db: ErasureNoticeDb, company: NoticeCompany, schedule: ErasureSchedule): Promise<boolean> {
+  const notices = await managerNotices(db, company, schedule, 7);
+  return notices.length > 0 && notices.every(({ age, expired }) => age !== null && age >= ERASURE_NOTICE_DAYS && !expired);
 }
 
 /** Envoi de l'avis ; rien si une offre a été prise, si une autre fin l'a remplacé ou si la suppression est coupée. */
