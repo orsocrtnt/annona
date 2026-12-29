@@ -59,20 +59,19 @@ export async function readSubscriptionState(stripe: StripeSubscriptionReader, su
   const invoiceStatus = invoice && typeof invoice === "object" ? invoice.status : null;
   const { status } = subscription;
   // Cas courant : abonnement actif et rien en attente.
-  if (PAID_STATUSES.has(status) && invoiceStatus !== "open" && invoiceStatus !== "uncollectible") {
+  if (PAID_STATUSES.has(status) && (!invoiceStatus || invoiceStatus === "paid")) {
     return { subscription, access: "open", everPaid: true, processing: false, failed: false };
   }
   const everPaid = (await stripe.invoices.list({ subscription: subscriptionId, status: "paid", limit: 1 })).data.length > 0;
-  if (ENDED_STATUSES.has(status)) return { subscription, access: "ended", everPaid, processing: false, failed: status === "unpaid" };
-
   const payment = invoiceStatus === "open" ? await latestPaymentStatus(stripe, stripeId(invoice)!) : null;
   // Encaissé à l'instant, facture pas encore mise à jour : traité comme en route, l'événement suivant conclut.
   const processing = payment === "processing" || payment === "succeeded";
-  const failed = status === "past_due" || payment === "requires_payment_method" || payment === "canceled";
+  const failed = status === "past_due" || status === "unpaid" || payment === "requires_payment_method" || payment === "canceled";
   let access: SubscriptionAccess;
-  if (everPaid) access = "open";
+  if (ENDED_STATUSES.has(status)) access = "ended";
+  else if (everPaid) access = "open";
   else if (processing) access = "pending";
   else if (status === "incomplete") access = "waiting";
-  else access = failed || invoiceStatus === "uncollectible" ? "refused" : "waiting";
+  else access = failed || invoiceStatus === "uncollectible" || invoiceStatus === "void" ? "refused" : "waiting";
   return { subscription, access, everPaid, processing, failed };
 }

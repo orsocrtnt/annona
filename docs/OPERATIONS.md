@@ -180,7 +180,19 @@ Développeurs › **Webhooks** › Ajouter une destination, dans le compte réel
 
 Garder le **secret de signature** (`whsec_…`) pour l'étape 6. Désactiver ensuite l'ancien webhook de test qui vise le site en ligne : avec le nouveau secret, il serait refusé.
 
-### 6. Variables sur Vercel
+### 6. Fermer les abonnements de test, puis variables sur Vercel
+
+**Avant de changer la clé**, dans l'environnement de test de Stripe : annuler tous les abonnements encore actifs. Le webhook de test passe alors ces entreprises en lecture seule. Après le changement de clé, une entreprise « payée » avec une carte de test garderait ses fonctions sans jamais payer. Contrôle, en lecture seule, dans l'éditeur SQL de Supabase :
+
+```sql
+select id, name, status from companies
+where settings->'plan'->'billing'->>'source' = 'stripe'
+  and coalesce(settings->'plan'->'billing'->>'mode', 'test') = 'test'
+  and settings->'plan'->'billing'->>'endedAt' is null;
+```
+
+La liste doit être vide, ou ne contenir que des entreprises à garder ouvertes volontairement.
+
 
 Environnement **Production** seulement, type « Sensitive » :
 
@@ -215,8 +227,9 @@ Après la relecture des CGV : `STRIPE_CHECKOUT` à `on`, redéployer, vérifier 
 - **Prélèvement SEPA** : l'offre s'ouvre dès le mandat accepté, avec « Prélèvement en cours ». Si ce premier prélèvement échoue, tout revient comme avant et l'offre est à reprendre ; les suivants n'ouvrent plus rien avant l'encaissement.
 - **Renouvellement refusé** : bandeau au gérant, aucune coupure pendant les relances ; lecture seule quand Stripe annule l'abonnement.
 - **Contestation** : un client peut faire reprendre un prélèvement par sa banque pendant 8 semaines, sans motif et sans recours. L'application ne coupe rien seule : elle alerte l'équipe (`OPS_ALERT_RECIPIENT`). Sans accord avec le client, annuler l'abonnement dans Stripe.
-- **Deux abonnements pour la même entreprise** : empêché avant le paiement. Si cela arrive quand même, l'équipe est alertée : résilier et rembourser le second.
-- **Test et réel** : les identifiants de test ne sont jamais utilisés en réel. Une entreprise de test garde son offre, marquée « Abonnement de test » sur sa fiche super-admin.
+- **Deux abonnements pour la même entreprise** : empêché avant le paiement. Si cela arrive quand même, l'équipe est alertée, avec l'abonnement gardé et celui en trop : résilier et rembourser ce dernier.
+- **Annuler un abonnement pendant un prélèvement** : la banque peut encore l'encaisser. L'équipe est alors alertée : rembourser.
+- **Test et réel** : les identifiants de test ne sont jamais utilisés en réel. Une entreprise payée avec une carte de test garde son offre, marquée « Abonnement de test » sur sa fiche super-admin, tant que cet abonnement n'est pas annulé en mode test (étape 6).
 
 ## Santé et incidents
 

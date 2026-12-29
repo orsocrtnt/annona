@@ -18,6 +18,22 @@ import {
 export const STRIPE_VAT_RATE_KEY = "annona_vat_fr_20";
 export const STRIPE_PORTAL_KEY = "annona_portal";
 
+export interface StripePriceLike {
+  id: string;
+  lookup_key?: string | null;
+  metadata?: Record<string, string> | null;
+}
+
+/**
+ * Clé de recherche d'un prix. Un prix remplacé dans la grille perd la sienne au profit du nouveau, mais les abonnés
+ * en cours le gardent : on le reconnaît alors à ses métadonnées (`piece`, `tier`, posées par `npm run stripe:sync`).
+ */
+function priceKey(price: StripePriceLike): string | null {
+  if (price.lookup_key) return price.lookup_key;
+  const { piece, tier } = price.metadata ?? {};
+  return piece && tier ? `annona_${piece}_${tier}` : null;
+}
+
 /** Ce que le webhook lit d'un abonnement Stripe (forme de l'API `2026-12-16`). */
 export interface StripeSubscriptionLike {
   id: string;
@@ -30,7 +46,7 @@ export interface StripeSubscriptionLike {
   latest_invoice?: string | { id: string; status?: string | null } | null;
   /** Fin réelle d'un abonnement résilié. */
   ended_at?: number | null;
-  items: { data: Array<{ id: string; price: { id: string; lookup_key?: string | null }; current_period_end?: number | null }> };
+  items: { data: Array<{ id: string; price: StripePriceLike; current_period_end?: number | null }> };
 }
 
 /** Statuts où l'abonnement ouvre les options payées. */
@@ -62,7 +78,7 @@ export interface SubscriptionPlan {
  * option. Paiement initial en attente (`incomplete`) : rien ne change.
  */
 export function planFromSubscription(subscription: StripeSubscriptionLike, options: { deleted?: boolean } = {}): SubscriptionPlan {
-  const pieces = subscription.items.data.map((item) => parseStripeLookupKey(item.price.lookup_key)).filter((piece) => piece !== null);
+  const pieces = subscription.items.data.map((item) => parseStripeLookupKey(priceKey(item.price))).filter((piece) => piece !== null);
   const base = pieces.find((piece) => piece.piece === "base");
   const ended = options.deleted === true || ENDED_STATUSES.has(subscription.status);
   let planOptions: PlanOptions | null = null;
@@ -110,7 +126,7 @@ export function subscriptionItemChanges(
   const kept = new Set<string>();
   const changes: SubscriptionItemChange[] = [];
   for (const item of current) {
-    const key = item.price.lookup_key ?? "";
+    const key = priceKey(item.price) ?? "";
     if (wanted.includes(key) && !kept.has(key)) kept.add(key);
     else changes.push({ id: item.id, deleted: true });
   }

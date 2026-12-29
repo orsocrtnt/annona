@@ -11,6 +11,7 @@ import { changeSubscription, createCheckoutSession, createPortalSession, type St
 import type { StripeSubscriptionLike } from "../src/domains/billing/stripe-plan";
 import { STRIPE_WEBHOOK_EVENTS, handleStripeEvent, type StripeEventLike, type StripeWebhookDb } from "../src/domains/billing/stripe-webhook.service";
 import { allOptions, billingLabel, companyPlanView, readCompanyPlan, stripeLookupKey, type BillingMode, type PlanOptionKey } from "../src/domains/company/plan";
+import { saveCompanyPlan } from "../src/domains/company/company-plan.service";
 import { readOnlyState } from "../src/domains/company/read-only";
 import { resolveApiError } from "../src/lib/api/route-handler";
 import { readStripeConfig, stripeKeyMode } from "../src/lib/billing/stripe-config";
@@ -296,14 +297,19 @@ test("STRIPE-1 : payé dans l'autre onglet, webhook pas encore reçu → second 
   }
 });
 
-test("STRIPE-1 : second abonnement payé malgré tout → le premier reste, l'équipe est prévenue", async () => {
+test("STRIPE-1 : second abonnement payé malgré tout → celui qui est payé l'emporte, l'équipe est prévenue", async () => {
   const w = world();
   w.sepa("sub_1", "processing");
   await w.receive(w.event("customer.subscription.created", sub("sub_1", "active")));
   w.sepa("sub_2", "paid");
-  assert.deepEqual(await w.receive(w.event("customer.subscription.created", sub("sub_2", "active"))), { outcome: "ignored", reason: "OTHER_SUBSCRIPTION" });
-  assert.equal(w.plan().billing.stripeSubscriptionId, "sub_1");
+  await w.receive(w.event("customer.subscription.created", sub("sub_2", "active")));
+  assert.equal(w.plan().billing.stripeSubscriptionId, "sub_2");
   assert.equal(w.incidents.length, 1);
+  // Le premier échoue : le client qui a payé garde son accès.
+  w.sepa("sub_1", "failed");
+  assert.deepEqual(await w.receive(w.event("invoice.payment_failed", invoiceOf("sub_1"))), { outcome: "ignored", reason: "OTHER_SUBSCRIPTION" });
+  assert.equal(w.company().status, "ACTIVE");
+  assert.equal(w.plan().options.liveTracking, true);
 });
 
 test("STRIPE-1 : fin de l'ancien abonnement pas encore reçue, nouveau prélèvement refusé → lecture seule quand même", async () => {
@@ -380,4 +386,114 @@ test("STRIPE-1 : le mode d'emploi cite chaque événement et la version d'API du
   for (const type of STRIPE_WEBHOOK_EVENTS) assert.ok(doc.includes(`\`${type}\``), type);
   const version = /ApiVersion = '([^']+)'/.exec(readFileSync("node_modules/stripe/cjs/apiVersion.js", "utf8"))![1]!;
   assert.ok(doc.includes(version), version);
+});
+
+// Défauts trouvés par la contre-vérification du 29 décembre 2026.
+
+/** Entreprise ouverte pendant son premier prélèvement SEPA. */
+async function pendingWorld(options: Parameters<typeof world>[0] = {}) {
+  const w = world(options);
+  w.sepa("sub_1", "processing");
+  await w.receive(w.event("customer.subscription.created", sub("sub_1", "active")));
+  return w;
+}
+
+test("STRIPE-1 : prix de la grille changé → l'abonné garde ses options et son prix", async () => {
+  const w = world({ status: "ACTIVE" });
+  w.sepa("sub_1", "paid");
+  // Stripe donne la clé de recherche au nouveau prix ; l'ancien, gardé par l'abonné, n'a plus que ses métadonnées.
+  w.stripe.subscriptions.get("sub_1")!.items.data.forEach((item, index) => {
+    item.price = { id: item.price.id, lookup_key: null, metadata: { piece: index ? "liveTracking" : "base", tier: "growth" } };
+  });
+  await w.receive(w.event("invoice.paid", invoiceOf("sub_1")));
+  assert.equal(w.plan().tier, "growth");
+  assert.equal(w.plan().options.liveTracking, true);
+  assert.deepEqual(await changeSubscription(w.gateway, actor, choice, w.db as never), { changed: false });
+});
+
+test("STRIPE-1 : suspendue pendant le prélèvement, refusé, puis rétablie → lecture seule, pas d'accès gratuit", async () => {
+  const w = await pendingWorld({ createdAt: "2026-11-01T08:00:00Z" });
+  w.company().status = "SUSPENDED";
+  w.sepa("sub_1", "failed");
+  await w.receive(w.event("invoice.payment_failed", invoiceOf("sub_1")));
+  assert.equal(w.company().status, "SUSPENDED");
+  w.company().status = "ACTIVE";
+  assert.equal(w.readOnly(), "SUBSCRIPTION_ENDED");
+});
+
+test("STRIPE-1 : offre de l'équipe, avant ou pendant le prélèvement → gardée si la banque refuse", async () => {
+  const manual = { tier: "start", options: allOptions(true), billing: { source: "manual", mode: "live", stripeCustomerId: "cus_live", stripeSubscriptionId: "sub_0", subscriptionStatus: "canceled", endedAt: null } };
+  const before = world({ status: "ACTIVE", plan: manual });
+  before.stripe.subscriptions.set("sub_0", sub("sub_0", "canceled"));
+  before.stripe.paid.add("sub_0");
+  // Événement en retard de l'ancien abonnement : l'offre de l'équipe reste.
+  await before.receive(before.event("invoice.payment_failed", invoiceOf("sub_0")));
+  assert.deepEqual([before.plan().billing.source, before.readOnly()], ["manual", null]);
+  before.sepa("sub_1", "processing");
+  await before.receive(before.event("customer.subscription.created", sub("sub_1", "active")));
+  before.sepa("sub_1", "failed");
+  await before.receive(before.event("invoice.payment_failed", invoiceOf("sub_1")));
+  assert.deepEqual([before.plan().options, before.plan().billing.source], [allOptions(true), "manual"]);
+
+  const during = await pendingWorld({ createdAt: "2026-11-01T08:00:00Z" });
+  await saveCompanyPlan("A", { tier: "start", options: { shops: true } }, { userId: "root", source: "manual" }, during.db);
+  during.sepa("sub_1", "failed");
+  await during.receive(during.event("invoice.payment_failed", invoiceOf("sub_1")));
+  assert.deepEqual([during.readOnly(), during.plan().options.shops, during.plan().billing.source], [null, true, "manual"]);
+});
+
+test("STRIPE-1 : annulé pendant le prélèvement → second paiement refusé ; encaissé après coup → équipe prévenue", async () => {
+  const w = await pendingWorld();
+  w.stripe.subscriptions.get("sub_1")!.status = "canceled";
+  await w.receive(w.event("customer.subscription.deleted", sub("sub_1", "canceled")));
+  assert.equal(w.company().status, "TRIAL");
+  await assert.rejects(w.pay(), code("PAYMENT_PENDING"));
+  w.sepa("sub_1", "paid");
+  w.stripe.subscriptions.get("sub_1")!.status = "canceled";
+  assert.deepEqual(await w.receive(w.event("invoice.paid", invoiceOf("sub_1"))), { outcome: "ignored", reason: "PAID_AFTER_END" });
+  assert.equal(w.incidents.length, 1);
+  assert.deepEqual([w.company().status, w.plan().options], ["TRIAL", allOptions(true)]);
+});
+
+test("STRIPE-1 : payé pendant l'annulation → aucune seconde page ; facture oubliée par une panne → annulée au passage suivant", async () => {
+  const w = world();
+  await w.pay();
+  w.stripe.subscriptions.set("sub_1", sub("sub_1", "incomplete", { customer: "cus_new1" }));
+  const { cancel } = w.stripe.client.subscriptions;
+  w.stripe.client.subscriptions.cancel = async (id, params) => ({ ...(await cancel(id, params)), latest_invoice: { id: "in_sub_1", status: "paid" } });
+  const log = console.error;
+  console.error = () => {};
+  try {
+    await assert.rejects(w.pay(), code("PAYMENT_ALREADY_MADE"));
+  } finally {
+    console.error = log;
+  }
+  assert.equal(w.stripe.sessions.length, 1);
+
+  const later = world();
+  await later.pay();
+  later.stripe.subscriptions.set("sub_1", sub("sub_1", "canceled", { customer: "cus_new1" }));
+  await later.pay();
+  assert.ok(later.stripe.calls.includes("void:in_sub_1"));
+});
+
+test("STRIPE-1 : refus vu en « incomplete », ou première facture annulée → accès refermé", async () => {
+  for (const [status, invoice, payment] of [["incomplete", "open", "requires_payment_method"], ["active", "void", "canceled"]] as const) {
+    const w = await pendingWorld({ createdAt: "2026-11-01T08:00:00Z" });
+    w.stripe.payments.set("in_sub_1", [payment as "requires_payment_method"]);
+    w.stripe.subscriptions.set("sub_1", sub("sub_1", status, { latest_invoice: { id: "in_sub_1", status: invoice } }));
+    await w.receive(w.event("customer.subscription.updated", sub("sub_1", status)));
+    assert.equal(w.readOnly(), "TRIAL_ENDED", status);
+  }
+});
+
+test("STRIPE-1 : client supprimé dans Stripe → un nouveau est créé, le paiement reste possible", async () => {
+  const w = world({ plan: { tier: "start", options: allOptions(true), billing: { source: "default", mode: "live", stripeCustomerId: "cus_perdu" } } });
+  const { create } = w.stripe.client.checkout.sessions;
+  w.stripe.client.checkout.sessions.create = async (params) => {
+    if (params.customer === "cus_perdu") throw Object.assign(new Error("No such customer"), { type: "StripeInvalidRequestError", code: "resource_missing", param: "customer" });
+    return create(params);
+  };
+  await w.pay();
+  assert.equal(w.plan().billing.stripeCustomerId, "cus_new1");
 });

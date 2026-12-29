@@ -101,6 +101,10 @@ export async function saveCompanyPlan(
       if (!update.billing?.source) {
         billing.source = before.billing.source === "stripe" && !before.billing.endedAt ? "stripe" : actor.source;
         if (billing.source === "manual") billing.endedAt = null;
+        // Réglée pendant un premier prélèvement : si la banque le refuse, c'est cette offre de l'équipe qui reste.
+        if (billing.beforeFirstPayment) {
+          billing.beforeFirstPayment = { status: "ACTIVE", tier: update.tier ?? before.tier, options: { ...before.options, ...update.options }, source: "manual", endedAt: null };
+        }
       }
       after = companyPlanSchema.parse({ tier: update.tier ?? before.tier, options: { ...before.options, ...update.options }, billing });
       return { ...current, plan: after };

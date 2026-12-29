@@ -23,6 +23,7 @@ import {
   subscriptionItemChanges,
   type StripeSubscriptionLike,
 } from "@/domains/billing/stripe-plan";
+import { reportOperationalIncident } from "@/lib/operations/incident-reporter";
 import { readSubscriptionState, type StripeSubscriptionReader } from "@/domains/billing/stripe-subscription-state";
 
 type StripeList<T> = Promise<{ data: T[] }>;
@@ -130,9 +131,9 @@ export interface BillingActor {
 }
 
 /** Client Stripe de l'entreprise dans ce mode, créé au premier paiement (identifiant gardé dans l'offre). */
-async function ensureCustomer({ client, mode }: StripeBilling, actor: BillingActor, db: BillingDb): Promise<string> {
+async function ensureCustomer({ client, mode }: StripeBilling, actor: BillingActor, db: BillingDb, lostId?: string): Promise<string> {
   const { stripeCustomerId } = await currentBilling(actor.companyId, mode, db);
-  if (stripeCustomerId) return stripeCustomerId;
+  if (stripeCustomerId && stripeCustomerId !== lostId) return stripeCustomerId;
   const company = await db.company.findUnique({ where: { id: actor.companyId }, select: { name: true, legalName: true, email: true } });
   const customer = await client.customers.create({
     name: company?.legalName || company?.name || undefined,
@@ -145,7 +146,7 @@ async function ensureCustomer({ client, mode }: StripeBilling, actor: BillingAct
       assertSameWorld(billing, mode);
       const current = billingForMode(billing, mode);
       // Deux onglets au même instant : le premier client enregistré sert aux deux, l'autre reste sans abonnement.
-      return current.stripeCustomerId ? null : { billing: { ...current, mode, stripeCustomerId: customer.id } };
+      return current.stripeCustomerId && current.stripeCustomerId !== lostId ? null : { billing: { ...current, mode, stripeCustomerId: customer.id } };
     },
     { userId: actor.userId, source: "manual" },
     db
@@ -163,12 +164,27 @@ const paymentPending = () => new DomainRuleError(409, "Un prélèvement est déj
 async function clearUnpaidSubscriptions(client: StripeBillingClient, customer: string): Promise<void> {
   const { data } = await client.subscriptions.list({ customer, status: "all", limit: 100 });
   for (const { id, status } of data) {
-    if (status === "canceled" || status === "incomplete_expired") continue;
+    if (status === "incomplete_expired") continue;
     const state = await readSubscriptionState(client, id);
-    if (state.access === "pending") throw paymentPending();
-    if (state.everPaid) throw subscriptionExists();
-    const canceled = await client.subscriptions.cancel(id, { expand: ["latest_invoice"] });
-    const invoice = canceled.latest_invoice;
+    // Même annulé : un prélèvement déjà parti peut encore être encaissé.
+    if (state.processing && !state.everPaid) throw paymentPending();
+    const canceled = state.subscription.status === "canceled";
+    if (state.everPaid) {
+      if (canceled) continue;
+      throw subscriptionExists();
+    }
+    const { latest_invoice: invoice } = canceled ? state.subscription : await client.subscriptions.cancel(id, { expand: ["latest_invoice"] });
+    if (invoice && typeof invoice === "object" && invoice.status === "paid") {
+      // Payé dans l'autre onglet entre la lecture et l'annulation.
+      await reportOperationalIncident({
+        source: "stripe.checkout",
+        fingerprint: `stripe-paid-after-end:${id}`,
+        summary: "Abonnement payé au moment où il était annulé : à rembourser dans Stripe",
+        severity: "error",
+        context: { subscription: id },
+      });
+      throw new DomainRuleError(409, "Un paiement vient d'aboutir dans une autre page. Ne payez pas à nouveau : écrivez-nous, nous réglons cela.", "PAYMENT_ALREADY_MADE");
+    }
     if (invoice && typeof invoice === "object" && (invoice.status === "open" || invoice.status === "uncollectible")) await client.invoices.voidInvoice(invoice.id);
   }
 }
@@ -191,8 +207,8 @@ export async function createCheckoutSession(
   }
   const { client } = stripe;
   const keys = choiceLookupKeys(choice);
-  const url = await withStripe(async () => {
-    const [prices, taxParams, customer] = await Promise.all([priceIds(client, keys), subscriptionTaxParams(client, vatRegime), ensureCustomer(stripe, actor, db)]);
+  const openPage = async (customer: string): Promise<string> => {
+    const [prices, taxParams] = await Promise.all([priceIds(client, keys), subscriptionTaxParams(client, vatRegime)]);
     await clearUnpaidSubscriptions(client, customer);
     const session = await client.checkout.sessions.create({
       mode: "subscription",
@@ -219,6 +235,17 @@ export async function createCheckoutSession(
     for (const other of open) if (other.id !== session.id) await client.checkout.sessions.expire(other.id);
     await clearUnpaidSubscriptions(client, customer);
     return session.url;
+  };
+  const url = await withStripe(async () => {
+    const customer = await ensureCustomer(stripe, actor, db);
+    try {
+      return await openPage(customer);
+    } catch (error) {
+      // Client supprimé dans Stripe : on en crée un autre, sinon cette entreprise ne pourrait plus jamais payer.
+      const { code, param } = error as { code?: unknown; param?: unknown };
+      if (code !== "resource_missing" || param !== "customer") throw error;
+      return openPage(await ensureCustomer(stripe, actor, db, customer));
+    }
   });
   // Case « J'accepte les CGV » contrôlée par la route : gardée avant d'envoyer le gérant payer.
   await recordTermsAcceptance(db, { companyId: actor.companyId, userId: actor.userId, document: "cgv", terms });

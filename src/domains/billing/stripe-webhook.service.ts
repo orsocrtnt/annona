@@ -112,12 +112,17 @@ function closeUnpaid(plan: CompanyPlan, status: CompanyStatus, sameSubscription:
   const { billing } = plan;
   const at = isoFromSeconds(event.created);
   const before = billing.beforeFirstPayment;
+  const restorable = before && (before.status === "ACTIVE" || before.status === status || (status === "ACTIVE" && (before.status === "TRIAL" || before.status === "INACTIVE")));
+  if (before && !restorable) {
+    // Suspendue entre-temps par l'équipe : la suspension reste, et la lever rendrait l'entreprise « active », pas à
+    // l'essai. Lecture seule, pour ne pas laisser d'accès gratuit.
+    return { tier: before.tier, options: allOptions(false), billing: { source: "stripe", endedAt: before.endedAt ?? at, beforeFirstPayment: null, firstPaymentFailedAt: billing.firstPaymentFailedAt ?? at } };
+  }
   if (before) {
     return {
       tier: before.tier,
       options: before.options as PlanOptions,
       billing: { source: before.source, endedAt: before.endedAt, beforeFirstPayment: null, firstPaymentFailedAt: billing.firstPaymentFailedAt ?? at },
-      // Une suspension posée entre-temps par l'équipe reste en place.
       ...(status === "ACTIVE" && before.status !== "ACTIVE" ? { status: before.status } : {}),
     };
   }
@@ -162,10 +167,14 @@ function nextPlan(plan: CompanyPlan, status: CompanyStatus, state: SubscriptionS
     return { ...offer, ...activated, billing: { ...common, source: "stripe", endedAt: null, beforeFirstPayment } };
   }
   if (access === "ended" && state.everPaid) {
+    // Offre accordée par l'équipe après la fin : un événement en retard ne la retire pas.
+    if (billing.source === "manual") return { billing: { ...common, source: "manual" } };
     const ended = endPlan(plan, state, event);
     return { ...(lines.tier ? { tier: lines.tier } : {}), options: ended.options, billing: { ...common, source: "stripe", endedAt: ended.billing.endedAt, beforeFirstPayment: null } };
   }
-  if (access === "refused" || neverPaidEnd) {
+  // Ouvert pendant le prélèvement, puis refusé alors que Stripe attend encore un paiement (`incomplete`).
+  const refusedWhileWaiting = access === "waiting" && failed && Boolean(billing.beforeFirstPayment) && billing.stripeSubscriptionId === subscription.id;
+  if (access === "refused" || neverPaidEnd || refusedWhileWaiting) {
     // Simple carte refusée ou page abandonnée : rien n'avait été ouvert, ce n'est pas un prélèvement rejeté.
     if (neverPaidEnd && !billing.beforeFirstPayment && subscription.status === "incomplete_expired") return { billing: { ...common, source: billing.source } };
     const closed = closeUnpaid(plan, status, billing.stripeSubscriptionId === subscription.id, event);
@@ -187,18 +196,31 @@ async function applyState(state: SubscriptionState, companyId: string, event: St
   const { id } = state.subscription;
   const otherId = previous.stripeSubscriptionId && previous.stripeSubscriptionId !== id ? previous.stripeSubscriptionId : null;
   const other = otherId ? await readState(deps.stripe, otherId) : null;
+  const report = deps.report ?? reportOperationalIncident;
+  if (!otherId && state.access === "ended" && state.everPaid && previous.subscriptionStatus === "incomplete_expired") {
+    await report({
+      source: "stripe.webhook",
+      fingerprint: `stripe-paid-after-end:${id}`,
+      summary: "Prélèvement encaissé après l'annulation de l'abonnement : à rembourser dans Stripe",
+      severity: "error",
+      context: { companyId, subscription: id },
+    });
+    return { outcome: "ignored", reason: "PAID_AFTER_END" };
+  }
   if (otherId) {
+    // Payé l'emporte sur « en cours de prélèvement » : un client qui a payé n'est jamais fermé par l'échec de l'autre.
+    const paidFirst = state.access === "open" && other?.access === "pending";
     if (other && (other.access === "open" || other.access === "pending")) {
       if (state.access === "open" || state.access === "pending") {
-        await (deps.report ?? reportOperationalIncident)({
+        await report({
           source: "stripe.webhook",
-          fingerprint: `stripe-double-subscription:${id}`,
-          summary: "Deux abonnements Stripe en cours pour la même entreprise : résilier et rembourser le second",
+          fingerprint: `stripe-double-subscription:${[id, otherId].sort().join(":")}`,
+          summary: "Deux abonnements Stripe en cours pour la même entreprise : en résilier un, et le rembourser s'il est payé",
           severity: "error",
-          context: { companyId, kept: otherId, extra: id },
+          context: { companyId, kept: paidFirst ? id : otherId, extra: paidFirst ? otherId : id },
         });
       }
-      return { outcome: "ignored", reason: "OTHER_SUBSCRIPTION" };
+      if (!paidFirst) return { outcome: "ignored", reason: "OTHER_SUBSCRIPTION" };
     }
     // Un abonnement terminé ou en attente ne remplace pas celui qui est enregistré.
     if (state.access === "ended" || state.access === "waiting") return { outcome: "ignored", reason: "OTHER_SUBSCRIPTION" };
@@ -223,7 +245,7 @@ async function applyState(state: SubscriptionState, companyId: string, event: St
       }
       let plan: CompanyPlan = { ...current, billing };
       // Fin de l'abonnement précédent pas encore reçue : comptée d'abord, pour ne jamais « remettre » un accès terminé.
-      if (other?.access === "ended" && other.everPaid) plan = endPlan(plan, other, event);
+      if (other?.access === "ended" && other.everPaid && billing.source === "stripe") plan = endPlan(plan, other, event);
       const update = nextPlan(plan, status, state, event);
       return {
         tier: plan.tier,
