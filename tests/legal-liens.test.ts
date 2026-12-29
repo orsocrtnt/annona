@@ -48,11 +48,14 @@ test("LEGAL-LIENS : aucune identité inventée ; mentions provisoires tant que l
   }
   assert.equal(LEGAL_EDITOR.siren.replace(/\s/g, ""), "952788123");
   assert.equal(LEGAL_EDITOR.name, "Carotenuto - Marchetti Orso");
-  // Adresse donnée par Orso le 29 décembre 2026 ; téléphone pas encore donné.
+  // E-mail et téléphone donnés par Orso le 29 décembre 2026.
   assert.equal(LEGAL_EDITOR.email, "contact@annona.pro");
-  assert.equal(LEGAL_EDITOR.phone, null);
+  assert.match(LEGAL_EDITOR.phone ?? "", /^0[1-9](?:\s\d{2}){4}$/);
+  const published = html(createElement(MentionsLegales));
+  assert.match(published, /Téléphone<\/dt><dd>0[1-9](?:\s\d{2}){4}<\/dd>/);
+  assert.doesNotMatch(published, /en cours|provisoire/i);
 
-  const missing = html(createElement(MentionsLegales));
+  const missing = html(createElement(MentionsLegales, { editor: { ...LEGAL_EDITOR, phone: null } }));
   assert.match(missing, /Version provisoire, en cours de vérification/);
   assert.match(missing, /Téléphone<\/dt><dd><em>en cours<\/em>/);
   assert.equal(missing.match(/<em>en cours<\/em>/g)!.length, 1, "seul le téléphone manque");
