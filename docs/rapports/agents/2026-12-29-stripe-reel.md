@@ -24,7 +24,7 @@ Lue par la recherche web, `docs.stripe.com` étant bloqué ici, et par les types
 
 ## Pas vérifié
 - Aucun appel à Stripe : SEPA réel ou de test, `allowed_payment_method_types`, droits exacts de la clé restreinte, noms des menus.
-- Écrans non cliqués ; PostgreSQL non utilisé.
+- Écrans non cliqués.
 
 ## À faire sur le Mac (mode test d'abord)
 1. `npm run stripe:sync`, SEPA activé dans le compte de test, les 3 événements ajoutés au webhook de test (`async_payment_succeeded`, `async_payment_failed`, `charge.dispute.created`).
@@ -36,6 +36,5 @@ Lue par la recherche web, `docs.stripe.com` étant bloqué ici, et par les types
 
 ## Erreurs et leçons
 - Ma première version jugeait « payé » un abonnement `active` : faux en SEPA. Il faut regarder la facture.
-- Remplacer un prix lui retire sa clé de recherche : les abonnés en cours auraient perdu leurs options. Défaut antérieur, trouvé par la contre-vérification.
+- Remplacer un prix lui retire sa clé de recherche : les abonnés en cours auraient perdu leurs options.
 - « Remettre comme avant » doit prévoir un geste de l'équipe entre-temps.
-- Ne pas lancer check et build ensemble : le build réécrit `.next/types`.
