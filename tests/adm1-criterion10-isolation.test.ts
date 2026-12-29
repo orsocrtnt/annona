@@ -47,6 +47,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "demo/heartbeat/route.ts": "DEMO-1 (comme TutelLiv) : signe de vie de la démo prêtée au visiteur (son propre cookie seulement)",
   "demo/restart/route.ts": "DEMO-1 : remise à neuf de la démo prêtée au visiteur (son propre cookie seulement, débit limité)",
   "billing/webhook/route.ts": "STRIPE-1 : événements Stripe, signature Stripe-Signature vérifiée sur le corps brut ; le fournisseur vient des métadonnées posées par Annona à la création du paiement",
+  "webhooks/inbound-email/route.ts": "CONTACT-ALERTE : événement Resend, signature Svix vérifiée sur le corps brut ; alerte vers une adresse fixe, sans donnée d'entreprise",
 };
 
 const COMPANY_GUARD = /\brequire(CompanyAdmin|CompanyAdminAny|CompanyRole|CompanyMember|MerchantActor|MerchantRole|DriverRole|SupportStaff)\(/;

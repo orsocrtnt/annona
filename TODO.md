@@ -4,9 +4,9 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**54 tâches terminées sur 63 — 86 %**
+**54 tâches terminées sur 64 — 84 %**
 
-`█████████████████░░░` · 9 tâches restantes
+`█████████████████░░░` · 10 tâches restantes
 
 **Qui a fait quoi**
 
@@ -21,6 +21,7 @@
 - VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (construire le tableau de bord)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
 - AUTH-GOOGLE — Inscription des entreprises et connexion avec Google (inscription par e-mail, vérification d'isolation (PLA-01) et clôture de la tâche (domaine d'envoi `mail.annona.pro` vérifié le 29 décembre, voir RETOURS-2))
+- CONTACT-ALERTE — Être prévenu quand un message arrive sur `contact@annona.pro` (vérifier en ligne qu'un vrai message déclenche l'alerte)
 
 **À faire par Orso**
 
@@ -418,3 +419,14 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
     - les trois parties du total à produire de l'atelier ne sont pas séparées à l'écran.
   - Non essayé : vrais téléphones et tablettes, application Android avec ces écrans.
 
+- [ ] **CONTACT-ALERTE — Être prévenu quand un message arrive sur `contact@annona.pro`.**
+
+  **Qui : Claude — vérifier en ligne qu'un vrai message déclenche l'alerte.**
+
+  **En cours : Théo.**
+
+  - **Demande de Théo (30 décembre 2026)** : recevoir dans sa messagerie ce qui arrive sur `contact@annona.pro`. Resend n'a pas de transfert automatique sans code (documentation lue le 30 décembre).
+  - **Fait (branche `theo/alerte-contact`)** : webhook Resend `inbox.email.received` → `/api/webhooks/inbound-email` (signature vérifiée sur le corps brut) → alerte à `CONTACT_ALERT_RECIPIENT` avec expéditeur, objet, nombre de pièces jointes et bouton vers Resend. Code : `src/lib/email/contact-alert.ts`. Indésirables ignorés, une alerte par message, 20 par heure au plus par instance, adresses web des messages rendues non cliquables. L'alerte part aussi quand `EMAIL_DELIVERY_MODE` vaut `test` : son destinataire est fixe.
+  - **Choix** : le texte du message n'est pas copié. Le lire demanderait une clé Resend « Full access » sur le site ; la clé actuelle sert seulement à envoyer.
+  - **Vérifié** : `tests/contact-alert.test.ts` 5/5 ; types, lint et tests complets verts (1 146 tests, 0 échec).
+  - **Réussite** : un message envoyé à `contact@annona.pro` donne une alerte reçue par Théo.
