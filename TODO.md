@@ -26,13 +26,13 @@
 **À faire par Orso**
 
 - STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (activer le compte Stripe en réel et poser les clés réelles sur Vercel, avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — ensuite accepter la clé réelle dans `stripe-config.ts`, créer produits, prix, portail et webhook réels, puis vérifier un paiement)
-- CGU-1 — Conditions générales et mentions légales du site (donner un téléphone à publier et faire relire les CGV par un professionnel avant le premier client payant ; Théo — adresse e-mail, avec le domaine)
+- CGU-1 — Conditions générales et mentions légales du site (donner un téléphone à publier et faire relire les CGV par un professionnel avant le premier client payant ; Théo — adresse e-mail : `contact@annona.pro` (29 décembre), affichée sur la vitrine à la mise en ligne)
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - MOBILE-1 — Applications iOS et Android (Capacitor) (comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — compilation iOS sur le simulateur du Mac d'Orso ; Firebase plus tard)
 
 **À faire par Théo**
 
-- SEP-1 — Séparer complètement Annona de TutelLiv sur GitHub (rattacher `annona.pro` (acheté le 29 décembre) au site, avec Supabase, Google et `NEXT_PUBLIC_APP_URL` ; Orso — offre Pro avant les vrais clients)
+- SEP-1 — Séparer complètement Annona de TutelLiv sur GitHub (Supabase `annona-dev` : Site URL `https://annona.pro` et `https://annona.pro/**` dans les Redirect URLs, puis essayer la connexion Google sur `annona.pro` ; Orso — offre Pro avant les vrais clients)
 - RETOURS-2 — Retouches des notes du tour de Théo (`outputs/notes-tour.md`, 21 novembre) (créer un accès Vente pour voir l'e-mail d'invitation arriver (« Mot de passe oublié » reçu en boîte de réception le 29 décembre))
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
@@ -54,8 +54,8 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 
 **Théo**
 - **E-mails (RETOURS-2, AUTH-GOOGLE)** : en route depuis le 29 décembre. `annona.pro` acheté (Vercel, équipe « track app ») ; envoi depuis `no-reply@mail.annona.pro`, vérifié chez Resend, DMARC posé ; « Mot de passe oublié » reçu en boîte de réception ; modèles Supabase recollés, sujets français, expéditeur « Annona » ; boîte `contact@annona.pro` (Resend › Inboxes). `EMAIL_DELIVERY_MODE` = `test` (e-mails de l'application vers l'adresse de test ; `live` avant le premier client). Reste : créer un accès Vente pour voir l'e-mail d'invitation arriver.
-  - Domaine (SEP-1) : rattacher `annona.pro` au site, avec Supabase, Google et `NEXT_PUBLIC_APP_URL`.
-  - Adresse de contact de la vitrine (CGU-1) : `contact@annona.pro` existe depuis le 29 décembre, à afficher sur le site.
+  - Site sur `https://annona.pro` (SEP-1) : domaine rattaché à Vercel le 29 décembre ; `annona-gray.vercel.app` reste en service (webhook Stripe, crons). Reste à toi : dans Supabase `annona-dev`, Site URL `https://annona.pro` et `https://annona.pro/**` dans les Redirect URLs ; recoller les trois modèles (logo sur la Site URL) ; essayer la connexion Google sur `annona.pro`.
+  - `contact@annona.pro` affiché sur la vitrine (CGU-1), dès la mise en ligne.
 - Pour info : les noms par défaut des deux espaces de production redeviennent « Production » et « Atelier » (UNIV-1) ; la démo garde les tiens.
 
 **Claude**
@@ -153,7 +153,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **CGU-1 — Conditions générales et mentions légales du site.**
 
-  **Qui : Orso — donner un téléphone à publier et faire relire les CGV par un professionnel avant le premier client payant ; Théo — adresse e-mail, avec le domaine.**
+  **Qui : Orso — donner un téléphone à publier et faire relire les CGV par un professionnel avant le premier client payant ; Théo — adresse e-mail : `contact@annona.pro` (29 décembre), affichée sur la vitrine à la mise en ligne.**
 
   - **Décision d'Orso (23 décembre, questionnaire)** : Claude prépare les textes (abonnement, essai de 30 jours, données, micro-entreprise), Orso relit. La micro-entreprise est déjà créée, au nom d'Orso.
   - **Demande de Théo (18 décembre 2026)** : Orso fait les CGU et toutes les mentions légales du site (vitrine, démo et application, sur le même site).
@@ -265,7 +265,9 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **SEP-1 — Séparer complètement Annona de TutelLiv sur GitHub.**
 
-  **Qui : Théo — rattacher `annona.pro` (acheté le 29 décembre) au site, avec Supabase, Google et `NEXT_PUBLIC_APP_URL` ; Orso — offre Pro avant les vrais clients.**
+  **Qui : Théo — Supabase `annona-dev` : Site URL `https://annona.pro` et `https://annona.pro/**` dans les Redirect URLs, puis essayer la connexion Google sur `annona.pro` ; Orso — offre Pro avant les vrais clients.**
+
+  - **29 décembre (Claude de Théo) : site sur `annona.pro`.** Domaine rattaché au projet Vercel `annona` (`annona.pro` ; `www.annona.pro` en redirection 308) ; `https://annona.pro` répond 200. Vercel : `NEXT_PUBLIC_APP_URL` = `https://annona.pro` (production) ; `NEXT_PUBLIC_SUPPORT_EMAIL` = `contact@annona.pro` (production et préversion), affiché dans la section Contact de la vitrine. `annona-gray.vercel.app` reste en service, sans redirection : le webhook Stripe `we_1UpDm7…`, les crons GitHub et le `SITE_URL` de l'action de mise en ligne l'appellent. Code (branche `theo/site-annona-pro`) : logo des e-mails de l'application sur `https://annona.pro`, logo des modèles Supabase sur `{{ .SiteURL }}` (suit la Site URL sans recollage). La vérification d'origine accepte l'adresse appelée et `NEXT_PUBLIC_APP_URL` : les deux adresses marchent. Supabase : Site URL passée à `https://annona.pro/` par Théo (barre finale à retirer, sinon `//reset-password` dans les liens) ; **pas encore confirmé** : `https://annona.pro/**` dans les Redirect URLs ; modèles à recoller. **Non vérifié** : connexion Google sur `annona.pro`.
 
   - **Anciennes branches archivées (23 décembre, décision d'Orso)** : `main` (`af614947`) et `preproduction` (`65b37850`) supprimées de GitHub après contrôle (contenu entièrement dans l'historique de `base`, aucune PR, aucun déploiement ni webhook dessus). Retour possible par les étiquettes `archive/main-2026-12-23` et `archive/preproduction-2026-12-23`. Déclencheur `push` sur ces branches retiré de `ci.yml`. L'environnement GitHub `preproduction` est gardé : il porte les secrets des crons.
   - 25 novembre 2026 (audit, Claude de Théo) : la liaison Git Vercel ↔ GitHub reste impossible depuis le compte de Théo (dépôt d'Orso invisible, offre Hobby à un seul membre) ; elle est remplacée par le workflow GitHub Actions de DEPLOY-1, qui met `base` en ligne à chaque fusion. À faire encore : le secret `VERCEL_AUTOMATION_BYPASS_SECRET`, exigé par les trois `cron-*.yml` de l'ancien produit, manque dans le dépôt (seul Orso peut l'ajouter).
