@@ -4,7 +4,7 @@ import { kickOperationJobs } from "@/domains/operations/operation-job.service";
 import { reportOperationalIncident } from "@/lib/operations/incident-reporter";
 
 /**
- * STRIPE-1 (ENF-04) : données des abonnements terminés. Prévient le gérant 30 puis 7 jours avant, puis supprime
+ * STRIPE-1 (ENF-04) : données des abonnements terminés et des essais sans offre. Prévient le gérant 30 puis 7 jours avant, puis supprime
  * trois mois après la fin. Coupé tant que `COMPANY_DATA_ERASURE` ne vaut pas `on` : le passage signale alors
  * seulement les entreprises arrivées à terme. Idempotent.
  *

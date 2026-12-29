@@ -1,5 +1,6 @@
 /**
- * STRIPE-1 (ENF-04) — suppression des données d'une entreprise trois mois après la fin de son abonnement.
+ * STRIPE-1 (ENF-04) — suppression des données d'une entreprise trois mois après la fin de son abonnement ou d'un essai
+ * sans offre (CGU-1).
  *
  * Tout ce qui est en base part dans une seule transaction, qui revérifie d'abord que l'entreprise n'a pas repris
  * d'offre. Restent les factures et ce que leur PDF affiche (identité du fournisseur et du client, livraisons
@@ -8,10 +9,9 @@
  */
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
-import { readCompanyPlan } from "@/domains/company/plan";
-import type { TrialSubject } from "@/domains/company/trial";
-import { companyErasure, companyErasureEnabled, erasureSchedule, type CompanyErasure, type ErasureSchedule } from "@/domains/data-lifecycle/company-erasure";
-import { erasureNoticeServed, queueErasureNotice } from "@/domains/data-lifecycle/company-erasure-notice.service";
+import { companyErasure, companyErasureEnabled, erasureSchedule, isDemoCompany, type CompanyErasure } from "@/domains/data-lifecycle/company-erasure";
+import { erasureStateBlocker, type ErasureBlocker } from "@/domains/data-lifecycle/company-erasure-blocker";
+import { announcedSchedule, erasureNoticeServed, queueErasureNotice } from "@/domains/data-lifecycle/company-erasure-notice.service";
 import { INVOICE_ORDERS_ARGS, archivedDeliveriesEntry, invoiceDeliveries } from "@/domains/invoice/invoice-deliveries";
 import { updateSettingsWithClaim } from "@/lib/database/claimed-settings-update";
 import { NOT_DEMO_COMPANY } from "@/lib/demo/demo-constants";
@@ -38,23 +38,8 @@ const INVOICE_PAGE = 200;
 const ERASURE_TIMEOUT_MS = 50_000;
 
 const ERASURE_SELECT = { id: true, status: true, createdAt: true, timezone: true, settings: true } satisfies Prisma.CompanySelect;
-type ErasureCompany = Prisma.CompanyGetPayload<{ select: typeof ERASURE_SELECT }>;
 type Tx = Prisma.TransactionClient;
 type Deletable = { deleteMany(args: { where: { companyId: string } }): Promise<{ count: number }> };
-
-/**
- * Ce qui empêche une suppression arrivée à terme :
- * - `ACCESS_CLOSED` : entreprise suspendue ou désactivée par l'équipe, son gérant ne peut pas récupérer ses données ;
- * - `SUBSCRIPTION_OPEN` : impayé pour de bon, mais l'abonnement existe encore chez Stripe ;
- * - `NOTICE_MISSING` : aucun gérant n'a reçu le dernier avis depuis 7 jours.
- */
-export type ErasureBlocker = "ACCESS_CLOSED" | "SUBSCRIPTION_OPEN" | "NOTICE_MISSING";
-
-async function erasureBlocker(db: Pick<PrismaClient, "operationJob">, company: ErasureCompany, schedule: ErasureSchedule, now: Date): Promise<ErasureBlocker | null> {
-  if (company.status !== "ACTIVE") return "ACCESS_CLOSED";
-  if (readCompanyPlan(company.settings).billing.subscriptionStatus !== "canceled") return "SUBSCRIPTION_OPEN";
-  return (await erasureNoticeServed(db, company as TrialSubject & { id: string }, schedule, now)) ? null : "NOTICE_MISSING";
-}
 
 /** Fige les livraisons de chaque facture avant la suppression des commandes. */
 async function archiveDeliveries(tx: Tx, companyId: string): Promise<Prisma.AuditLogCreateManyInput[]> {
@@ -102,9 +87,11 @@ export async function eraseCompanyData(companyId: string, now: Date, db: PrismaC
       // Verrou : un paiement reçu au même instant attend, ou bien il est déjà lu ci-dessous.
       await tx.$queryRaw`SELECT id FROM "companies" WHERE id = ${companyId} FOR UPDATE`;
       const company = await tx.company.findUnique({ where: { id: companyId }, select: ERASURE_SELECT });
-      const schedule = company && !companyErasure(company.settings) ? erasureSchedule(company, now) : null;
-      if (!company || !schedule || schedule.daysLeft > 0) return null;
-      if (await erasureBlocker(tx as unknown as PrismaClient, company, schedule, now)) return null;
+      if (!company || isDemoCompany(company) || companyErasure(company.settings)) return null;
+      const due = erasureSchedule(company, now);
+      if (!due || due.daysLeft > 0 || (await erasureStateBlocker(tx, company, due.reason, now))) return null;
+      const { schedule } = await announcedSchedule(tx, company, due);
+      if (schedule.daysLeft > 0 || !(await erasureNoticeServed(tx, company, schedule))) return null;
 
       const archived = await archiveDeliveries(tx, companyId);
       const accounts = await tx.user.findMany({ where: { companyId, role: { systemRole: { not: "SUPER_ADMIN" } } }, select: { id: true, authId: true } });
@@ -124,7 +111,7 @@ export async function eraseCompanyData(companyId: string, now: Date, db: PrismaC
 
       if (archived.length) await tx.auditLog.createMany({ data: archived });
       await tx.auditLog.create({
-        data: { companyId, entityType: "Company", entityId: companyId, action: "DATA_ERASED", after: { endedOn: schedule.endedOn, counts } },
+        data: { companyId, entityType: "Company", entityId: companyId, action: "DATA_ERASED", after: { reason: schedule.reason, endedOn: schedule.endedOn, counts } },
       });
 
       const erasure: CompanyErasure = { erasedAt: now.toISOString(), authIds: accounts.map((account) => account.authId), filesPending: true };
@@ -196,14 +183,19 @@ export async function runCompanyErasure(
       if (erased.authIds.length || erased.filesPending) await finish(company.id, erased);
       continue;
     }
-    const schedule = erasureSchedule(company, now);
-    if (!schedule) continue;
-    if (schedule.daysLeft === 0) run.due += 1;
+    const due = isDemoCompany(company) ? null : erasureSchedule(company, now);
+    if (!due) continue;
+    if (due.daysLeft === 0) run.due += 1;
     if (!enabled) continue;
     try {
-      if (company.status === "ACTIVE") jobIds.push(...(await queueErasureNotice(db, company.id, schedule)));
-      if (schedule.daysLeft > 0 || run.erased) continue;
-      const blocker = await erasureBlocker(db, company, schedule, now);
+      const state = await erasureStateBlocker(db, company, due.reason, now);
+      const { schedule, announced } = await announcedSchedule(db, company, due);
+      // Impayé, abonnement encore ouvert : le gérant est prévenu quand même. Tout autre blocage : aucune annonce.
+      if (!state || (state === "SUBSCRIPTION_OPEN" && due.reason === "SUBSCRIPTION_ENDED")) jobIds.push(...(await queueErasureNotice(db, company, schedule)));
+      if (due.daysLeft > 0 || run.erased) continue;
+      // Essai déjà prévenu, dans ses 30 jours : rien d'anormal à signaler.
+      if (!state && schedule.daysLeft > 0 && announced) continue;
+      const blocker = state ?? (schedule.daysLeft === 0 && (await erasureNoticeServed(db, company, schedule)) ? null : "NOTICE_MISSING");
       if (blocker) {
         run.blocked[blocker] = (run.blocked[blocker] ?? 0) + 1;
         continue;
