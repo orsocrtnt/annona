@@ -2,7 +2,7 @@
  * STRIPE-1 (PLA-04, PLA-05) — lecture et enregistrement de l'offre d'un fournisseur (`Company.settings.plan`)
  * et blocage serveur des fonctions payantes. La grille et les règles pures sont dans `plan.ts`.
  */
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { CompanyStatus, Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { updateSettingsWithClaim } from "@/lib/database/claimed-settings-update";
@@ -45,7 +45,12 @@ export interface CompanyPlanUpdate {
   tier?: PlanTier;
   options?: Partial<PlanOptions>;
   billing?: Partial<PlanBilling>;
+  /** Statut de l'entreprise, écrit en même temps que l'offre (webhook de l'abonnement). */
+  status?: CompanyStatus;
 }
+
+/** Changement calculé sur l'offre relue au moment d'écrire ; `null` : rien à enregistrer. */
+export type CompanyPlanUpdater = (current: CompanyPlan, status: CompanyStatus) => CompanyPlanUpdate | null;
 
 export interface PlanActor {
   userId: string | null;
@@ -59,36 +64,54 @@ export interface PlanActor {
  */
 export async function saveCompanyPlan(
   companyId: string,
-  update: CompanyPlanUpdate,
+  change: CompanyPlanUpdate | CompanyPlanUpdater,
   actor: PlanActor,
   db: CompanyPlanDb = defaultDb(),
   now: Date = new Date()
 ): Promise<CompanyPlan> {
   let before: CompanyPlan = readCompanyPlan(null);
   let after: CompanyPlan = before;
+  let status: CompanyStatus | undefined;
+  let nextStatus: CompanyStatus | undefined;
+  let changed = true;
   const outcome = await updateSettingsWithClaim({
-    load: () => db.company.findUnique({ where: { id: companyId }, select: { settings: true, updatedAt: true } }),
+    load: async () => {
+      const row = await db.company.findUnique({ where: { id: companyId }, select: { settings: true, updatedAt: true, status: true } });
+      status = row?.status;
+      return row;
+    },
     save: async (next, claim) =>
+      !changed ||
       (
         await db.company.updateMany({
           where: { id: companyId, updatedAt: claim.expected },
-          data: { settings: next as Prisma.InputJsonValue, updatedAt: claim.next },
+          data: { settings: next as Prisma.InputJsonValue, updatedAt: claim.next, ...(nextStatus ? { status: nextStatus } : {}) },
         })
       ).count === 1,
     apply: (current) => {
       before = readCompanyPlan(current);
+      after = before;
+      const update = typeof change === "function" ? change(before, status ?? "ACTIVE") : change;
+      changed = update !== null;
+      if (!update) return current;
+      nextStatus = update.status;
       const billing: PlanBilling = { ...before.billing, ...update.billing, updatedAt: now.toISOString() };
       // Une offre réglée à la main sur un abonnement Stripe reste « stripe » : le prochain événement la recalculera.
       // Abonnement terminé : aucun événement ne viendra plus, l'offre de l'équipe prend le relais et lève la lecture seule.
       if (!update.billing?.source) {
         billing.source = before.billing.source === "stripe" && !before.billing.endedAt ? "stripe" : actor.source;
         if (billing.source === "manual") billing.endedAt = null;
+        // Réglée pendant un premier prélèvement : si la banque le refuse, c'est cette offre de l'équipe qui reste.
+        if (billing.beforeFirstPayment) {
+          billing.beforeFirstPayment = { status: "ACTIVE", tier: update.tier ?? before.tier, options: { ...before.options, ...update.options }, source: "manual", endedAt: null };
+        }
       }
       after = companyPlanSchema.parse({ tier: update.tier ?? before.tier, options: { ...before.options, ...update.options }, billing });
       return { ...current, plan: after };
     },
   });
   if (outcome === "missing") throw new DomainRuleError(404, "Entreprise introuvable.", "COMPANY_NOT_FOUND");
+  if (!changed) return before;
   await db.auditLog.create({
     data: {
       companyId,

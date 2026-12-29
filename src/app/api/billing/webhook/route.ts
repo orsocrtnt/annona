@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleStripeEvent, type StripeEventLike } from "@/domains/billing/stripe-webhook.service";
-import type { StripeSubscriptionLike } from "@/domains/billing/stripe-plan";
+import type { StripeSubscriptionReader } from "@/domains/billing/stripe-subscription-state";
 import { readStripeConfig } from "@/lib/billing/stripe-config";
 import { getStripe } from "@/lib/billing/stripe-client";
 
@@ -8,7 +8,8 @@ export const runtime = "nodejs";
 
 /**
  * STRIPE-1 (PLA-05) : événements Stripe. Chemin exempté du contrôle d'origine (`origin-check.ts`) : la
- * signature `Stripe-Signature` est vérifiée sur le corps brut. Erreur de traitement → 500 (Stripe réessaie).
+ * signature `Stripe-Signature` est vérifiée sur le corps brut. Erreur de traitement → 500 (Stripe réessaie). Le
+ * webhook ne dépend pas de l'interrupteur `STRIPE_CHECKOUT` ; un événement de l'autre mode est accusé et ignoré.
  */
 export async function POST(request: Request) {
   const config = readStripeConfig();
@@ -25,7 +26,8 @@ export async function POST(request: Request) {
   }
   try {
     const result = await handleStripeEvent(event, {
-      retrieveSubscription: async (id) => (await stripe.subscriptions.retrieve(id)) as unknown as StripeSubscriptionLike,
+      mode: config.mode,
+      stripe: stripe as unknown as StripeSubscriptionReader,
       retrieveCustomerCompanyId: async (id) => {
         const customer = await stripe.customers.retrieve(id);
         return "deleted" in customer && customer.deleted ? null : (customer.metadata?.companyId ?? null);
@@ -33,7 +35,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ received: true, outcome: result.outcome });
   } catch (error) {
-    console.error("[Stripe webhook]", event.type, event.id, error);
+    console.error("[Stripe webhook]", event.type, event.id, error instanceof Error ? `${error.name}: ${error.message}` : error);
     return NextResponse.json({ error: "Traitement impossible." }, { status: 500 });
   }
 }

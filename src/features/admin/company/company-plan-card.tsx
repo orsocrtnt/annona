@@ -17,7 +17,9 @@ import {
   PLAN_TIER_INFO,
   PLAN_TIERS,
   allOptions,
+  billingLabel,
   planMonthlyTotal,
+  type BillingLabel,
   type CompanyPlan,
   type PlanOptions,
   type PlanTier,
@@ -34,6 +36,15 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 const euros = (value: number) => `${value} €`;
+
+const ADMIN_SOURCE: Record<BillingLabel, string> = {
+  default: t.sourceDefault,
+  manual: t.sourceManual,
+  ended: t.sourceStripeEnded,
+  none: t.sourceNone,
+  test: t.sourceTest,
+  stripe: t.sourceStripe,
+};
 
 /** STRIPE-1 (PLA-02, PLA-04) : palier et options d'une entreprise, réglés à la main par le super-administrateur. */
 export function CompanyPlanCard({ companyId }: { companyId: string }) {
@@ -63,7 +74,7 @@ export function CompanyPlanCard({ companyId }: { companyId: string }) {
     },
     onError: (error: Error) => toast.error(error.message),
   });
-  const source = plan.data?.billing.source;
+  const label = plan.data ? billingLabel(plan.data.billing) : null;
 
   return (
     <Card>
@@ -95,9 +106,10 @@ export function CompanyPlanCard({ companyId }: { companyId: string }) {
                 </SelectContent>
               </Select>
             </FormField>
-            {source ? (
+            {label ? (
               <Badge variant="outline">
-                {source === "stripe" ? (plan.data?.billing.endedAt ? t.sourceStripeEnded : t.sourceStripe) : source === "manual" ? t.sourceManual : t.sourceDefault}
+                {ADMIN_SOURCE[label]}
+                {plan.data?.billing.paymentPendingAt ? " Prélèvement en cours." : null}
               </Badge>
             ) : null}
           </div>
