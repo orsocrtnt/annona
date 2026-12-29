@@ -8,7 +8,6 @@ import type { SystemRole } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as nextServer from "next/server";
 import { toSessionUser, type SessionUser, type SessionUserSource } from "../src/domains/auth/session-user";
-import { sessionHasOption } from "../src/hooks/use-company-plan";
 import { hasOption, readCompanyPlan } from "../src/domains/company/plan";
 import { readOnlyState } from "../src/domains/company/read-only";
 import { trialState } from "../src/domains/company/trial";
@@ -65,6 +64,8 @@ const STAFF_SETTINGS = {
   spaceNames: { production: "Fournil", atelier: "Labo" },
 };
 const STAFF_COMPANY = { id: "A", name: "Fournil A", status: "ACTIVE", createdAt: "2026-01-05T08:00:00.000Z", timezone: "Europe/Paris", settings: STAFF_SETTINGS };
+/** Fixes pour tout livreur, sauf `liveTracking` : l'offre du fournisseur (« growth », autres options) n'est pas dite. */
+const DRIVER_OPTIONS = { autoRounds: false, liveTracking: false, customerNotices: false, einvoicing: false, paymentReminders: false, shops: false };
 const MINI = { miniAdmin: { modules: ["orders", "billing"], note: "SECRET" } };
 
 /** Réponse exacte attendue par rôle : une clé en plus ou en moins fait échouer. */
@@ -85,7 +86,7 @@ const EXPECTED: Array<{ label: string; user: ReturnType<typeof fullUser>; view: 
   })),
   {
     label: "livreur", user: fullUser("DRIVER"),
-    view: { ...IDENTITY, role: { systemRole: "DRIVER" }, company: { id: "A", name: "Fournil A", settings: { plan: { options: { liveTracking: false } } } } },
+    view: { ...IDENTITY, role: { systemRole: "DRIVER" }, company: { id: "A", name: "Fournil A", settings: { plan: { tier: "start", options: DRIVER_OPTIONS } } } },
   },
   {
     label: "client", user: fullUser("MERCHANT"),
@@ -162,7 +163,7 @@ test("SESSION-1 : back-office, mêmes options, bandeaux, noms, CGU et mini admin
       assert.deepEqual(readOnlyState(after.company, NOW), readOnlyState(before.company, NOW), label);
       assert.deepEqual(readSpaceNames(after.company?.settings), readSpaceNames(before.company?.settings), label);
       assert.deepEqual(readCompanyPlan(after.company?.settings).options, readCompanyPlan(before.company?.settings).options, label);
-      for (const key of ["autoRounds", "liveTracking", "paymentReminders", "shops"] as const) assert.equal(sessionHasOption(after.company, key), hasOption(before.company, key), `${label}, ${key}`);
+      for (const key of ["autoRounds", "liveTracking", "paymentReminders", "shops"] as const) assert.equal(hasOption(after.company, key), hasOption(before.company, key), `${label}, ${key}`);
       for (const page of ["/dashboard/tracking", "/dashboard/shops", "/shop", "/bakery/stock"]) assert.equal(pageLockedOption(page, after.company), pageLockedOption(page, before.company), label);
       assert.deepEqual(miniAdminModules(after), miniAdminModules(before), label);
       for (const page of ["/dashboard", "/support"]) assert.equal(termsRequiredOn(page, after), termsRequiredOn(page, before), `${label}, ${page}`);
@@ -173,9 +174,9 @@ test("SESSION-1 : back-office, mêmes options, bandeaux, noms, CGU et mini admin
 test("SESSION-1 : livreur et client, mêmes option de suivi et bandeau, sans l'état de l'abonnement", () => {
   for (const [name, company] of Object.entries(COMPANIES)) {
     const driver = fullUser("DRIVER", { company });
-    assert.equal(sessionHasOption(received(driver, NOW).company, "liveTracking"), hasOption(driver.company, "liveTracking"), name);
+    assert.equal(hasOption(received(driver, NOW).company, "liveTracking"), hasOption(driver.company, "liveTracking"), name);
     // Copie hors réseau d'avant SESSION-1 : entreprise complète, relue par le nouvel écran.
-    if (name !== "offre illisible") assert.equal(sessionHasOption(JSON.parse(JSON.stringify(driver.company)), "liveTracking"), hasOption(driver.company, "liveTracking"), name);
+    assert.equal(hasOption(JSON.parse(JSON.stringify(driver.company)), "liveTracking"), hasOption(driver.company, "liveTracking"), name);
     const client = fullUser("MERCHANT", { company });
     const view = received(client, NOW).company!;
     assert.deepEqual(Object.keys(view).sort(), ["id", "name", "ordersClosed"], name);
@@ -301,12 +302,17 @@ test("SESSION-1 : création d'un compte par le gérant, sans entreprise, réglag
   assert.doesNotMatch(JSON.stringify(body), /SECRET-(auth|invited|slug|logo)|cus_|siren/);
 });
 
-test("SESSION-1 : aucune route ne renvoie l'utilisateur complet ; toute réponse avec `user` passe par la vue", () => {
+test("SESSION-1 : contrôle du texte des routes, une réponse `user` passe par la vue", () => {
   const files = readdirSync("src/app/api", { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith("route.ts"));
   assert.ok(files.length > 50);
   for (const file of files) {
     const source = readFileSync(join("src/app/api", file), "utf8");
     assert.doesNotMatch(source, /\b(?:user|data): (?:auth\.(?:context\.)?|guard\.actor\.)user\b(?!\.)/, file);
+    // Dans une réponse JSON : ni `{ user }` ni `{ user: … }` sans la vue (`null` : déconnecté), ni ligne Prisma d'un compte.
+    for (const [answer] of source.matchAll(/NextResponse\.json\(\s*\{[\s\S]*?\}/g)) {
+      assert.doesNotMatch(answer, /[{,]\s*user\s*(?:[,}]|:(?!\s*(?:toSessionUser\(|null\b)))/, file);
+      assert.doesNotMatch(answer, /data:\s*(?:user|updated)\b(?!\.)/, file);
+    }
     if (/syncUserFromSupabase\(|getUserByAuthId\(|updateUserProfile\(/.test(source)) assert.match(source, /toSessionUser\(/, file);
   }
 });

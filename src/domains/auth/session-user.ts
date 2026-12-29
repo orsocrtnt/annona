@@ -9,7 +9,7 @@
  * resté ouvert et la copie hors réseau du livreur (`public/sw.js`) la lisent encore.
  */
 import type { CompanyStatus, SystemRole } from "@prisma/client";
-import { readCompanyPlan, type PlanBilling, type PlanOptions, type PlanTier } from "@/domains/company/plan";
+import { allOptions, readCompanyPlan, type PlanBilling, type PlanOptions, type PlanTier } from "@/domains/company/plan";
 import { readOnlyState } from "@/domains/company/read-only";
 import type { TermsDocument } from "@/domains/legal/terms";
 import { readSpaceNames, type SpaceNames } from "@/lib/company/space-names";
@@ -31,9 +31,8 @@ export interface SessionUserSource {
 
 /** Offre lue par les écrans : ni identifiant Stripe, ni statut de paiement, ni journal du webhook. */
 export interface SessionPlan {
-  /** Absent pour un livreur, qui ne reçoit que l'option lue par son écran. */
-  tier?: PlanTier;
-  options: Partial<PlanOptions>;
+  tier: PlanTier;
+  options: PlanOptions;
   /** Ce qu'il faut au bandeau de lecture seule. */
   billing?: Pick<PlanBilling, "source" | "endedAt">;
 }
@@ -118,10 +117,12 @@ function sessionCompany(company: NonNullable<SessionUserSource["company"]>, role
     case "MERCHANT":
       return { id: company.id, name: company.name, ordersClosed: readOnlyState(company, now) !== null };
     case "DRIVER":
+      // Seul le suivi en direct est vrai de l'offre ; le palier et les autres options sont des valeurs fixes, sans
+      // information. Une offre incomplète serait jugée illisible par `readCompanyPlan`, qui ouvrirait alors tout (GPS compris).
       return {
         id: company.id,
         name: company.name,
-        settings: { plan: { options: { liveTracking: readCompanyPlan(company.settings).options.liveTracking } } },
+        settings: { plan: { tier: "start", options: { ...allOptions(false), liveTracking: readCompanyPlan(company.settings).options.liveTracking } } },
       };
     case "BAKER":
     case "PASTRY_CHEF":
