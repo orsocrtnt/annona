@@ -9,7 +9,7 @@ import { exportCompanyData } from "../../src/domains/data-lifecycle/company-expo
 import { loadFacturXInvoice } from "../../src/domains/invoice/facturx/facturx.service";
 
 /**
- * STRIPE-1 (ENF-04) — suppression réelle sur un PostgreSQL jetable (clés étrangères comprises), lancée par la CI
+ * STRIPE-1, CGU-1 (ENF-04) — suppression réelle sur un PostgreSQL jetable (clés étrangères comprises), lancée par la CI
  * après les migrations et à la main avec `npm run test:erasure-db`. Refuse toute base qui n'est pas locale
  * (contrôle fait avant la première requête : importer le client n'ouvre pas de connexion).
  */
@@ -122,4 +122,38 @@ test("à terme : tout part sauf les factures, dont le contenu reste identique ; 
 
   assert.deepEqual(await counts(B), neighbour);
   assert.ok((await loadFacturXInvoice({ invoiceId: invoices.B!, companyId: B }))!.pdf.orders!.length === 2);
+});
+
+test("CGU-1 : essai sans offre, trois mois après, avec ses deux avis ; ni avant, ni si un paiement a commencé", async () => {
+  const C = "test-erasure-trial";
+  const neighbour = await counts(B);
+  const { invoiceId } = await seedCompany(C, {}, { endedOn: "2026-12-30", completedAt: new Date("2027-03-24T06:41:00.000Z") });
+  const { plan, ...settings } = (await prisma.company.findUniqueOrThrow({ where: { id: C } })).settings as Record<string, Prisma.InputJsonValue>;
+  assert.ok(plan);
+  await prisma.company.update({ where: { id: C }, data: { status: "TRIAL", createdAt: new Date("2026-12-01T09:00:00.000Z"), settings } });
+  const invoice = await loadFacturXInvoice({ invoiceId, companyId: C });
+  const before = await counts(C);
+  const due = new Date("2027-03-31T06:40:00.000Z");
+
+  assert.equal(await eraseCompanyData(C, due, prisma), null, "premier avis jamais parti");
+  await prisma.operationJob.create({
+    data: { companyId: C, jobKey: `stripe1-erasure:${C}:2026-12-30:30:${C}-boss`, type: "CLIENT_NOTIFICATION", status: "SUCCEEDED", completedAt: new Date("2027-03-01T06:41:00.000Z"), payload: {} },
+  });
+  assert.equal(await eraseCompanyData(C, new Date("2027-03-30T20:00:00.000Z"), prisma), null, "dernier jour gardé");
+  const paying = { ...settings, termsAccepted: [{ document: "cgv", version: "2026-12-29", acceptedAt: "2027-03-30T20:00:00.000Z", userId: `${C}-boss` }] };
+  await prisma.company.update({ where: { id: C }, data: { settings: paying } });
+  assert.equal(await eraseCompanyData(C, due, prisma), null, "prélèvement peut-être en cours");
+  await prisma.company.update({ where: { id: C }, data: { settings } });
+  assert.deepEqual(await counts(C), { ...before, operationJob: before.operationJob! + 1 });
+
+  const done = externals();
+  assert.equal((await runCompanyErasure({ now: due, db: prisma, externals: done, enabled: true })).run.erased, 1);
+  assert.deepEqual([done.calls.files, done.calls.accounts.sort()], [[C], [`auth-${C}-boss`, `auth-${C}-driver`]]);
+  const left = await counts(C);
+  // Messages de support, tournées (photos), journal et commandes sur mesure des particuliers compris.
+  for (const model of ERASED_MODELS) assert.equal(left[model], model === "auditLog" ? 2 : 0, model);
+  assert.deepEqual([left.user, left.invoice], [0, 1]);
+  assert.deepEqual(await loadFacturXInvoice({ invoiceId, companyId: C }), invoice);
+  assert.equal((await prisma.company.findUniqueOrThrow({ where: { id: C } })).status, "INACTIVE");
+  assert.deepEqual(await counts(B), neighbour);
 });

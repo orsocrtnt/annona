@@ -2,7 +2,8 @@
  * CGU-1 — conditions en vigueur, et preuve de leur acceptation.
  *
  * Tant qu'un texte est un projet (`draft`), sa page le dit, aucune case n'est affichée et rien n'est enregistré :
- * personne n'accepte un texte provisoire. CGU et CGV relues et validées par Orso, publiées le 28 décembre 2026.
+ * personne n'accepte un texte provisoire. CGU et CGV relues et validées par Orso, publiées le 28 décembre 2026 ;
+ * CGV du 29 décembre : durée après un essai sans offre, prélèvement SEPA, adresse de contact.
  * Un texte publié ne se modifie pas sans nouvelle version (date du jour en `version`).
  *
  * Module sans dépendance serveur : lu aussi par le navigateur (pages, inscription, écran Abonnement).
@@ -21,7 +22,7 @@ export type Terms = Record<TermsDocument, TermsInfo>;
 
 export const TERMS: Terms = {
   cgu: { version: "2026-12-28", draft: false },
-  cgv: { version: "2026-12-28", draft: false },
+  cgv: { version: "2026-12-29", draft: false },
 };
 
 export const TERMS_REQUIRED_MESSAGE: Record<TermsDocument, string> = {

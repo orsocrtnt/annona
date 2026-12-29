@@ -2,8 +2,15 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import * as React from "react";
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ConditionsDeVentePage from "../src/app/cgv/page";
+import ConfidentialitePage, { metadata as privacyMetadata } from "../src/app/confidentialite/page";
+import { ERASED_MODELS, KEPT_MODELS } from "../src/domains/data-lifecycle/company-erasure.service";
 import { TERMS } from "../src/domains/legal/terms";
 import { LEGAL_EDITOR } from "../src/features/legal/legal-identity";
+import { MentionsLegales } from "../src/features/legal/mentions-legales";
 import { THEME_SCOPED_PATH_PREFIXES } from "../src/lib/theme";
 
 const root = new URL("../", import.meta.url);
@@ -28,23 +35,64 @@ test("LEGAL-LIENS : chaque pied de page public mène aux mentions légales et à
   }
 });
 
-test("LEGAL-LIENS : contenu provisoire signalé, aucune identité inventée", () => {
-  const shell = read("src/features/legal/legal-document.tsx");
-  assert.match(shell, /Version provisoire, en cours de vérification/);
-  const mentions = read("src/app/mentions-legales/page.tsx");
-  const privacy = read("src/app/confidentialite/page.tsx");
-  for (const source of [mentions, privacy]) {
-    assert.ok(source.includes("<LegalDocument"), "bandeau provisoire via LegalDocument");
-    // Aucun SIREN/SIRET (9 ou 14 chiffres) ni numéro de téléphone publié tant que LEGAL-1 est ouverte.
-    assert.doesNotMatch(source, /\b\d{9}\b|\b\d{14}\b|\b0\d(?:[ .]?\d{2}){4}\b/);
+// Hors de Next, les pages sont compilées avec `React.createElement`.
+Object.assign(globalThis, { React });
+const html = (node: ReactElement) => renderToStaticMarkup(node).replace(/\u00a0/g, " ");
+
+test("LEGAL-LIENS : aucune identité inventée ; mentions provisoires tant que le téléphone manque, et lui seul", () => {
+  // Aucun SIREN/SIRET (9 ou 14 chiffres) ni numéro de téléphone écrit en dur dans une page.
+  for (const file of ["src/features/legal/mentions-legales.tsx", "src/app/mentions-legales/page.tsx", "src/app/confidentialite/page.tsx"]) {
+    assert.doesNotMatch(read(file), /\b\d{9}\b|\b\d{14}\b|\b0\d(?:[ .]?\d{2}){4}\b/, file);
   }
-  // CGU-1 : SIREN confirmé par Orso le 28 décembre 2026 ; téléphone et e-mail encore à fournir.
   assert.equal(LEGAL_EDITOR.siren.replace(/\s/g, ""), "952788123");
   assert.equal(LEGAL_EDITOR.name, "Carotenuto - Marchetti Orso");
-  assert.match(mentions, /\["Immatriculation \(SIREN\)", LEGAL_EDITOR\.siren\]/);
-  assert.match(mentions, /\["Téléphone", pending\]/);
-  assert.match(mentions, /\["E-mail", pending\]/);
-  assert.match(privacy, /En cours de définition/);
+  // Adresse donnée par Orso le 29 décembre 2026 ; téléphone pas encore donné.
+  assert.equal(LEGAL_EDITOR.email, "contact@annona.pro");
+  assert.equal(LEGAL_EDITOR.phone, null);
+
+  const missing = html(createElement(MentionsLegales));
+  assert.match(missing, /Version provisoire, en cours de vérification/);
+  assert.match(missing, /Téléphone<\/dt><dd><em>en cours<\/em>/);
+  assert.equal(missing.match(/<em>en cours<\/em>/g)!.length, 1, "seul le téléphone manque");
+  assert.match(missing, /href="mailto:contact@annona\.pro"/);
+
+  // Une seule valeur à changer : la ligne se remplit et le bandeau disparaît.
+  const complete = html(createElement(MentionsLegales, { editor: { ...LEGAL_EDITOR, phone: "numéro de test" } }));
+  assert.match(complete, /Téléphone<\/dt><dd>numéro de test<\/dd>/);
+  assert.doesNotMatch(complete, /en cours|provisoire/i);
+  assert.match(read("src/app/mentions-legales/page.tsx"), /LEGAL_EDITOR\.phone \? "" : " \(version provisoire/);
+});
+
+test("CGU-1 ENF-04 : confidentialité complète, durées lues dans le code, et chaque catégorie annoncée est vraiment supprimée", () => {
+  const page = html(createElement(ConfidentialitePage));
+  assert.doesNotMatch(page, /provisoire|en cours de (définition|vérification|validation)/i);
+  assert.doesNotMatch(String(privacyMetadata.description), /provisoire/i);
+  assert.match(page, /href="mailto:contact@annona\.pro"/);
+  assert.match(page, /Essai terminé sans offre choisie : 3 mois après le dernier jour/);
+  assert.ok(read("src/app/confidentialite/page.tsx").includes("${DATA_KEPT_AFTER_END_MONTHS} mois"));
+  const announced = { "rubrique Support": ["supportTicket", "supportTicketMessage"], "photos d&#x27;incident": ["stop"], "journal des actions": ["auditLog"], "des particuliers": ["cakeOrder"], "livraisons": ["order", "round"] } as const;
+  for (const [text, models] of Object.entries(announced)) {
+    assert.ok(page.includes(text), text);
+    for (const model of models) assert.ok(ERASED_MODELS.includes(model), model);
+  }
+  // Photos : le dossier de l'entreprise, dans l'espace de stockage où l'application les dépose.
+  assert.match(read("src/lib/storage/company-files.ts"), /for \(const name of \[POD_BUCKET, PRODUCT_PHOTO_BUCKET\]\)/);
+  assert.match(read("src/lib/storage/pod.ts"), /const path = `\$\{params\.companyId\}\/\$\{params\.deliveryId\}-/);
+  // Ce qui reste est dit : factures et preuve d'acceptation.
+  assert.ok((KEPT_MODELS as readonly string[]).includes("invoice"));
+  assert.match(page, /Factures : 10 ans/);
+  assert.match(page, /Preuve de l&#x27;acceptation/);
+});
+
+test("CGU-1 : CGV du 29 décembre (essai sans offre, SEPA, contact) ; CGU inchangées, leur écran ne réapparaît pas", () => {
+  // Une nouvelle version des CGU obligerait tous les gérants à les accepter de nouveau.
+  assert.equal(TERMS.cgu.version, "2026-12-28");
+  assert.equal(TERMS.cgv.version, "2026-12-29");
+  const page = html(createElement(ConditionsDeVentePage));
+  assert.match(page, /Version en vigueur depuis le 29 décembre 2026/);
+  assert.match(page, /Après la fin d(&#x27;|')un abonnement ou d(&#x27;|')un essai sans offre, les données sont gardées 3 mois, puis supprimées/);
+  assert.match(page, /par carte bancaire ou, lorsqu(&#x27;|')il est proposé, par prélèvement SEPA/);
+  assert.match(page, /href="mailto:contact@annona\.pro"/);
 });
 
 test("CGU-1 : CGU et CGV publiées avec leur version, reliées au site, règles lues dans le code", () => {
