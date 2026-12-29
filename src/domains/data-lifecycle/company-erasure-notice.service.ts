@@ -84,9 +84,12 @@ export async function queueErasureNotice(db: ErasureNoticeDb, company: NoticeCom
   if (!notice) return [];
   const companyId = company.id;
   const jobIds: string[] = [];
-  for (const { user, key, last, expired } of await managerNotices(db, company, schedule, notice)) {
+  const notices = await managerNotices(db, company, schedule, notice);
+  // Un gérant injoignable bloque la suppression : ne pas répéter aux autres une date qui ne sera pas tenue.
+  const everyoneTold = notices.every(({ age }) => age !== null);
+  for (const { user, key, last, expired } of notices) {
     // Avis périmé, ou envoi abandonné après ses essais : nouvelle tâche, donc nouveau texte et nouvelle date.
-    const again = last && ((expired && renew) || last.status === "FAILED");
+    const again = last && ((expired && renew && everyoneTold) || last.status === "FAILED");
     const job = await enqueueOperationJob(db, {
       jobKey: again ? `${key}:${schedule.today}` : (last?.jobKey ?? key),
       type: "CLIENT_NOTIFICATION",

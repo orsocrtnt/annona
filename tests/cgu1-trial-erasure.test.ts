@@ -37,18 +37,22 @@ function world(company: Row = trial(), auditLog: Row[] = []) {
   const empty = { deleteMany: async () => ({ count: 0 }) };
   const tx = Object.assign(Object.create(memory) as Record<string, unknown>, Object.fromEntries(ERASED_MODELS.filter((model) => !memory[model]).map((model) => [model, empty])), {
     $queryRaw: async () => [], $executeRaw: async () => 0, invoice: { findMany: async () => [] }, merchant: empty,
-    user: { ...memory.user, findMany: async () => tables.user!.map(({ id: userId, authId }) => ({ id: userId, authId })) },
+    user: {
+      ...memory.user,
+      // Seule la liste des comptes à supprimer filtre sur la relation `role` ; toute autre lecture garde ses vrais filtres.
+      findMany: async (args: { where: Row }) => (args.where.role ? tables.user! : (memory.user!.findMany as (query: unknown) => Promise<Row[]>)(args)),
+    },
   });
   const db = Object.assign(Object.create(memory) as Record<string, unknown>, { $transaction: async (work: (client: unknown) => unknown) => work(tx) }) as unknown as PrismaClient;
   const sent: Array<{ day: string; input: TransactionalEmailInput }> = [];
   const externals = { deleteFiles: async () => {}, deleteAccount: async () => {} };
 
   /** Un passage, puis l'envoi des avis mis en file, comme la vraie file de tâches. */
-  async function pass(day: string, options: { email?: boolean; time?: string; fail?: boolean } = {}): Promise<ErasureRun> {
+  async function pass(day: string, options: { email?: boolean; time?: string; fail?: boolean | string } = {}): Promise<ErasureRun> {
     const now = at(`${day}T${options.time ?? "06:40:00"}Z`);
     const { run, jobIds } = await runCompanyErasure({ now, db, externals, enabled: true });
     for (const job of tables.operationJob!.filter((row) => jobIds.includes(row.id as string))) {
-      if (options.fail) {
+      if (options.fail === true || (options.fail && options.fail === (job.payload as Row).userId)) {
         Object.assign(job, { status: "FAILED", lastError: "RESEND" });
         continue;
       }
@@ -64,7 +68,7 @@ function world(company: Row = trial(), auditLog: Row[] = []) {
     return run;
   }
   /** Un passage par jour, bornes comprises ; rend le jour de la suppression, ou `null`. */
-  async function passes(from: string, to: string, options: { email?: boolean; time?: string } = {}): Promise<string | null> {
+  async function passes(from: string, to: string, options: { email?: boolean; time?: string; fail?: boolean | string } = {}): Promise<string | null> {
     for (let time = Date.parse(from); time <= Date.parse(to); time += 86_400_000) {
       const day = new Date(time).toISOString().slice(0, 10);
       const run = await pass(day, options);
@@ -281,4 +285,16 @@ test("CGU-1 ENF-04 : avis en file refusé pour une démo ; verrou pris avant de 
   const source = readFileSync("src/domains/data-lifecycle/company-erasure.service.ts", "utf8");
   const [lock, reread] = [source.indexOf("FOR UPDATE`"), source.indexOf("await tx.company.findUnique")];
   assert.ok(lock > 0 && lock < reread);
+});
+
+test("CGU-1 ENF-04 : un gérant injoignable, rien n'est supprimé et l'autre ne reçoit pas une fausse date chaque mois", async () => {
+  const { tables, sent, pass, passes } = world();
+  tables.user!.push({ id: "perdu", companyId: "A", roleId: "r-admin", status: "ACTIVE", email: "perdu@exemple.test", firstName: "Lou", settings: {}, authId: "auth-2" });
+  assert.equal(await passes("2027-02-20", "2027-08-31", { fail: "perdu" }), null);
+  assert.equal(sent.length, 2);
+  assert.deepEqual((await pass("2027-09-01", { fail: "perdu" })).blocked, { NOTICE_MISSING: 1 });
+  // L'équipe coupe ce compte : l'autre gérant est prévenu de nouveau, avec sept jours pleins.
+  tables.user!.at(-1)!.status = "SUSPENDED";
+  assert.equal(await passes("2027-09-02", "2027-12-01"), "2027-09-09");
+  assert.equal(sent.length, 3);
 });
