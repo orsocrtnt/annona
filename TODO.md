@@ -4,16 +4,16 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**52 tâches terminées sur 63 — 83 %**
+**53 tâches terminées sur 63 — 84 %**
 
-`█████████████████░░░` · 11 tâches restantes
+`█████████████████░░░` · 10 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
-| Fait | **31** : SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **30** : UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **5** : STRIPE-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **2** : TOUR-REPLI, RETOURS-2 |
+| Fait | **31** : SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **31** : TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
+| À faire | **5** : STRIPE-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **1** : RETOURS-2 |
 
 **À faire par Claude**
 
@@ -32,7 +32,6 @@
 
 **À faire par Théo**
 
-- TOUR-REPLI — Tournées repliables dans l'écran du gérant (ADM-06, ADM-07) (regarder l'écran « Tournées » en ligne sur un vrai téléphone ; Claude — ensuite clore et archiver)
 - RETOURS-2 — Retouches des notes du tour de Théo (`outputs/notes-tour.md`, 21 novembre) (créer un accès Vente pour voir l'e-mail d'invitation arriver (« Mot de passe oublié » reçu en boîte de réception le 29 décembre))
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
@@ -53,7 +52,6 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - SEP-1 : offre Pro avant les vrais clients.
 
 **Théo**
-- TOUR-REPLI : tournées repliables, en ligne depuis le 29 décembre (PR #162) ; regarder l'écran « Tournées » sur ton téléphone.
 - **E-mails (RETOURS-2, AUTH-GOOGLE)** : en route depuis le 29 décembre. `annona.pro` acheté (Vercel, équipe « track app ») ; envoi depuis `no-reply@mail.annona.pro`, vérifié chez Resend, DMARC posé ; « Mot de passe oublié » reçu en boîte de réception ; modèles Supabase recollés, sujets français, expéditeur « Annona » ; boîte `contact@annona.pro` (Resend › Inboxes). `EMAIL_DELIVERY_MODE` = `test` (e-mails de l'application vers l'adresse de test ; `live` avant le premier client). Reste : créer un accès Vente pour voir l'e-mail d'invitation arriver.
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
   - `contact@annona.pro` affiché sur la vitrine (CGU-1), vérifié en ligne le 29 décembre.
@@ -88,22 +86,6 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 ## Tâches ouvertes
 
 _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
-
-- [ ] **TOUR-REPLI — Tournées repliables dans l'écran du gérant (ADM-06, ADM-07).**
-
-  **Qui : Théo — regarder l'écran « Tournées » en ligne sur un vrai téléphone ; Claude — ensuite clore et archiver.**
-
-  **En cours : Théo.**
-
-  - **Demande de Théo (8 décembre 2026)**, branche `theo/tournees-repliables` (commit `89539174`, non poussée) : tournées repliées par défaut (nom, avancement, livreur), dépliées d'un clic ; la tournée dépliée est montrée seule sur la carte ; bouton « Tout déplier / Tout replier ». Fichiers : `src/features/rounds/round-card.tsx`, `rounds-content.tsx`, `src/lib/i18n/fr.ts`, `tests/e2e/tour1-recette.spec.ts`.
-  - **Fusion de `base` (29 décembre 2026, `9da56434`)** : conflit avec STRIPE-1 dans `round-card.tsx` (import des icônes, bouton « Recalculer l'ordre » verrouillé sans l'option « Tournées automatiques »). Résolu avec l'accord de Théo en gardant les deux : bouton visible seulement si la tournée est dépliée, désactivé avec un cadenas sans l'option.
-  - **Vérifié après la fusion (29 décembre 2026)** : `npm run check` sortie 0 (1 141 tests : 1 133 réussis, 0 échec, 7 ignorés, 1 marqué « à améliorer » dans `dispatch-optimisation.test.ts`, déjà connu).
-  - **E2E `tour1-recette` (29 décembre 2026, commit `cc98964d`, serveur local sur `annona-dev`)** : 5/5 en 1,4 min, aucune erreur de console. Clics réels sur « déplier une tournée » et « Tout déplier », glisser-déposer entre tournées, attribution, critères 6, 7 et 8. Données d'essai supprimées, commandes et tournées du jour inchangées (comptes avant et après).
-  - **PR vers `base` ouverte (29 décembre 2026, demande de Théo)**, après intégration des PR #159 et #160 : types, lint et tests relancés, sortie 0 (1 141 tests, 0 échec). Tournée dépliée montrée seule sur la carte : vu sur la capture de l'E2E.
-  - **Recette navigateur (29 décembre 2026, Claude, compte gérant de démo, aucune écriture)** : 36/36 sur ordinateur clair, ordinateur sombre, téléphone 390 px et option « Tournées automatiques » absente (simulée dans le navigateur) : déplier, replier, « Tout déplier », « Tout replier », clavier, rechargement ; bouton désactivé avec cadenas et explication. Aucune erreur de console.
-  - **Défaut trouvé et corrigé** : sur téléphone, une tournée dépliée dépassait à droite (533 px pour un écran de 390). Grille bornée dans `rounds-content.tsx` ; remesuré tout déplié à 360, 390, 768, 1 024, 1 280 et 1 536 px : plus de débordement. Ensuite types, lint et tests verts (1 141 tests, 0 échec), E2E `tour1-recette` 5/5.
-  - **En ligne (29 décembre 2026)** : PR #162 fusionnée à la demande de Théo (`474e6bbb`, CI verte), mise en ligne automatique réussie ; accueil, connexion et `/api/health` en 200 sur `annona.pro` et `annona-gray.vercel.app`. Écran connecté pas encore ouvert sur le site.
-  - **Non vérifié** : vrai téléphone, vraie entreprise sans l'option. Le thème sombre n'existe pas sur téléphone (décision du 30 octobre 2026).
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
 

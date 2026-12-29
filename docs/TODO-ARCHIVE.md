@@ -4,6 +4,21 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
 
 ## Tâches closes
 
+- [x] **TOUR-REPLI — Tournées repliables dans l'écran du gérant (ADM-06, ADM-07).**
+
+  **Fait par : Théo.**
+
+  - **Demande de Théo (8 décembre 2026)**, branche `theo/tournees-repliables` (commit `89539174`, non poussée) : tournées repliées par défaut (nom, avancement, livreur), dépliées d'un clic ; la tournée dépliée est montrée seule sur la carte ; bouton « Tout déplier / Tout replier ». Fichiers : `src/features/rounds/round-card.tsx`, `rounds-content.tsx`, `src/lib/i18n/fr.ts`, `tests/e2e/tour1-recette.spec.ts`.
+  - **Fusion de `base` (29 décembre 2026, `9da56434`)** : conflit avec STRIPE-1 dans `round-card.tsx` (import des icônes, bouton « Recalculer l'ordre » verrouillé sans l'option « Tournées automatiques »). Résolu avec l'accord de Théo en gardant les deux : bouton visible seulement si la tournée est dépliée, désactivé avec un cadenas sans l'option.
+  - **Vérifié après la fusion (29 décembre 2026)** : `npm run check` sortie 0 (1 141 tests : 1 133 réussis, 0 échec, 7 ignorés, 1 marqué « à améliorer » dans `dispatch-optimisation.test.ts`, déjà connu).
+  - **E2E `tour1-recette` (29 décembre 2026, commit `cc98964d`, serveur local sur `annona-dev`)** : 5/5 en 1,4 min, aucune erreur de console. Clics réels sur « déplier une tournée » et « Tout déplier », glisser-déposer entre tournées, attribution, critères 6, 7 et 8. Données d'essai supprimées, commandes et tournées du jour inchangées (comptes avant et après).
+  - **PR vers `base` ouverte (29 décembre 2026, demande de Théo)**, après intégration des PR #159 et #160 : types, lint et tests relancés, sortie 0 (1 141 tests, 0 échec). Tournée dépliée montrée seule sur la carte : vu sur la capture de l'E2E.
+  - **Recette navigateur (29 décembre 2026, Claude, compte gérant de démo, aucune écriture)** : 36/36 sur ordinateur clair, ordinateur sombre, téléphone 390 px et option « Tournées automatiques » absente (simulée dans le navigateur) : déplier, replier, « Tout déplier », « Tout replier », clavier, rechargement ; bouton désactivé avec cadenas et explication. Aucune erreur de console.
+  - **Défaut trouvé et corrigé** : sur téléphone, une tournée dépliée dépassait à droite (533 px pour un écran de 390). Grille bornée dans `rounds-content.tsx` ; remesuré tout déplié à 360, 390, 768, 1 024, 1 280 et 1 536 px : plus de débordement. Ensuite types, lint et tests verts (1 141 tests, 0 échec), E2E `tour1-recette` 5/5.
+  - **En ligne (29 décembre 2026)** : PR #162 fusionnée à la demande de Théo (`474e6bbb`, CI verte), mise en ligne automatique réussie ; accueil, connexion et `/api/health` en 200 sur `annona.pro` et `annona-gray.vercel.app`. Écran connecté pas encore ouvert sur le site.
+  - **Close le 30 décembre 2026** : écran « Tournées » validé par Théo sur son téléphone.
+  - **Non vérifié** : vraie entreprise sans l'option « Tournées automatiques » (simulée seulement). Le thème sombre n'existe pas sur téléphone (décision du 30 octobre 2026).
+
 - [x] **SESSION-1 — Limiter les données d'entreprise renvoyées par la connexion et la session.**
 
   **Fait par : Orso.**
