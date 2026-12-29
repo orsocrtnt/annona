@@ -100,7 +100,9 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **Vérifié après la fusion (29 décembre 2026)** : `npm run check` sortie 0 (1 141 tests : 1 133 réussis, 0 échec, 7 ignorés, 1 marqué « à améliorer » dans `dispatch-optimisation.test.ts`, déjà connu).
   - **E2E `tour1-recette` (29 décembre 2026, commit `cc98964d`, serveur local sur `annona-dev`)** : 5/5 en 1,4 min, aucune erreur de console. Clics réels sur « déplier une tournée » et « Tout déplier », glisser-déposer entre tournées, attribution, critères 6, 7 et 8. Données d'essai supprimées, commandes et tournées du jour inchangées (comptes avant et après).
   - **PR vers `base` ouverte (29 décembre 2026, demande de Théo)**, après intégration des PR #159 et #160 : types, lint et tests relancés, sortie 0 (1 141 tests, 0 échec). Tournée dépliée montrée seule sur la carte : vu sur la capture de l'E2E.
-  - **Non vérifié** : « Tout replier » et replier une tournée, bouton verrouillé sans l'option « Tournées automatiques », thème sombre et écran du gérant sur téléphone.
+  - **Recette navigateur (29 décembre 2026, Claude, compte gérant de démo, aucune écriture)** : 36/36 sur ordinateur clair, ordinateur sombre, téléphone 390 px et option « Tournées automatiques » absente (simulée dans le navigateur) : déplier, replier, « Tout déplier », « Tout replier », clavier, rechargement ; bouton désactivé avec cadenas et explication. Aucune erreur de console.
+  - **Défaut trouvé et corrigé** : sur téléphone, une tournée dépliée dépassait à droite (533 px pour un écran de 390). Grille bornée dans `rounds-content.tsx` ; remesuré tout déplié à 360, 390, 768, 1 024, 1 280 et 1 536 px : plus de débordement. Ensuite types, lint et tests verts (1 141 tests, 0 échec), E2E `tour1-recette` 5/5.
+  - **Non vérifié** : vrai téléphone, vraie entreprise sans l'option. Le thème sombre n'existe pas sur téléphone (décision du 30 octobre 2026).
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
 
