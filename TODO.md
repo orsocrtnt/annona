@@ -4,15 +4,15 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**55 tâches terminées sur 64 — 86 %**
+**56 tâches terminées sur 64 — 88 %**
 
-`█████████████████░░░` · 9 tâches restantes
+`██████████████████░░` · 8 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
-| Fait | **31** : SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **33** : CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
+| Fait | **32** : AUTH-GOOGLE, SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **34** : AUTH-GOOGLE, CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
 | À faire | **5** : STRIPE-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **0** : — |
 
 **À faire par Claude**
@@ -20,7 +20,6 @@
 - LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock)
 - VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (construire le tableau de bord)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
-- AUTH-GOOGLE — Inscription des entreprises et connexion avec Google (une fois le correctif du lien de confirmation en ligne et avec l'accord de Théo, une inscription par e-mail réelle de bout en bout, puis clôture)
 
 **À faire par Orso**
 
@@ -63,7 +62,6 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - LOT2-SUITES : petits restes du lot 2.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
-- AUTH-GOOGLE : lien de confirmation de l'inscription par e-mail corrigé et isolation testée le 30 décembre ; reste une inscription réelle de bout en bout, après mise en ligne et accord de Théo.
 - MOBILE-1 : lancer l'application iOS sur le simulateur, avec le feu vert d'Orso.
 
 **Attente extérieure**
@@ -341,75 +339,6 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   AUTH-GOOGLE (13 novembre 2026, pour Théo, sa zone) : le bouton « Continuer avec Google » est masqué dans les applications (`isNativeApp()`, `src/features/auth/google-button.tsx`) car Google refuse sa page de connexion dans la vue web de Capacitor. Version appli à faire : ouvrir Google dans le navigateur du système (`@capacitor/browser`), revenir dans l'application par un lien profond vers `/auth/callback`, ajouter ce lien aux Redirect URLs Supabase.
   Douteux : Apple peut refuser une application qui charge un site (règle 4.2 ; les fonctions natives sont l'argument) ; `getPhoto` déprécié dans l'extension caméra 8 ; sur Android, « Plans » ouvre la carte web d'Apple ; la table `driver_push_subscriptions` porte aussi les jetons des clients ; copie hors réseau non essayée sur un build de production.
   11 novembre 2026, machine Windows de Théo : JDK Temurin 21 et SDK Android en ligne de commande (plateforme 36, build-tools 36, platform-tools) installés dans `%LOCALAPPDATA%` (`AnnonaTools/jdk-21`, `Android/Sdk`), licences du SDK acceptées ; `android/local.properties` pointe sur ce SDK (fichier ignoré par git). Premier `gradlew assembleDebug` en échec attendu : `capacitor-cordova-android-plugins/cordova.variables.gradle` absent, il faut d'abord `npx cap sync android`. Reste (Claude, sur la machine de Théo) : `cap sync`, APK de test, essai sur émulateur ou téléphone ; notifications natives inactives sans Firebase.
-
-- [ ] **AUTH-GOOGLE — Inscription des entreprises et connexion avec Google.**
-
-  **Qui : Claude — une fois le correctif du lien de confirmation en ligne et avec l'accord de Théo, une inscription par e-mail réelle de bout en bout, puis clôture.**
-
-  30 décembre 2026 (Claude de Théo, branche `theo/auth-google-email`) :
-  - **Défaut trouvé et corrigé : une inscription par e-mail ne pouvait pas aboutir.** Le lien « Confirmer mon adresse » (`/reset-password#…&type=signup`, modèle collé dans Supabase) arrivait sur une page qui n'acceptait que l'invitation et la réinitialisation. Vérifié sur https://annona.pro avec un jeton factice : « Lien manquant ou invalide », formulaire « Nouveau mot de passe » inactif.
-  - Correctif : la page reconnaît ce lien, affiche « Confirmation de votre adresse » et passe à `/auth/callback`, qui vérifie le jeton, active l'administrateur et ouvre son espace (`src/features/auth/signup-confirmation.ts`, `auth-form.tsx`). Modèles Supabase inchangés, rien à recoller.
-  - Isolation (PLA-01) : nouveau test dans `tests/adm1-criterion10-isolation.test.ts` (base en mémoire) ; deux entreprises inscrites par e-mail et avec Google naissent vides, reçoivent 404 sur clients, produits, commandes, factures et comptes des autres, et leurs comptes sont introuvables depuis une autre entreprise.
-  - Vérifications : `npm run check` sortie 0 (1148 tests, 1140 réussis, 7 sautés, 1 « à améliorer » déjà connu de DISPATCH-OPTIM, 0 échec). Chrome en local à 1280 et 390 px, jeton factice : le lien d'inscription va jusqu'à `/login?confirmation=lien` avec un message clair ; pages d'invitation et de réinitialisation inchangées.
-  - Relevé, antérieur au correctif : en développement, `/forgot-password` et `/reset-password` affichent par moments un avertissement d’hydratation (identifiants de champs différents entre serveur et navigateur) ; 18 fois sur 32 avec `base`, 17 sur 32 avec le correctif. Non corrigé, sans effet constaté.
-  - **Non vérifié** : inscription réelle avec un vrai e-mail et un jeton valide (création d'un compte de test sur le site en ligne refusée à Claude par le garde-fou de la session), arrivée dans l'espace admin, isolation rejouée sur cette entreprise en base réelle.
-
-  - 23 novembre 2026 (audit, Claude de Théo) : le SMTP Resend de Théo est branché sur `annona-dev` depuis le 22 novembre (modèles d'e-mail collés, `AUTH_EMAIL_LINKS_ENABLED` en place) ; ce qui bloque, ce sont les DNS de `mail.annona.fr`, toujours absents (zone `annona.fr` inchangée ; Resend : « not_started »).
-
-  15 novembre 2026 (nuit, Claude d'Orso, dans Chrome, accord d'Orso) : Site URL de `annona-dev` passée de `http://localhost:3000` à `https://annona-gray.vercel.app` (Authentication › URL Configuration) ; vérifié en rechargeant la page ; les quatre Redirect URLs inchangées (`localhost:3000/**`, `localhost:3110/**`, `annona-gray.vercel.app/**`, `fr.annona.app://auth/callback**`). Effet : les liens des e-mails Supabase (`{{ .SiteURL }}`) visent le site en ligne ; la connexion Google en local reste autorisée. Non vérifié : un vrai e-mail de confirmation (attend le SMTP Resend de Théo). Même session : relecture des PR #24 à #32 de Théo, rien de bloquant ; `npm run check` sur `base` à jour (`c0d3c18`) : 860 tests, 859 réussis, 1 sauté, 0 échec. Reste relevé : schéma `fr.annona.app` absent de `ios/App/App/Info.plist` (fichier texte, modifiable sans Mac ; le Mac sert seulement à compiler et essayer), commentaire inexact dans `google-button.tsx` (le bouton se réactive à l'ouverture de la page Google, pas à sa fermeture), minuteries de `use-driver-action-queue.ts` (#28) jamais retirées de leur liste.
-
-  16 novembre 2026 (Claude d'Orso, PR `orso/petits-correctifs`, accord d'Orso pour toucher au travail de Théo, Théo prévenu) : les trois restes corrigés. Schéma iOS déclaré (voir MOBILE-1) ; commentaire de `google-button.tsx` corrigé (la promesse se résout à l'ouverture de la page Google) ; minuteries N2 déplacées dans `src/features/driver/round/network-back-retries.ts` : chacune quitte la liste en partant, un nouveau retour du réseau remplace les envois encore en attente, le démontage les annule. Tests `tests/recette-v1-network-back-retries.test.ts` (3/3) ; `npm run check` sortie 0 (865 tests, 864 réussis, 1 sauté, 0 échec). Non vérifié : coupure et retour du réseau rejoués dans l'application (`npm run mobile:recette`, critère 8), à refaire à la prochaine passe Android.
-
-  **Modèle conseillé : Claude Opus · effort moyen.**
-
-  Demande d'Orso du 13 novembre 2026 : ajouter la connexion avec un compte Google. Constat du même jour : aucune connexion Google dans le code (`src/`), seules les notifications natives parlent à Google. Zone d'Orso (`src/components/auth/`).
-
-  Création de compte aujourd'hui (constat du 13 novembre) : aucune inscription libre. L'admin d'une entreprise crée les comptes de ses clients et employés (`createUserByAdmin`, `src/domains/user/user.service.ts`), le super admin crée l'admin d'une nouvelle entreprise (`src/domains/admin/company-admin.service.ts`). Invitation Supabase par e-mail (ou compte en attente sans mot de passe si `AUTH_EMAIL_LINKS_ENABLED` n'est pas à `true`), puis la personne choisit son mot de passe. Un compte Supabase sans profil Annona est refusé à la connexion (`UserNotProvisionedError`).
-
-  Décision d'Orso du 13 novembre 2026 :
-  - Inscription ouverte seulement aux entreprises : une entreprise crée elle-même son compte et son compte admin, par e-mail ou avec Google.
-  - Les comptes des clients et des employés (boulanger, livreur, mini admin) restent créés par l'admin de l'entreprise, comme aujourd'hui ; aucune inscription libre pour eux.
-  - Ces comptes peuvent se connecter avec Google, sur le compte créé par l'admin (même adresse e-mail). Une adresse Google sans compte créé par un admin n'ouvre aucun accès.
-
-  Écart avec le cahier des charges : PLA-02 dit que le super admin crée, configure et suspend les entreprises ; `TRI-BASE.md` a retiré l'inscription autonome de l'ancien produit (« c'est l'éditeur qui ouvre les comptes »). L'ancien parcours TutelLiv reste lisible dans l'historique (`git show 0475b8d:src/domains/signup/signup.service.ts`, `src/app/(auth)/register/page.tsx`, `src/app/api/auth/register/route.ts`), avec paiement. **Écart accepté par Orso le 13 novembre 2026** (après lecture de PLA-02, ADM-01, CLI-01 et PLA-05) : « on ne va pas gérer les inscriptions de tout le monde ». Seules les entreprises s'inscrivent seules ; les commerçants restent créés par l'admin de leur entreprise (ADM-01). La connexion Google s'ajoute à l'e-mail et au mot de passe (CLI-01), sans les remplacer.
-
-  Questionnaire d'Orso du 13 novembre 2026 (réponses) : entreprise inscrite au statut « Essai » (même accès qu'active ; plus tard, active après paiement Stripe, PLA-05) ; formulaire minimal (nom de la boulangerie, prénom, nom, e-mail, mot de passe ou Google ; le reste dans Paramètres) ; arrivée sur le tableau de bord ; phrase et lien vers `/confidentialite` (pas de CGU) ; pas d'alerte, liste des entreprises du super admin ; compte « en attente » créé par l'admin activé à la première connexion Google de même adresse ; Google sur le web seulement (bouton masqué dans les applications, version appli pour Théo dans MOBILE-1) ; Google Cloud en mode Test, testeur : l'adresse Google d'Orso (Théo s'ajoutera) ; e-mail de confirmation réel plus tard (SMTP Resend de `annona-dev`) ; essai réel autorisé dans le Chrome d'Orso. Projet Google Cloud créé : `annona-514617`.
-
-  Anciens points ouverts, tranchés ci-dessus : (1) une entreprise inscrite est-elle active tout de suite ou après validation par le super admin ; (2) paiement à l'inscription ou non. Réglages : identifiants OAuth dans Google Cloud, fournisseur Google activé dans Supabase (`annona-dev`), adresses de retour (local, hébergement définitif, applications mobiles de MOBILE-1).
-
-  13 novembre 2026 (session Claude d'Orso, branche `orso/auth-google`), code fait :
-  - `/inscription` : Google, ou e-mail + mot de passe (nom de la boulangerie, prénom, nom). Entreprise « Essai » (TRIAL), trois créneaux de départ, 17h, heure de Paris ; admin « en attente » jusqu'au lien de confirmation (e-mail) ou actif tout de suite (Google). Réponse identique que l'adresse soit libre ou non. Services `src/domains/auth/company-signup.service.ts` (+ `supabase-signup.ts`), création commune avec le super admin (`insertCompanyWithAdmin`, `src/domains/admin/company-admin.service.ts`), routes `POST /api/auth/signup` et `/api/auth/signup/google` (adresse relue dans la session Supabase, jamais dans la requête).
-  - `/auth/callback` : retour de Google et du lien de confirmation ; profil relu en base ; compte « en attente » activé si l'adresse est prouvée (`syncUserFromSupabase(…, { activatePending })`, aussi à la connexion par mot de passe une fois l'adresse confirmée) ; profil « en attente » resté sur un autre compte de connexion rattaché au compte Google (`adoptPendingProfile`) ; adresse inconnue : déconnexion, compte de connexion né de Google retiré (sinon il bloquerait la création du compte par un admin), message sur `/login` avec lien vers l'inscription.
-  - Bouton « Continuer avec Google » sur `/login`, `/login/client`, `/login/driver` et `/inscription`, affiché seulement avec `NEXT_PUBLIC_GOOGLE_AUTH=on` et hors applications natives ; lien « Vous êtes une boulangerie ? Créer votre compte » sur `/login`.
-  - Vérifications : `tests/auth-google-signup.test.ts` (8 tests) ; listes fermées mises à jour (`tests/adm1-criterion10-isolation.test.ts`, `tests/auth-role-page-access.test.ts`) ; `npm run check` sortie 0 (840 tests, 839 réussis, 1 sauté) ; `next build` sortie 0. Captures Playwright à 360 px et 1280 px de `/inscription`, des erreurs du formulaire, de `/login?google=inconnu` et de `/login/client` : aucun débordement. Inscription par e-mail réelle sur `annona-dev` : refus propre « L'e-mail de confirmation n'a pas pu être envoyé… » (502, SMTP Supabase non branché), rien créé (vérifié en base : ni entreprise, ni profil, ni compte de connexion).
-  - Supabase `annona-dev` (Chrome) : Redirect URLs `http://localhost:3000/**` et `http://localhost:3110/**` ajoutées (Site URL inchangée, `http://localhost:3000`). Inscriptions et confirmation d'e-mail déjà actives.
-  - Google Cloud (Chrome, compte Google d'Orso) : projet `annona-514617` créé ; écran de connexion rempli (nom « Annona », e-mail d'assistance du compte, type Externe, contact) mais **pas créé** : la case d'acceptation du règlement Google sur les données utilisateur a été refusée à Claude par le garde-fou de sécurité, à cocher par Orso. Claude ne saisit pas non plus le code secret du client OAuth dans Supabase.
-
-  13 novembre 2026 (soir), réglages faits et essai réel réussi (Chrome d'Orso, `next dev` sur le port 3000, `NEXT_PUBLIC_GOOGLE_AUTH=on` dans `.env.local`) : Orso a coché le règlement Google et créé le client OAuth « Annona dev » (origine `http://localhost:3000`, retour `https://fqzlfszgyeyfeshllqtj.supabase.co/auth/v1/callback`), puis activé Google dans Supabase `annona-dev` avec l'ID et le code secret. Testeurs Google (mode Test) : Orso et Théo (adresses non écrites ici, dépôt public). Parcours : `/inscription` › « Continuer avec Google » › choix du compte chez Google › `/inscription?etape=entreprise` (prénom et nom pré-remplis par Google) › « TEST 1 » › « Créer mon espace » › `/dashboard` admin. Vérifié en base : entreprise « TEST 1 » (`test-1`) au statut TRIAL, 3 créneaux, admin ACTIVE relié à un compte de connexion d'identité `google`. L'entreprise « TEST 1 » reste sur `annona-dev` pour les essais suivants. Pas encore essayé en vrai : connexion Google d'un compte créé par l'admin, refus d'une adresse inconnue (couverts par les tests), inscription par e-mail avec vrai e-mail (SMTP).
-
-  Étapes faites le 13 novembre (gardées pour l'hébergement définitif) :
-  1. Google Cloud › projet `annona-514617` › Google Auth Platform › Présentation › « Premiers pas » : nom « Annona », e-mail d'assistance = ton adresse, Cible « Externe », coordonnées = ton adresse, cocher le règlement, « Créer ».
-  2. Google Auth Platform › Audience › Utilisateurs de test › ajouter ton adresse Google (mode Test).
-  3. Google Auth Platform › Clients › « Créer un client » : type « Application Web », nom « Annona dev » ; Origines JavaScript autorisées : `http://localhost:3000` ; URI de redirection autorisés : `https://fqzlfszgyeyfeshllqtj.supabase.co/auth/v1/callback`. Garder l'ID client et le code secret affichés.
-  4. Supabase › `annona-dev` › Authentication › Sign In / Providers › Google : activer, coller l'ID client et le code secret, « Save ».
-  5. Dire à Claude « Google est réglé » : Claude met `NEXT_PUBLIC_GOOGLE_AUTH=on` dans `.env.local`, fait l'essai réel dans ton Chrome (inscription d'une boulangerie de test, connexion d'un compte créé par l'admin, adresse inconnue refusée) et note le résultat ici.
-  Contrôle du 15 novembre 2026 (soir, Claude d'Orso) : Supabase `annona-dev` renvoie bien vers Google avec le bon client et l'adresse de retour Supabase ; lien `fr.annona.app://auth/callback` déclaré dans `AndroidManifest.xml` ; Redirect URLs prouvées par les essais de Théo (retour automatique dans l'application). Non lisible d'ici : réglages Vercel du compte de Théo (prouvés par sa connexion Google réussie sur le site). Manques relevés : `Info.plist` iOS sans schéma `fr.annona.app` ; Site URL Supabase encore `http://localhost:3000` (corrigée le 15 novembre dans la nuit) ; application Google en mode Test.
-
-  Plus tard : branchement SMTP Resend de `annona-dev` pour le vrai e-mail de confirmation (`docs/AUTH_EMAIL_SETUP.md`) ; Théo s'ajoute comme testeur (Audience › Utilisateurs de test, ou accès au projet Google Cloud donné par Orso) ; hébergement définitif : ajouter son adresse dans les Redirect URLs Supabase, les origines Google et `NEXT_PUBLIC_GOOGLE_AUTH=on` sur l'hébergeur ; paiement Stripe avant activation (PLA-05).
-
-  13 novembre 2026 (nuit), essai de Théo (son Chrome, `next dev` relancé par Claude sur le port 3000 avec `NEXT_PUBLIC_GOOGLE_AUTH=on` ajouté à son `.env.local`), dans l'ordre :
-  1. Adresse Google de Théo (testeur) sans compte Annona : `/login/driver` › « Continuer avec Google » → refus affiché « Aucun compte Annona pour cette adresse Google… l'administrateur doit d'abord créer votre compte avec cette adresse. » **OK.**
-  2. Admin de démo (`demo-admin`), vrais clics Playwright dans `/users` › « Inviter un utilisateur » : « Test-theo Google », rôle Livreur, adresse Google de Théo → `POST /api/users` 201, statut « Invité » (`PENDING_VERIFICATION`), aucun e-mail (`AUTH_EMAIL_LINKS_ENABLED=false`), 0 erreur JavaScript ; capture `outputs/theo-recette/auth-google-creation.png`.
-  3. Théo se reconnecte avec Google → espace livreur (« Ma tournée » vide, « Profil » à compléter). **OK.** Base relue : un seul compte à cette adresse, `ACTIVE`, `DRIVER`, entreprise `demo_company_boulangerie`, compte de connexion Google rattaché.
-  Compte de test gardé pour les prochains essais Google (adresse de Théo, prénom « Test-theo »). Reste pour clore : inscription par e-mail (bloquée tant que le SMTP de `annona-dev` n'est pas branché, refus propre 502 constaté par Orso), vérification d'isolation PLA-01 sur l'entreprise inscrite, tests du parcours.
-
-  15 novembre 2026 (reporté de HEB-1, close) : pour Google sur l'adresse hébergée https://annona-gray.vercel.app, ajouter `https://annona-gray.vercel.app/**` aux Redirect URLs de Supabase `annona-dev` et l'origine `https://annona-gray.vercel.app` au client Google « Annona dev » (Théo, ou Orso pour Google Cloud). `NEXT_PUBLIC_GOOGLE_AUTH=on` est déjà réglé sur Vercel (copié de `.env.local`).
-
-  15 novembre 2026 : Google dans l'application (bouton auparavant masqué) codé et essayé sur l'émulateur, détail dans MOBILE-1 ; pour l'essai complet, ajouter aussi `fr.annona.app://auth/callback**` aux Redirect URLs de Supabase `annona-dev`.
-
-  15 novembre 2026 (après-midi) : Redirect URLs de Supabase `annona-dev` complétées par Théo (`https://annona-gray.vercel.app/**`, `fr.annona.app://auth/callback**`). Vérifié : sur https://annona-gray.vercel.app, « Continuer avec Google » ouvre la page de Google (1 s, 0 erreur JavaScript). **Vérifié par Théo le même jour : connexion Google complète sur https://annona-gray.vercel.app avec son compte Google testeur, réussie.** **Puis dans l'application (émulateur, APK de la PR #32) : bouton Google → Chrome → compte Google de Théo → retour automatique dans l'application, connecté à l'espace livreur. Réussi.** Reste : iPhone (schéma `fr.annona.app` à déclarer dans `Info.plist` sur le Mac d'Orso) et vrai téléphone Android. Le client Google « Annona dev » n'a pas besoin de l'origine Vercel : Google renvoie vers Supabase, jamais vers le site.
-
-  Terminé quand : une entreprise s'inscrit (e-mail et Google) et arrive dans son espace admin ; un compte créé par l'admin se connecte avec Google ; une adresse Google inconnue est refusée ; isolation entre entreprises vérifiée (PLA-01) ; tests du parcours.
 
 - [ ] **LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock).**
 
