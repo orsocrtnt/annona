@@ -152,11 +152,11 @@ Le libellé exact des menus Stripe peut changer : chercher le nom en gras dans l
 npm run stripe:sync -- --live
 ```
 
-Coller la **clé secrète** du nouveau compte (Développeurs › Clés API) quand le terminal la demande : elle ne s'affiche pas et n'est écrite nulle part. Ne jamais la mettre dans la commande ni dans `.env.local`. Vérifier le nom du compte affiché, lire la liste (6 produits, 18 prix, 1 portail), puis taper `oui`. Relancer la commande doit répondre « Catalogue déjà à jour ».
+Créer d'abord une clé temporaire dans Développeurs › Clés API, avec cinq droits : Products, Prices et Customer Portal en écriture, Accounts et Tax Rates en lecture. La supprimer une fois le catalogue créé. La coller quand le terminal la demande : elle ne s'affiche pas et n'est écrite nulle part. Ne jamais la mettre dans la commande ni dans `.env.local`. Vérifier le nom du compte affiché, lire la liste (6 produits, 18 prix, 1 portail), puis taper `oui`. Relancer la commande doit répondre « Catalogue déjà à jour ».
 
 ### 4. Clé restreinte pour le site
 
-Développeurs › Clés API › **Créer une clé restreinte**, nommée « Site Annona ». Tout laisser sur « Aucun », sauf :
+Développeurs › Clés API › **Créer une clé**, nommée « Site Annona ». Ce lien ouvre le formulaire déjà rempli, sans créer la clé : [clé du site](https://dashboard.stripe.com/acct_1Us6joCrf485sj01/apikeys/create?name=Site%20Annona&permissions%5B%5D=rak_customer_write&permissions%5B%5D=rak_checkout_session_write&permissions%5B%5D=rak_subscription_write&permissions%5B%5D=rak_invoice_write&permissions%5B%5D=rak_payment_intent_read&permissions%5B%5D=rak_plan_read&permissions%5B%5D=rak_customer_portal_write). La clé ne s'affiche qu'une fois : la créer au moment de la poser sur Vercel. Tout laisser sur « Aucun », sauf :
 
 | Ressource | Droit | Pourquoi |
 |---|---|---|
@@ -171,6 +171,8 @@ Développeurs › Clés API › **Créer une clé restreinte**, nommée « Site 
 Si TVA un jour (`subscription-vat.ts`) : ajouter Tax Rates en lecture. S'il manque un droit, l'écran répond « Le service de paiement ne répond pas » et Stripe › Développeurs › Journaux dit lequel ajouter.
 
 ### 5. Webhook
+
+**Fait le 30 décembre 2026** (« Site Annona ») ; il reste à copier son secret à l'étape 6.
 
 Développeurs › **Webhooks** › Ajouter une destination, dans le compte réel :
 
