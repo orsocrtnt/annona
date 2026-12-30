@@ -10,6 +10,7 @@ export const adminNavItems: NavItem[] = [
   { title: "Tableau de bord", href: "/admin", icon: LayoutDashboard },
   { title: "Entreprises", href: "/companies", icon: Building2, group: ADMIN_NAV_GROUPS.clients },
   { title: "Utilisateurs", href: "/admin/users", icon: Users, group: ADMIN_NAV_GROUPS.clients },
+  { title: "Abonnements", href: "/admin/subscriptions", icon: CreditCard, group: ADMIN_NAV_GROUPS.clients },
   { title: "Exploitation", href: "/admin/operations", icon: Activity, group: ADMIN_NAV_GROUPS.technique },
   { title: "Support plateforme", href: "/admin/support", icon: HeadphonesIcon, group: ADMIN_NAV_GROUPS.technique },
   { title: "Démos", href: "/admin/demos", icon: MonitorPlay, group: ADMIN_NAV_GROUPS.technique },

@@ -13,11 +13,10 @@
 | | Orso | Théo |
 |---|---|---|
 | Fait | **32** : AUTH-GOOGLE, SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **34** : AUTH-GOOGLE, CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **5** : STRIPE-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **1** : LOT2-SUITES |
+| À faire | **5** : STRIPE-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **2** : VITRINE-ADMIN, LOT2-SUITES |
 
 **À faire par Claude**
 
-- VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (construire le tableau de bord)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
 
 **À faire par Orso**
@@ -30,6 +29,7 @@
 
 **À faire par Théo**
 
+- VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (accord et créneau pour la migration des compteurs (voir « Reste ») ; Claude — ensuite démos par jour et visites)
 - LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock) (trois décisions ci-dessous ; Claude — ensuite les coder)
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
@@ -50,6 +50,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - SEP-1 : offre Pro avant les vrais clients.
 
 **Théo**
+- VITRINE-ADMIN : accord et créneau pour une petite table de compteurs (démos par jour, visites sans cookie).
 - LOT2-SUITES : trois décisions (case « préparée » des commandes mixtes, durée de conservation des coordonnées des particuliers, migration pour le prix par client d'une taille de gâteau).
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
@@ -58,7 +59,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 
 **Claude**
 - STRIPE-1 : dès que le compte Annona est activé, moyens de paiement, catalogue, portail et webhook réels (paiement toujours fermé).
-- VITRINE-ADMIN : tableau de bord du site.
+- VITRINE-ADMIN : démos par jour et visites, après l'accord sur la migration (page « Abonnements » faite).
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - LOT2-SUITES : coder les trois points restants après les décisions de Théo.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
@@ -154,9 +155,14 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo).**
 
-  **Qui : Claude — construire le tableau de bord.**
+  **Qui : Théo — accord et créneau pour la migration des compteurs (voir « Reste ») ; Claude — ensuite démos par jour et visites.**
 
   - **Contenu choisi par Orso (23 décembre, questionnaire)** : inscriptions et essais (entreprises, jours d'essai restants, offre choisie) ; abonnements et revenus (actifs, total par mois, paiements refusés) ; démos lancées par jour et par espace ; visites de la vitrine et des tarifs, avec un outil sans cookie. Accès par défaut : le super-admin existant.
+  - **Fait le 30 décembre 2026 (Claude de Théo, branche `theo/vitrine-admin`)** : page « Abonnements » du super-admin (`/admin/subscriptions`, route `/api/admin/subscriptions`) : inscriptions sur 30 jours (chiffre et courbe), essais en cours et jours restants, essais terminés sans offre, abonnements actifs, revenu par mois, paiements refusés, et une ligne par entreprise avec son état et son offre. Démos publiques écartées ; un abonnement du compte Stripe de test est montré mais jamais compté. Revenu calculé sur la grille (`plan.ts`) : une remise accordée dans Stripe ne serait pas déduite. Aucune migration.
+    - Vérifications : `tests/vitrine-admin-subscriptions.test.ts` (4 tests), inventaires de sécurité mis à jour ; types, lint et tests complets verts ; clic réel en local (1280 clair, 390 sombre, sans débordement ni erreur ; administrateur d'entreprise : API 403, page renvoyée vers `/dashboard`).
+    - Non vérifié : un vrai abonnement payé ou refusé (aucun n'existe encore ; états couverts par les tests).
+    - Constat : l'offre choisie sur `/tarifs` n'est pas enregistrée à l'inscription ; pendant l'essai, la page affiche donc « Pas encore choisie » jusqu'au passage au paiement. À enregistrer si Orso ou Théo veut suivre ce choix.
+  - **Reste** : démos lancées par jour et par espace, visites de la vitrine et des tarifs. La base ne garde aucun historique des démos. Proposition : une seule petite table de compteurs (jour, type, clé, nombre), qui sert aux deux, sans cookie, sans donnée personnelle ni service payant ; elle compte des pages vues, pas des visiteurs uniques. Migration à appliquer avant la mise en ligne du code, sur la base partagée avec le site ; phrase à ajouter dans `/confidentialite`.
   - **Demande de Théo (18 décembre 2026)** : Orso crée un tableau de bord pour un compte admin du site vitrine et de la démo, qui sont maintenant sur le même site (VITRINE-1).
   - Existant à réutiliser : la page super admin `/admin/demos` (état des 6 démos, « Remettre à neuf », « Tout déconnecter », DEMO-1).
   - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**

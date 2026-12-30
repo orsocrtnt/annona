@@ -19,6 +19,7 @@ const expected = [
   "overview/route.ts",
   "search/route.ts",
   "service-health/route.ts",
+  "subscriptions/route.ts",
   "support-tickets/route.ts",
   "users/[id]/access/route.ts",
   "users/route.ts",

@@ -13,6 +13,7 @@ import {
   fetchAdminHomeBadges,
   fetchAdminSearch,
   fetchAdminDemos,
+  fetchAdminSubscriptions,
   resetAdminDemos,
   type CompanyListFilters,
   type PlatformUserListFilters,
@@ -122,4 +123,9 @@ export function useResetAdminDemos() {
     mutationFn: resetAdminDemos,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "demos"] }),
   });
+}
+
+/** VITRINE-ADMIN : inscriptions, essais, abonnements et revenus. */
+export function useAdminSubscriptions() {
+  return useQuery({ queryKey: ["admin", "subscriptions"], queryFn: fetchAdminSubscriptions, staleTime: QUERY_STALE_MS });
 }
