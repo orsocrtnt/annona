@@ -4,6 +4,17 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
 
 ## Tâches closes
 
+- [x] **CONTACT-ALERTE — Être prévenu quand un message arrive sur `contact@annona.pro`.**
+
+  **Fait par : Théo.**
+
+  - **Demande de Théo (30 décembre 2026)** : recevoir dans sa messagerie ce qui arrive sur `contact@annona.pro`. Resend n'a pas de transfert automatique sans code (documentation lue le 30 décembre).
+  - **Fait (branche `theo/alerte-contact`)** : webhook Resend `inbox.email.received` → `/api/webhooks/inbound-email` (signature vérifiée sur le corps brut) → alerte à `CONTACT_ALERT_RECIPIENT` avec expéditeur, objet, nombre de pièces jointes et bouton vers Resend. Code : `src/lib/email/contact-alert.ts`. Indésirables ignorés, une alerte par message, 20 par heure au plus par instance, adresses web des messages rendues non cliquables. L'alerte part aussi quand `EMAIL_DELIVERY_MODE` vaut `test` : son destinataire est fixe.
+  - **Choix** : le texte du message n'est pas copié. Le lire demanderait une clé Resend « Full access » sur le site ; la clé actuelle sert seulement à envoyer.
+  - **Vérifié** : `tests/contact-alert.test.ts` 5/5 ; types, lint et tests complets verts (1 146 tests, 0 échec).
+  - **En ligne (30 décembre 2026)** : PR #165 fusionnée (`d08b802b`), mise en ligne réussie ; `/`, `/login` et `/api/health` en 200, signal non signé refusé (400). Essai réel : message envoyé à `contact@annona.pro`, signal Resend accepté, alerte remise à la messagerie de Théo 4 secondes après. **Close le 30 décembre 2026** : alerte bien reçue, confirmé par Théo.
+  - **Réussite** : un message envoyé à `contact@annona.pro` donne une alerte reçue par Théo.
+
 - [x] **RETOURS-2 — Retouches des notes du tour de Théo (`outputs/notes-tour.md`, 21 novembre).**
 
   **Fait par : Théo.**
