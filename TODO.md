@@ -4,15 +4,15 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**54 tâches terminées sur 64 — 84 %**
+**55 tâches terminées sur 64 — 86 %**
 
-`█████████████████░░░` · 10 tâches restantes
+`█████████████████░░░` · 9 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
-| Fait | **31** : SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **32** : RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
+| Fait | **31** : SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **33** : CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
 | À faire | **5** : STRIPE-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **0** : — |
 
 **À faire par Claude**
@@ -21,7 +21,6 @@
 - VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (construire le tableau de bord)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
 - AUTH-GOOGLE — Inscription des entreprises et connexion avec Google (inscription par e-mail, vérification d'isolation (PLA-01) et clôture de la tâche (domaine d'envoi `mail.annona.pro` vérifié le 29 décembre, voir RETOURS-2))
-- CONTACT-ALERTE — Être prévenu quand un message arrive sur `contact@annona.pro` (vérifier en ligne qu'un vrai message déclenche l'alerte)
 
 **À faire par Orso**
 
@@ -418,15 +417,3 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
     - la génération des commandes récurrentes : prix et format revérifiés depuis AUDIT-MVP (B2), à confirmer ;
     - les trois parties du total à produire de l'atelier ne sont pas séparées à l'écran.
   - Non essayé : vrais téléphones et tablettes, application Android avec ces écrans.
-
-- [ ] **CONTACT-ALERTE — Être prévenu quand un message arrive sur `contact@annona.pro`.**
-
-  **Qui : Claude — vérifier en ligne qu'un vrai message déclenche l'alerte.**
-
-  **En cours : Théo.**
-
-  - **Demande de Théo (30 décembre 2026)** : recevoir dans sa messagerie ce qui arrive sur `contact@annona.pro`. Resend n'a pas de transfert automatique sans code (documentation lue le 30 décembre).
-  - **Fait (branche `theo/alerte-contact`)** : webhook Resend `inbox.email.received` → `/api/webhooks/inbound-email` (signature vérifiée sur le corps brut) → alerte à `CONTACT_ALERT_RECIPIENT` avec expéditeur, objet, nombre de pièces jointes et bouton vers Resend. Code : `src/lib/email/contact-alert.ts`. Indésirables ignorés, une alerte par message, 20 par heure au plus par instance, adresses web des messages rendues non cliquables. L'alerte part aussi quand `EMAIL_DELIVERY_MODE` vaut `test` : son destinataire est fixe.
-  - **Choix** : le texte du message n'est pas copié. Le lire demanderait une clé Resend « Full access » sur le site ; la clé actuelle sert seulement à envoyer.
-  - **Vérifié** : `tests/contact-alert.test.ts` 5/5 ; types, lint et tests complets verts (1 146 tests, 0 échec).
-  - **Réussite** : un message envoyé à `contact@annona.pro` donne une alerte reçue par Théo.
