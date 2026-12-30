@@ -6,8 +6,10 @@ export interface ProductionTotalProduct {
   name: string;
   unit: string;
   quantity: number;
-  /** RETOURS-3 : part du total qui part vers les points de vente de l'entreprise (envois et commandes sur mesure). */
+  /** RETOURS-3 : part du total envoyée aux points de vente de l'entreprise (sans les commandes de particuliers). */
   shopQuantity?: number;
+  /** LOT2-SUITES (lot 2, demande 2) : part commandée par des particuliers en point de vente (gâteaux sur mesure). */
+  privateQuantity?: number;
 }
 
 export interface ProductionTotalCategory {

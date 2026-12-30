@@ -16,7 +16,8 @@
  * boutique et peut le réinitialiser ; la responsable le change en donnant l'ancien. Chaque changement de prix
  * et de code est journalisé (entités « ShopPrice » et « ShopManagerCode », sans jamais le code).
  */
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
@@ -64,18 +65,21 @@ const shopNotFound = () => new DomainRuleError(404, "Point de vente introuvable.
 // Code responsable
 // ---------------------------------------------------------------------------
 
+/** LOT2-SUITES : calcul hors du fil principal, le serveur continue de répondre pendant ce temps. */
+const scryptAsync = promisify<string, string, number, Buffer>(scrypt);
+
 /** Empreinte « sel:empreinte » (scrypt, sel aléatoire de 16 octets). */
-export function hashManagerCode(code: string): string {
+export async function hashManagerCode(code: string): Promise<string> {
   const salt = randomBytes(16).toString("hex");
-  return `${salt}:${scryptSync(code, salt, 32).toString("hex")}`;
+  return `${salt}:${(await scryptAsync(code, salt, 32)).toString("hex")}`;
 }
 
-export function managerCodeMatches(code: string, stored: string | null): boolean {
+export async function managerCodeMatches(code: string, stored: string | null): Promise<boolean> {
   if (!stored) return false;
   const [salt, hash] = stored.split(":");
   if (!salt || !hash) return false;
   const expected = Buffer.from(hash, "hex");
-  const actual = scryptSync(code, salt, expected.length);
+  const actual = await scryptAsync(code, salt, expected.length);
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
@@ -100,7 +104,7 @@ export async function verifyManagerCode(db: ShopPricesDb, companyId: string, sho
   if (!shop.managerCodeHash) {
     throw new DomainRuleError(403, "Aucun code responsable pour ce point de vente : demandez-le à l'administrateur.", "MANAGER_CODE_MISSING");
   }
-  if (!managerCodeMatches(code, shop.managerCodeHash)) {
+  if (!(await managerCodeMatches(code, shop.managerCodeHash))) {
     // Relecture d'Orso (19 novembre) : incrément atomique, des essais simultanés ne se perdent pas.
     const counted = await db.merchant.update({ where: { id: shop.id }, data: { managerCodeFailures: { increment: 1 } }, select: { managerCodeFailures: true } });
     if (counted.managerCodeFailures >= MANAGER_CODE_MAX_FAILURES) {
@@ -119,7 +123,7 @@ export async function setManagerCode(db: ShopPricesDb, actor: { companyId: strin
   const shop = await findShop(db, actor.companyId, shopId);
   await db.merchant.update({
     where: { id: shop.id },
-    data: { managerCodeHash: hashManagerCode(code), managerCodeFailures: 0, managerCodeLockedUntil: null },
+    data: { managerCodeHash: await hashManagerCode(code), managerCodeFailures: 0, managerCodeLockedUntil: null },
   });
   await db.auditLog.create({
     data: { companyId: actor.companyId, actorId: actor.userId, entityType: "ShopManagerCode", entityId: shop.id, action: shop.managerCodeHash ? "RESET" : "CREATE" },
@@ -135,7 +139,7 @@ export async function changeManagerCode(
   now = new Date()
 ) {
   await verifyManagerCode(db, actor.companyId, actor.shopId, currentCode, now);
-  await db.merchant.update({ where: { id: actor.shopId }, data: { managerCodeHash: hashManagerCode(newCode) } });
+  await db.merchant.update({ where: { id: actor.shopId }, data: { managerCodeHash: await hashManagerCode(newCode) } });
   await db.auditLog.create({
     data: { companyId: actor.companyId, actorId: actor.userId, entityType: "ShopManagerCode", entityId: actor.shopId, action: "CHANGE" },
   });

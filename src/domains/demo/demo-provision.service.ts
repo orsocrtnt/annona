@@ -132,14 +132,19 @@ async function demoUserRows(scenario: DemoScenario): Promise<Prisma.UserCreateMa
  * L'empreinte est salée, donc différente à chaque calcul : celle déjà en base est gardée tant qu'elle ouvre toujours
  * avec le code de la démo (sinon chaque synchronisation réécrirait les boutiques, ou garderait un code changé).
  */
-function merchantRows(scenario: DemoScenario, storedHashes: Map<string, string | null> = new Map()) {
+async function merchantRows(scenario: DemoScenario, storedHashes: Map<string, string | null> = new Map()) {
   let fresh: string | null = null;
-  return scenario.merchants.map((merchant) => {
-    if (merchant.kind !== "SHOP") return merchant;
+  const rows: Array<DemoScenario["merchants"][number] & { managerCodeHash?: string | null }> = [];
+  for (const merchant of scenario.merchants) {
+    if (merchant.kind !== "SHOP") {
+      rows.push(merchant);
+      continue;
+    }
     const stored = storedHashes.get(String(merchant.id)) ?? null;
-    const managerCodeHash = managerCodeMatches(DEMO_SHOP_MANAGER_CODE, stored) ? stored : (fresh ??= hashManagerCode(DEMO_SHOP_MANAGER_CODE));
-    return { ...merchant, managerCodeHash };
-  });
+    const managerCodeHash = (await managerCodeMatches(DEMO_SHOP_MANAGER_CODE, stored)) ? stored : (fresh ??= await hashManagerCode(DEMO_SHOP_MANAGER_CODE));
+    rows.push({ ...merchant, managerCodeHash });
+  }
+  return rows;
 }
 
 /** Empreintes du code responsable des boutiques de la démo, telles qu'en base. */
@@ -152,14 +157,14 @@ async function storedShopCodeHashes(scenario: DemoScenario) {
 }
 
 /** Lignes voulues de chaque table, telles qu'elles s'écrivent (code responsable, comptes de connexion). */
-function targetTables(
+async function targetTables(
   scenario: DemoScenario,
   users: Prisma.UserCreateManyInput[],
   shopCodes?: Map<string, string | null>,
-): Record<DemoSyncTableKey, SyncRow[]> {
+): Promise<Record<DemoSyncTableKey, SyncRow[]>> {
   const tables = {} as Record<DemoSyncTableKey, SyncRow[]>;
   for (const { key } of DEMO_SYNC_TABLES) tables[key] = scenario[key as Exclude<DemoSyncTableKey, "users">] as SyncRow[];
-  tables.merchants = merchantRows(scenario, shopCodes) as SyncRow[];
+  tables.merchants = (await merchantRows(scenario, shopCodes)) as SyncRow[];
   tables.users = users as SyncRow[];
   return tables;
 }
@@ -167,7 +172,7 @@ function targetTables(
 /** Réécrit tout : l'entreprise et les comptes de l'environnement sont d'abord effacés. */
 async function writeScenario(scenario: DemoScenario, users: Prisma.UserCreateManyInput[]) {
   const emails = scenario.users.map((user) => user.email);
-  const tables = targetTables(scenario, users);
+  const tables = await targetTables(scenario, users);
   await prisma.$transaction(
     async (tx) => {
       await tx.company.deleteMany({ where: { id: scenario.companyId } });
@@ -245,7 +250,7 @@ export async function syncDemoEnvironment(slot: number, now = new Date(), cleanA
 
   const users = await step("comptes", () => demoUserRows(scenario));
   const shopCodes = await storedShopCodeHashes(scenario);
-  const target = targetTables(scenario, users, shopCodes);
+  const target = await targetTables(scenario, users, shopCodes);
   const fields = {} as Record<DemoSyncTableKey, ReturnType<typeof comparedFields>>;
   for (const { key, model } of DEMO_SYNC_TABLES) fields[key] = comparedFields(modelInfo(model), target[key]);
 
@@ -258,7 +263,7 @@ export async function syncDemoEnvironment(slot: number, now = new Date(), cleanA
     const full = await step("réécriture complète", () => provisionDemoEnvironment(slot, now));
     return { companyId: full.companyId, mode: "full", inserted: 0, deleted: 0, updated: 0, ms: full.ms };
   }
-  const current = fromMemory ? targetTables(before, users, shopCodes) : await step("relecture", () => readTables(scenario, (key) => fields[key]));
+  const current = fromMemory ? await targetTables(before, users, shopCodes) : await step("relecture", () => readTables(scenario, (key) => fields[key]));
 
   const diffs = {} as Record<DemoSyncTableKey, TableDiff>;
   let inserted = 0;

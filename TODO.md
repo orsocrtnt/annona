@@ -17,7 +17,6 @@
 
 **À faire par Claude**
 
-- LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock)
 - VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (construire le tableau de bord)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
 
@@ -32,6 +31,10 @@
 **À faire par Théo**
 
 - Rien pour l'instant
+
+**À classer**
+
+- LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock)
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
 <!-- TODO_PROGRESS_END -->
@@ -51,6 +54,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - SEP-1 : offre Pro avant les vrais clients.
 
 **Théo**
+- LOT2-SUITES : trois décisions (case « préparée » des commandes mixtes, durée de conservation des coordonnées des particuliers, migration pour le prix par client d'une taille de gâteau).
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
   - `contact@annona.pro` affiché sur la vitrine (CGU-1), vérifié en ligne le 29 décembre.
@@ -60,7 +64,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - STRIPE-1 : dès que le compte Annona est activé, moyens de paiement, catalogue, portail et webhook réels (paiement toujours fermé).
 - VITRINE-ADMIN : tableau de bord du site.
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
-- LOT2-SUITES : petits restes du lot 2.
+- LOT2-SUITES : coder les trois points restants après les décisions de Théo.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
 - MOBILE-1 : lancer l'application iOS sur le simulateur, avec le feu vert d'Orso.
 
@@ -342,7 +346,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock).**
 
-  **Qui : Claude.**
+  **Qui : Théo (trois décisions ci-dessous) ; Claude — ensuite les coder.**
 
   - Regroupe ce que la recette du 19 novembre et la relecture d'Orso ont laissé de côté (tâches LOT2-D1 à D10 closes le 23 décembre) :
     - le super-admin ne crée pas de point de vente et ne voit pas le stock (prévu par le tableau des droits du document) ;
@@ -354,3 +358,15 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
     - la génération des commandes récurrentes : prix et format revérifiés depuis AUDIT-MVP (B2), à confirmer ;
     - les trois parties du total à produire de l'atelier ne sont pas séparées à l'écran.
   - Non essayé : vrais téléphones et tablettes, application Android avec ces écrans.
+  - **Fait le 30 décembre 2026 (Claude de Théo, branche `theo/lot2-suites`)** :
+    - Super-admin (PLA-02) : carte « Points de vente » dans la fiche entreprise : liste, création (mêmes règles que l'administrateur, option « Points de vente et stock » exigée, journalisée dans l'entreprise) et stock. Routes `/api/admin/companies/[id]/shops` et `/stock`. Première écriture de la plateforme dans les données d'une entreprise : exception déclarée dans `tests/admin01-no-impersonation.test.ts`, d'après le tableau des droits du lot 2. L'accès Vente reste créé par l'administrateur : la plateforme ne crée pas de compte d'entreprise (ADMIN-1), alors que le tableau des droits le prévoit.
+    - Clôture (demande 7) : un jour oublié se clôture tant qu'aucun jour suivant ne l'est (stock alors juste) ; sinon refus 409, ses ventes sont déjà comptées dans le jour suivant.
+    - Total à produire (demande 2) : « Clients · Points de vente · Particuliers » sous chaque produit ; une partie vide n'est pas affichée. Les gâteaux des particuliers ne sont plus comptés avec les points de vente.
+    - Code responsable : `scrypt` asynchrone, le serveur n'est plus bloqué.
+    - Commandes récurrentes : prix et format bien revérifiés à la génération (code relu, test AUDIT-MVP B2 vert) ; rien à changer.
+    - Vérifications : `tests/lot2-suites.test.ts` (6 tests) ; types, lint et tests complets verts ; clic réel en local (création d'un point de vente par le super-admin dans l'entreprise de test, visible par son administrateur ; 403 pour un administrateur sur ces routes ; totaux de la production et de l'atelier, 1280 et 390 px). Données de test laissées : `test-theo-tournée` et `test-theo-boutique-…` dans `test-theo-inscription-1`.
+    - Non vérifié au clic : le refus de clôture (l'écran ne propose que le jour même ; couvert par les tests), le stock rempli vu par le super-admin, les trois parties réunies sur un même produit.
+  - **À décider par Théo** :
+    - case « préparée » d'une commande mixte : une case par espace de production, ou une seule pour toute la commande (comme aujourd'hui) ;
+    - durée de conservation du nom et du téléphone des particuliers pendant l'abonnement ;
+    - prix restaurant par client pour une taille de gâteau : demande une migration (`MerchantPrice` sans taille) sur la base partagée avec le site en ligne ; non commencé, accord et créneau à fixer avec Orso.

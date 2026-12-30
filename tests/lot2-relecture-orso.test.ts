@@ -139,7 +139,7 @@ test("Relecture 3 et 4 : une taille déjà commandée ne se retire pas ; un prod
 
 test("Relecture 6 : essais manqués du code responsable comptés sans perte, même en parallèle", async () => {
   const tables: Record<string, Row[]> = {
-    merchant: [{ id: "centre", companyId: "A", kind: "SHOP", name: "Centre-ville", managerCodeHash: hashManagerCode("4821"), managerCodeFailures: 0, managerCodeLockedUntil: null }],
+    merchant: [{ id: "centre", companyId: "A", kind: "SHOP", name: "Centre-ville", managerCodeHash: await hashManagerCode("4821"), managerCodeFailures: 0, managerCodeLockedUntil: null }],
   };
   const db = createMemoryDb(tables) as unknown as ShopPricesDb;
   const now = new Date("2026-11-19T08:00:00.000Z");

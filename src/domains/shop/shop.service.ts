@@ -137,7 +137,7 @@ export async function createShop(actor: { companyId: string; userId: string }, i
       zoneId: input.zoneId,
       active: true,
       // Lot 2, demande 4 : le code responsable est créé avec la boutique (empreinte seulement).
-      managerCodeHash: hashManagerCode(input.managerCode),
+      managerCodeHash: await hashManagerCode(input.managerCode),
     },
   });
   await db.auditLog.create({

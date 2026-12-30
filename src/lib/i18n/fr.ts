@@ -535,7 +535,15 @@ export const fr = {
     closedSince: (deadline: string) => `Commandes verrouillées depuis ${deadline}.`,
     tabs: { totals: "À produire", sheets: "Par client", rounds: "Par tournée", shops: "Par point de vente" },
     afterCutoff: (deadline: string) => `Les bons par client et le chargement par tournée sont prêts à l'heure limite (${deadline}).`,
-    forShops: (count: number) => `dont ${count} pour les points de vente`,
+    /** LOT2-SUITES (lot 2, demande 2) : les trois parties du total ; une partie vide n'est pas affichée. */
+    split: ({ clients, shops, privates }: { clients: number; shops: number; privates: number }) =>
+      [
+        clients > 0 ? `Clients : ${clients}` : null,
+        shops > 0 ? `Points de vente : ${shops}` : null,
+        privates > 0 ? `Particuliers : ${privates}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
     shopsTitle: "Pour les points de vente",
     shopsHint: "Envois du jour aux points de vente de l'entreprise et commandes sur mesure de leurs clients, déjà comptés dans le total à produire.",
     shopsEmpty: "Aucun envoi aux points de vente pour ce jour.",

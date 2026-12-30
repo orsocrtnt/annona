@@ -110,9 +110,10 @@ const BAKER_WRITABLE: readonly OrderStatus[] = ["LOCKED", "PREPARED"];
 /**
  * BOU-01, critère 5 : total à produire = somme des quantités commandées, par produit, groupé par
  * catégorie (ordre du catalogue). Les produits à zéro n'apparaissent pas.
+ * Lot 2, demande 2 : trois parties, les envois aux points de vente, les particuliers et (le reste) les clients.
  */
 export function computeProductionTotals(
-  lines: ReadonlyArray<{ productId: string; quantityOrdered: number; orderId?: string }>,
+  lines: ReadonlyArray<{ productId: string; quantityOrdered: number; orderId?: string; cakeOrderId?: string | null }>,
   products: ReadonlyArray<{ id: string; name: string; unit: string; categoryId: string; sortOrder: number }>,
   categories: ReadonlyArray<{ id: string; name: string; sortOrder: number }>,
   /** RETOURS-3 : commandes qui partent vers un point de vente de l'entreprise (envois) ; leur part est signalée. */
@@ -120,9 +121,11 @@ export function computeProductionTotals(
 ): ProductionTotalCategory[] {
   const sums = new Map<string, number>();
   const shopSums = new Map<string, number>();
+  const privateSums = new Map<string, number>();
   for (const line of lines) {
     sums.set(line.productId, (sums.get(line.productId) ?? 0) + line.quantityOrdered);
-    if (line.orderId && shopOrderIds.has(line.orderId)) shopSums.set(line.productId, (shopSums.get(line.productId) ?? 0) + line.quantityOrdered);
+    const part = line.cakeOrderId ? privateSums : line.orderId && shopOrderIds.has(line.orderId) ? shopSums : null;
+    part?.set(line.productId, (part.get(line.productId) ?? 0) + line.quantityOrdered);
   }
   const productById = new Map(products.map((product) => [product.id, product]));
   const categoryById = new Map(categories.map((category) => [category.id, category]));
@@ -144,7 +147,15 @@ export function computeProductionTotals(
       };
     group.quantity += quantity;
     const shopQuantity = shopSums.get(productId) ?? 0;
-    group.products.push({ productId, name: product?.name ?? productId, unit: product?.unit ?? "", quantity, ...(shopQuantity > 0 ? { shopQuantity } : {}) });
+    const privateQuantity = privateSums.get(productId) ?? 0;
+    group.products.push({
+      productId,
+      name: product?.name ?? productId,
+      unit: product?.unit ?? "",
+      quantity,
+      ...(shopQuantity > 0 ? { shopQuantity } : {}),
+      ...(privateQuantity > 0 ? { privateQuantity } : {}),
+    });
     group.productOrder.set(productId, product?.sortOrder ?? 0);
     groups.set(key, group);
   }
