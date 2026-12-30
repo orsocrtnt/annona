@@ -148,6 +148,8 @@ Le libellé exact des menus Stripe peut changer : chercher le nom en gras dans l
 
 ### 3. Créer le catalogue (sur le Mac)
 
+**Fait le 30 décembre 2026** (6 produits, 18 prix, 1 portail). À refaire seulement si un prix ou une option change. Lancer la commande d'abord, copier la clé ensuite.
+
 ```bash
 npm run stripe:sync -- --live
 ```
