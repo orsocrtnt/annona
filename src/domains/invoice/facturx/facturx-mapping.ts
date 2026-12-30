@@ -57,6 +57,8 @@ export interface FacturXSourceBuyer {
   email: string | null;
   identity: ClientInvoiceIdentity | null;
   defaultAddress: { address: string; postalCode: string | null; city: string | null } | null;
+  /** FACTELEC-1 : adresse lue dans l'annuaire de la réforme avant un envoi ; absente = SIREN. */
+  directoryAddress?: string;
 }
 
 export interface FacturXSource {
@@ -216,6 +218,7 @@ export function mapInvoiceToFacturX(source: FacturXSource): FacturXMappingResult
       siren: identity?.siren,
       vatNumber: identity?.vatNumber,
       email: buyer.email ?? undefined,
+      directoryAddress: buyer.directoryAddress,
       address: buyerAddress,
     },
     sellerOrderReference: invoice.orderReference ?? undefined,

@@ -56,7 +56,7 @@ test("facture simple : XML CII bien formé, profil EN 16931 et totaux cohérents
   const xml = generateFacturXXml(invoice());
   assert.deepEqual(xmlWellFormednessErrors(xml), []);
   assert.match(xml, /<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"/);
-  assert.deepEqual(amount(xml, "ID").slice(0, 2), ["urn:cen.eu:en16931:2017", "FAC-2026-0001"]);
+  assert.deepEqual(amount(xml, "ID").slice(0, 3), ["B1", "urn:cen.eu:en16931:2017", "FAC-2026-0001"]);
   assert.deepEqual(amount(xml, "TypeCode").slice(0, 1), ["380"]);
   assert.match(xml, /<udt:DateTimeString format="102">20261027<\/udt:DateTimeString>/);
   assert.deepEqual(amount(xml, "LineTotalAmount"), ["25.00", "25.00"]);
@@ -287,4 +287,32 @@ test("BT-72 : la date de livraison remplit le bloc de livraison, sinon il reste 
   const undated = generateFacturXXml(invoice());
   assert.doesNotMatch(undated, /ActualDeliverySupplyChainEvent/);
   assert.match(undated, /<ram:ApplicableHeaderTradeDelivery\s*\/>|<ram:ApplicableHeaderTradeDelivery>\s*<\/ram:ApplicableHeaderTradeDelivery>/);
+});
+
+// FACTELEC-1 — règles françaises de la réforme (contrôlées par le Schematron BR-FR-Flux2 du validateur Super PDP).
+
+const electronicAddresses = (xml: string) => [...xml.matchAll(/<ram:URIID schemeID="([^"]+)">([^<]+)</g)].map((match) => `${match[1]}:${match[2]}`);
+const billingFrame = (xml: string) => /<ram:BusinessProcessSpecifiedDocumentContextParameter>\s*<ram:ID>([^<]+)</.exec(xml)?.[1];
+
+test("FACTELEC-1 : vendeur et acheteur sont adressés par leur SIREN dans l'annuaire de la réforme (0225)", () => {
+  assert.deepEqual(electronicAddresses(generateFacturXXml(invoice())), ["0225:732829320", "0225:552100554"]);
+});
+
+test("FACTELEC-1 : une adresse d'annuaire précise remplace le SIREN de l'acheteur", () => {
+  const xml = generateFacturXXml(invoice({ buyer: { ...buyer, directoryAddress: "552100554_55210055400013" } }));
+  assert.deepEqual(electronicAddresses(xml), ["0225:732829320", "0225:552100554_55210055400013"]);
+});
+
+test("FACTELEC-1 : sans SIREN, l'acheteur garde son adresse e-mail (EM)", () => {
+  const xml = generateFacturXXml(invoice({ buyer: { ...buyer, siren: undefined } }));
+  assert.deepEqual(electronicAddresses(xml), ["0225:732829320", "EM:compta@client.test"]);
+});
+
+test("FACTELEC-1 BR-FR-08 : cadre de facturation B1 (biens), aussi quand la facture est réglée en partie", () => {
+  assert.equal(billingFrame(generateFacturXXml(invoice())), "B1");
+  assert.equal(billingFrame(generateFacturXXml(invoice({ prepaidAmount: 10 }))), "B1");
+});
+
+test("FACTELEC-1 BR-FR-CO-09 : cadre B2 seulement quand la facture est entièrement réglée", () => {
+  assert.equal(billingFrame(generateFacturXXml(invoice({ prepaidAmount: 30 }))), "B2");
 });
