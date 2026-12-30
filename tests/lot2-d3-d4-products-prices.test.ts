@@ -27,6 +27,14 @@ import { createMemoryDb } from "./helpers/memory-db";
 
 type Row = Record<string, unknown>;
 
+// Empreintes calculées une fois (LOT2-SUITES : calcul asynchrone).
+const hashes = Promise.all([hashManagerCode("4821"), hashManagerCode("1111")]);
+let HASH_CENTRE = "";
+let HASH_GARE = "";
+test.before(async () => {
+  [HASH_CENTRE, HASH_GARE] = await hashes;
+});
+
 function fixture() {
   const tables: Record<string, Row[]> = {
     category: [
@@ -39,8 +47,8 @@ function fixture() {
     ],
     productSize: [],
     merchant: [
-      { id: "centre", companyId: "A", kind: "SHOP", name: "Centre-ville", managerCodeHash: hashManagerCode("4821"), managerCodeFailures: 0, managerCodeLockedUntil: null },
-      { id: "gare", companyId: "A", kind: "SHOP", name: "Gare", managerCodeHash: hashManagerCode("1111"), managerCodeFailures: 0, managerCodeLockedUntil: null },
+      { id: "centre", companyId: "A", kind: "SHOP", name: "Centre-ville", managerCodeHash: HASH_CENTRE, managerCodeFailures: 0, managerCodeLockedUntil: null },
+      { id: "gare", companyId: "A", kind: "SHOP", name: "Gare", managerCodeHash: HASH_GARE, managerCodeFailures: 0, managerCodeLockedUntil: null },
       { id: "client1", companyId: "A", kind: "CLIENT", name: "Bistrot" },
     ],
     shopPrice: [],
@@ -158,7 +166,7 @@ test("LOT2-D4 vérification 2 : sans le code responsable, « Produits et prix »
   // Le code n'est jamais rangé en clair.
   const centre = tables.merchant!.find((row) => row.id === "centre")!;
   assert.equal(String(centre.managerCodeHash).includes("4821"), false);
-  assert.equal(managerCodeMatches("4821", String(centre.managerCodeHash)), true);
+  assert.equal(await managerCodeMatches("4821", String(centre.managerCodeHash)), true);
   // La route de la tablette vérifie le code avant de lire ou d'écrire.
   const route = readFileSync("src/app/api/shop/prices/route.ts", "utf8");
   assert.equal((route.match(/await verifyManagerCode\(/g) ?? []).length, 2);

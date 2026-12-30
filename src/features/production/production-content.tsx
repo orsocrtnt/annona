@@ -183,9 +183,13 @@ function Totals({ day }: { day: ProductionDay }) {
                     <>
                       <span className="text-base">
                         {product.name} <span className="text-sm text-muted-foreground">· {product.unit}</span>
-                        {product.shopQuantity ? (
-                          <span className="block text-sm text-muted-foreground" data-testid={`total-shops-${product.name}`}>
-                            {t.forShops(product.shopQuantity)}
+                        {product.shopQuantity || product.privateQuantity ? (
+                          <span className="block text-sm text-muted-foreground" data-testid={`total-split-${product.name}`}>
+                            {t.split({
+                              clients: product.quantity - (product.shopQuantity ?? 0) - (product.privateQuantity ?? 0),
+                              shops: product.shopQuantity ?? 0,
+                              privates: product.privateQuantity ?? 0,
+                            })}
                           </span>
                         ) : null}
                       </span>

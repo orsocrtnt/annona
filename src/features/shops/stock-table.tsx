@@ -18,9 +18,9 @@ const dash = (value: number | null) => (value === null ? "—" : value);
  * Lot 2, demande 8 — « Stock boutiques » : pour chaque boutique et chaque produit, le stock, les quantités à jeter
  * ce soir et, pour le jour consulté (la veille par défaut), reçus, abîmés à la livraison, vendus et jetés. Une
  * boutique ou toutes ; jours passés consultables. `endpoint` : `/api/stock` (administration, laboratoire) ou
- * `/api/shop/stock` (la vendeuse, sa boutique seulement).
+ * `/api/shop/stock` (la vendeuse, sa boutique seulement). `embedded` : dans une carte qui a déjà son titre.
  */
-export function StockTable({ endpoint, title = "Stock des points de vente", showShopFilter = true }: { endpoint: string; title?: string; showShopFilter?: boolean }) {
+export function StockTable({ endpoint, title = "Stock des points de vente", showShopFilter = true, embedded = false }: { endpoint: string; title?: string; showShopFilter?: boolean; embedded?: boolean }) {
   const [date, setDate] = useState<string | null>(null);
   const [shopId, setShopId] = useState<string>("ALL");
   const query = new URLSearchParams();
@@ -34,10 +34,10 @@ export function StockTable({ endpoint, title = "Stock des points de vente", show
   const groups = groupStockByShop(data?.rows ?? [], search);
   return (
     <div className="space-y-6">
-      <div>
+      {embedded ? null : <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Boxes className="h-6 w-6 text-brand" aria-hidden /> {title}</h1>
         <p className="mt-1 text-muted-foreground">Stock et produits à jeter ce soir ; reçus, abîmés, vendus et jetés du jour choisi.</p>
-      </div>
+      </div>}
       <div className="flex flex-wrap items-end gap-3">
         {showShopFilter ? (
           <Select value={shopId} onValueChange={setShopId}>

@@ -328,6 +328,20 @@ export interface CloseInput {
 }
 
 /**
+ * LOT2-SUITES (demande 7) : une clôture se calcule sur le stock actuel. Pour un jour passé, il n'est juste que si
+ * aucun jour suivant n'est clôturé : sinon les ventes de ce jour y sont déjà comptées et les lots déjà diminués.
+ */
+async function assertNoLaterClose(db: Pick<ShopStockDb, "shopDayClose">, actor: SellerActor, date: string) {
+  const later = await db.shopDayClose.findFirst({
+    where: { companyId: actor.companyId, shopId: actor.shopId, date: { gt: deliveryDateToDb(date) } },
+    select: { id: true },
+  });
+  if (later) {
+    throw new DomainRuleError(409, "Un jour suivant est déjà clôturé : les ventes de cette journée y sont déjà comptées.", "LATER_DAY_CLOSED");
+  }
+}
+
+/**
  * Demande 7 : la vendeuse note le reste de chaque produit, les abîmés en boutique, et confirme les produits en fin
  * de vente jetés. Ventes calculées, lots mis à jour, journée enregistrée (une clôture par jour).
  */
@@ -338,6 +352,7 @@ export async function closeDay(actor: SellerActor, input: CloseInput, deps: { db
   if (input.date > (await today(db, actor.companyId, now))) throw new DomainRuleError(400, "On ne clôture pas un jour à venir.", "DATE_IN_FUTURE");
   const sheet = await getCloseSheet(actor, input.date, db);
   if (sheet.closed) throw new DomainRuleError(409, "La journée est déjà clôturée.", "ALREADY_CLOSED");
+  await assertNoLaterClose(db, actor, input.date);
   const entries = new Map(input.entries.map((entry) => [entry.productId, entry]));
   if (sheet.lines.some((line) => !entries.has(line.productId))) throw new DomainRuleError(400, "Notez le reste de chaque produit (0 s'il n'en reste pas).", "CLOSE_INCOMPLETE");
   for (const productId of entries.keys()) {
@@ -365,6 +380,7 @@ export async function closeDay(actor: SellerActor, input: CloseInput, deps: { db
     }
   });
   await db.$transaction(async (tx) => {
+    await assertNoLaterClose(tx, actor, input.date);
     for (const { line, plan } of plans) {
       for (const lot of line.lots) {
         const after = plan.lotsAfter.get(lot.id) ?? lot.quantity;

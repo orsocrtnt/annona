@@ -8,6 +8,8 @@ const expected = [
   "companies/[id]/config/route.ts",
   "companies/[id]/plan/route.ts",
   "companies/[id]/route.ts",
+  "companies/[id]/shops/route.ts",
+  "companies/[id]/stock/route.ts",
   "companies/create/route.ts",
   "companies/route.ts",
   "demos/reset/route.ts",
