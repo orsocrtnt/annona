@@ -198,6 +198,8 @@ where settings->'plan'->'billing'->>'source' = 'stripe'
 La liste doit être vide, ou ne contenir que des entreprises à garder ouvertes volontairement.
 
 
+À faire côte à côte : Orso a le compte Stripe, Théo l'accès à Vercel. La clé et le secret ne passent jamais par un message.
+
 Environnement **Production** seulement, type « Sensitive » :
 
 | Variable | Valeur |

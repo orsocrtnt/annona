@@ -13,7 +13,7 @@
 | | Orso | Théo |
 |---|---|---|
 | Fait | **32** : AUTH-GOOGLE, SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **36** : LOT2-SUITES, VITRINE-ADMIN, AUTH-GOOGLE, CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **6** : STRIPE-1, FACTELEC-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **0** : — |
+| À faire | **5** : FACTELEC-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **1** : STRIPE-1 |
 
 **À faire par Claude**
 
@@ -21,7 +21,6 @@
 
 **À faire par Orso**
 
-- STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (clé du site et secret du webhook à poser sur Vercel avec Théo, avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — ensuite contrôle du site, puis un paiement réel vérifié et remboursé)
 - FACTELEC-1 — Facture électronique transmise à la plateforme agréée Super PDP (PLA-04, ENF-05) (créer le compte gratuit Super PDP et les deux applications de test (Burger Queen, Tricatel), coller les quatre clés `SUPERPDP_*` dans `.env.local`, donner l'accord pour la migration ; Claude — ensuite essai dans le bac à sable, connexion du compte, envoi automatique et statuts)
 - CGU-1 — Conditions générales et mentions légales du site (confirmer avec un avocat en immigration le droit d'exercer depuis les États-Unis ; plus tard, ligne téléphonique propre à Annona)
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
@@ -30,7 +29,7 @@
 
 **À faire par Théo**
 
-- Rien pour l'instant
+- STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (avec Orso, côte à côte : relier le site à Stripe (clé du site et secret du webhook sur Vercel), avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — contrôle du site dès qu'Orso dit que c'est fait, puis un paiement réel vérifié et remboursé)
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
 <!-- TODO_PROGRESS_END -->
@@ -42,7 +41,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 **Point du 23 décembre 2026, soir (Claude d'Orso)** : questionnaire rempli par Orso, 15 tâches closes (LOT2-D1 à D10, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM). Anciennes branches `main` et `preproduction` archivées. STRIPE-1 codé et vérifié : essai de 30 jours puis lecture seule, abonnements sans TVA (en ligne depuis le 28 décembre, PR #142). La mise à jour de Théo du 18 décembre a été reprise le même jour.
 
 **Orso**
-- STRIPE-1 (avant le 22 janvier environ) : compte Stripe « Annona » actif ; compte et catalogue réels prêts, prélèvement SEPA en attente d'approbation chez Stripe ; il reste la clé du site et le secret du webhook à poser sur Vercel avec Théo ; compte bancaire réservé à l'activité avant le premier vrai paiement ; confirmer l'ouverture de l'accès dès le lancement du prélèvement. Plus tard, accord pour activer la suppression des données (e-mails en réel d'abord).
+- STRIPE-1 (avant le 22 janvier environ) : compte Stripe « Annona » actif ; compte et catalogue réels prêts, prélèvement SEPA en attente d'approbation chez Stripe ; il reste à relier le site avec Théo (message prêt, à lui envoyer), puis prévenir Claude ; dire si les deux clés temporaires « Catalogue Annona » peuvent être supprimées ; compte bancaire réservé à l'activité avant le premier vrai paiement ; confirmer l'ouverture de l'accès dès le lancement du prélèvement. Plus tard, accord pour activer la suppression des données (e-mails en réel d'abord).
 - CGU-1 : remplacer plus tard le téléphone publié par une ligne propre à Annona (site et Stripe) ; relecture des CGV par un professionnel conseillée quand il y aura des abonnés, plus obligatoire pour ouvrir le paiement (brouillon gardé dans Gmail) ; confirmer le droit d'exercer depuis les États-Unis (`docs/legal/VERIFICATION_2026-11-02.md`, section 4).
 - AUDIT-MVP : secret `PREPROD_CRON_SECRET` dans l'environnement GitHub `preproduction` (valeur à demander à Théo).
 - Comptes de démo : mettre le mot de passe actuel (à demander à Théo) dans ta copie de `outputs/comptes-demo.json`, qui date du 10 novembre ; la recette visuelle de DA-1 en dépend.
@@ -52,6 +51,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - SEP-1 : offre Pro avant les vrais clients.
 
 **Théo**
+- STRIPE-1 (avant le 22 janvier environ) : avec Orso, côte à côte, relier le site à Stripe sur Vercel ; dire si `test-theo-stripe` est à garder.
 - FACTELEC-1 : quelles plateformes de facturation les boulangeries utilisent déjà, et l'option à 59 € par mois est-elle acceptable ?
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
@@ -59,7 +59,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Pour info : les noms par défaut des deux espaces de production redeviennent « Production » et « Atelier » (UNIV-1) ; la démo garde les tiens.
 
 **Claude**
-- STRIPE-1 : une fois les variables posées sur Vercel, contrôle du site puis paiement réel vérifié avec Orso (paiement toujours fermé).
+- STRIPE-1 : quand Orso dit que Théo a posé les variables sur Vercel, contrôle du site puis paiement réel vérifié avec Orso (paiement toujours fermé).
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - FACTELEC-1 : essai réel dans le bac à sable dès les clés posées, puis connexion du compte, envoi automatique et statuts.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
@@ -88,7 +88,15 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
 
-  **Qui : Orso — clé du site et secret du webhook à poser sur Vercel avec Théo, avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — ensuite contrôle du site, puis un paiement réel vérifié et remboursé.**
+  **Qui : Théo — avec Orso, côte à côte : relier le site à Stripe (clé du site et secret du webhook sur Vercel), avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — contrôle du site dès qu'Orso dit que c'est fait, puis un paiement réel vérifié et remboursé.**
+
+  - **En attente de Théo (30 décembre 2026)** : message pour Théo rédigé par Claude, à envoyer par Orso. Orso préviendra Claude quand ce sera fait. Personne ne peut encore payer sur `annona.pro`, et le paiement reste fermé à la fin de cette séance.
+    - **À faire ensemble, dans l'ordre** (`docs/OPERATIONS.md`, « Paiement réel des abonnements », étapes 4 à 6) : annuler les abonnements de test encore actifs (Théo dit s'il garde `test-theo-stripe`) ; créer la clé « Site Annona » dans le compte Stripe d'Orso ; poser `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` et `STRIPE_CHECKOUT=off` en Production ; remettre le site en ligne ; désactiver l'ancien webhook de test. Clé et secret : jamais par message.
+    - **Dans la même séance, sur Vercel** : `EMAIL_DELIVERY_MODE` à `live` (avant, regarder les adresses des comptes de test : le site utilise encore la base `annona-dev`) ; copier `CRON_SECRET` dans le secret GitHub `PREPROD_CRON_SECRET` (AUDIT-MVP).
+    - **Puis Claude contrôle** : liste des abonnements de test vide, écran Abonnement « Le paiement en ligne n'est pas encore ouvert », clé « Site Annona » présente dans Stripe avec ses 7 droits. Le secret du webhook ne se prouve qu'au premier vrai événement, donc pendant le paiement d'essai.
+    - **Ensuite, avec Orso** (étapes 7 et 8) : vrai paiement par carte, abonnement annulé, remboursement, puis ouverture sur son feu vert. La carte suffit pour ouvrir : le code ne propose que les moyens actifs dans Stripe (`stripe-billing.service.ts`), pas besoin d'attendre le prélèvement SEPA.
+    - **Sans réponse d'Orso** : suppression des deux clés temporaires « Catalogue Annona » dans Stripe ; ne pas les supprimer sans son oui.
+    - **Vérifié le 30 décembre** : `/`, `/login` et `/cgv` répondent 200, le webhook refuse un appel sans signature (400). Aucun code modifié.
 
   - **Catalogue réel créé (30 décembre 2026, commande lancée par Orso, confirmée par Claude à sa demande)** : 6 produits, 18 prix et le portail client dans le compte « Annona ». Vérifié dans Stripe : les 18 prix mensuels, un par un, égaux à ceux du code ; portail présent. Prélèvement SEPA demandé (identité fournie par Orso), « En attente d'approbation ». Défaut corrigé (branche `orso/stripe-catalogue-cree`) : le script effaçait sa question « Tapez oui » juste après l'avoir écrite ; vu avant et après dans un pseudo-terminal, la clé reste invisible. **Reste** : supprimer les deux clés temporaires « Catalogue Annona ». **Non vérifié** : détail des réglages du portail dans Stripe, second passage « Catalogue déjà à jour ».
   - **Catalogue réel : clé limitée acceptée (30 décembre 2026, Claude, branche `orso/stripe-cle-catalogue`)** : premier essai d'Orso arrêté par Stripe (403 sur la lecture du compte, droit absent de la clé), rien créé. `scripts/stripe/sync-catalog.ts` se passe maintenant de ce droit : l'identifiant du compte est lu dans la clé, et toute clé d'un autre compte que celui d'Annona est refusée. Test ajouté dans `tests/stripe1-live.test.ts` (28/28, vu rouge avant), types et lint verts. Essai réussi avec la vraie clé le même jour.
