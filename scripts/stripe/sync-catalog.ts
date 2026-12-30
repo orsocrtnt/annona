@@ -10,7 +10,7 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import Stripe from "stripe";
 import { stripeKeyMode } from "../../src/lib/billing/stripe-config";
-import { syncCatalog } from "./catalog";
+import { ANNONA_STRIPE_ACCOUNT, stripeKeyAccount, syncCatalog } from "./catalog";
 
 class Stop extends Error {}
 
@@ -41,11 +41,17 @@ async function syncLive() {
   const key = await ask("Collez la clé secrète du compte réel (elle ne s'affiche pas), puis Entrée : ", true);
   if (stripeKeyMode(key) !== "live") throw new Stop("Ce n'est pas une clé du compte réel : rien n'est fait.");
   const stripe = client(key);
-  const account = await stripe.accounts.retrieveCurrent();
-  const name = account.settings?.dashboard?.display_name || account.business_profile?.name || "sans nom";
-  console.log(`\nCompte Stripe RÉEL : ${name} (${account.id}, ${account.email ?? "sans e-mail"})`);
-  if (!account.charges_enabled) console.log("Attention : ce compte ne peut pas encore encaisser (activation à terminer chez Stripe).");
-  console.log("Vérifiez que c'est bien le compte d'Annona, et pas celui de TutelLiv.\n\nCe qui va être fait :");
+  // Une clé limitée ne peut pas toujours lire le compte : l'identifiant contenu dans la clé prend le relais.
+  const account = await stripe.accounts.retrieveCurrent().catch((error: unknown) => {
+    if (error instanceof Stripe.errors.StripePermissionError) return null;
+    throw error;
+  });
+  const accountId = account?.id ?? stripeKeyAccount(key);
+  if (accountId !== ANNONA_STRIPE_ACCOUNT) throw new Stop("Cette clé n'est pas celle du compte Stripe d'Annona : rien n'est fait.");
+  const name = account?.settings?.dashboard?.display_name || account?.business_profile?.name || "Annona";
+  console.log(`\nCompte Stripe RÉEL : ${name} (${accountId})`);
+  if (account && !account.charges_enabled) console.log("Attention : ce compte ne peut pas encore encaisser (activation à terminer chez Stripe).");
+  console.log("C'est bien le compte d'Annona, pas celui de TutelLiv.\n\nCe qui va être fait :");
   await syncCatalog(stripe, {
     print: console.log,
     confirm: async (actions) => (await ask(`\nFaire ces ${actions.length} actions sur le compte « ${name} » ? Tapez oui : `)).toLowerCase() === "oui",

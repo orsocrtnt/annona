@@ -22,6 +22,18 @@ import {
 import { SUBSCRIPTION_VAT_REGIME } from "../../src/domains/billing/subscription-vat";
 import { STRIPE_PORTAL_KEY, STRIPE_VAT_RATE_KEY } from "../../src/domains/billing/stripe-plan";
 
+/** Compte Stripe réel d'Annona (identifiant public, pas un secret). */
+export const ANNONA_STRIPE_ACCOUNT = "acct_1Us6joCrf485sj01";
+
+/**
+ * Compte auquel appartient une clé réelle : Stripe l'écrit dans la clé, après « live_5 ». Une clé limitée n'a pas
+ * toujours le droit de lire le compte ; ceci suffit pour ne jamais écrire dans celui de TutelLiv.
+ */
+export function stripeKeyAccount(key: string): string | null {
+  const match = /^(?:sk|rk)_live_5(1[A-Za-z0-9]{15})/.exec(key.trim());
+  return match ? `acct_${match[1]}` : null;
+}
+
 export interface CatalogAction {
   label: string;
   run(): Promise<unknown>;
