@@ -75,6 +75,11 @@ export default function ConfidentialitePage() {
           aussi sur l&apos;appareil les actions en attente d&apos;envoi quand le réseau manque ; elles sont
           effacées dès leur envoi, et au plus tard sept jours après leur création si elles n&apos;ont pas pu partir.
         </p>
+        <p>
+          Pour connaître la fréquentation, nous comptons chaque jour les pages vues de l&apos;accueil et des tarifs, ainsi que les démos
+          lancées. Ces compteurs sont de simples nombres : ils n&apos;utilisent aucun cookie et n&apos;enregistrent ni adresse IP, ni
+          identifiant, ni rien qui permette de vous reconnaître.
+        </p>
       </LegalSection>
 
       <LegalSection title="Vos droits">

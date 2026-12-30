@@ -7,6 +7,7 @@
  */
 import type { CompanyStatus } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
+import { getSiteActivity, type SiteActivity } from "@/domains/admin/site-counters.service";
 import { ADMIN_HOME_DAYS, parisDayKey, shiftDayKey } from "@/domains/admin/admin-home.service";
 import { PLAN_OPTION_KEYS, PLAN_TIER_INFO, hasOngoingSubscription, planMonthlyTotal, readCompanyPlan } from "@/domains/company/plan";
 import { trialState } from "@/domains/company/trial";
@@ -138,4 +139,12 @@ export async function getSubscriptionsDashboard(deps: { db?: SubscriptionsDataba
     select: { id: true, name: true, status: true, createdAt: true, timezone: true, settings: true },
   });
   return buildSubscriptionsDashboard(companies, deps.now ?? new Date());
+}
+
+export type SubscriptionsPage = SubscriptionsDashboard & { site: SiteActivity };
+
+/** Page « Abonnements » : entreprises, puis visites du site et démos. */
+export async function getSubscriptionsPage(): Promise<SubscriptionsPage> {
+  const [subscriptions, site] = await Promise.all([getSubscriptionsDashboard(), getSiteActivity()]);
+  return { ...subscriptions, site };
 }

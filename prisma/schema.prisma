@@ -9,7 +9,8 @@
 //   - operation_jobs.company_id est vide pour une tâche de plateforme ;
 //   - roles, permissions, role_permissions : données de référence de la plateforme, identiques
 //     pour toutes les entreprises, sans donnée métier ;
-//   - auth_login_failures : limitation des connexions, avant toute identification.
+//   - auth_login_failures : limitation des connexions, avant toute identification ;
+//   - site_counters : visites du site public et démos, de simples nombres par jour.
 //
 // Montants : entiers en centimes (suffixe `Cents`). Taux de TVA : points de base (550 = 5,5 %).
 // Heures (`cutoffTime`, créneaux) : texte « HH:MM », heure locale du fuseau de l'entreprise.
@@ -1265,4 +1266,16 @@ model DemoPoolEnvironment {
 
   @@index([state, leaseExpiresAt])
   @@map("demo_pool_environments")
+}
+
+/// VITRINE-ADMIN : compteurs par jour (heure de Paris) des visites du site et des démos. Des nombres seulement :
+/// ni adresse IP, ni cookie, ni identifiant de visiteur ; sans entreprise. Table réservée au serveur (RLS).
+model SiteCounter {
+  day   DateTime @db.Date
+  kind  String
+  key   String
+  count Int      @default(0)
+
+  @@id([day, kind, key])
+  @@map("site_counters")
 }

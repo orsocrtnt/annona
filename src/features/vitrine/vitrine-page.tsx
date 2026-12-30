@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SUPPORT_EMAIL } from "@/lib/constants";
+import { VisitCounter } from "./visit-counter";
 import { VitrineHeroAndDay } from "./vitrine-day";
 import { VitrineNav } from "./vitrine-nav";
 import { VitrinePricingTeaser } from "./vitrine-pricing-teaser";
@@ -43,6 +44,7 @@ const OUT_OF_SCOPE = ["Vente aux particuliers", "Paiement en ligne", "Stock de m
 export function VitrinePage() {
   return (
     <VitrineShell home>
+      <VisitCounter page="home" />
       <VitrineHeroAndDay />
 
       <section id="avantages" className="wrap block">

@@ -1,4 +1,4 @@
-import type { SubscriptionsDashboard } from "@/domains/admin/subscriptions.service";
+import type { SubscriptionsPage } from "@/domains/admin/subscriptions.service";
 import type { PlatformCompanyPage } from "@/domains/admin/companies.service";
 import type { PlatformCompanyFile } from "@/domains/admin/company-file.service";
 import type { AdminSearchResult } from "@/domains/admin/search.service";
@@ -206,9 +206,9 @@ export async function fetchAdminDemos(): Promise<AdminDemoEnvironment[]> {
 }
 
 /** VITRINE-ADMIN : inscriptions, essais, abonnements et revenus. */
-export async function fetchAdminSubscriptions(): Promise<SubscriptionsDashboard> {
+export async function fetchAdminSubscriptions(): Promise<SubscriptionsPage> {
   const res = await fetch("/api/admin/subscriptions", { cache: "no-store" });
-  return readJson<SubscriptionsDashboard>(res);
+  return readJson<SubscriptionsPage>(res);
 }
 
 /**
