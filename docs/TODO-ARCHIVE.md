@@ -8,7 +8,7 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
 
   **Fait par : Théo.**
 
-  - **Close le 30 décembre 2026** : prix à la part en ligne (PR #176, `62cecf08`), case « préparée » par espace codée et vérifiée (branche `theo/preparee-par-espace`). Les essais sur vrais téléphones et tablettes sont suivis dans MOBILE-1.
+  - **Close le 30 décembre 2026** : prix à la part en ligne (PR #176, `62cecf08`), case « préparée » par espace en ligne (PR #177, `bbf9bd81`) ; contrôle sur annona.pro sans rien cocher : cases et boutons « manquant » présents dans les deux espaces, aucune erreur. Théo confirme le 30 décembre : deux espaces gardés, noms inchangés. Les essais sur vrais téléphones et tablettes sont suivis dans MOBILE-1.
 
   - Regroupe ce que la recette du 19 novembre et la relecture d'Orso ont laissé de côté (tâches LOT2-D1 à D10 closes le 23 décembre) :
     - le super-admin ne crée pas de point de vente et ne voit pas le stock (prévu par le tableau des droits du document) ;
