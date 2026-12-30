@@ -12,7 +12,7 @@ const models = new Map(
 );
 
 /** Seules exceptions à « toute entité porte companyId » (PLA-01), chacune motivée en tête du schéma. */
-const WITHOUT_COMPANY = new Set(["Company", "Role", "Permission", "RolePermission", "AuthLoginFailure"]);
+const WITHOUT_COMPANY = new Set(["Company", "Role", "Permission", "RolePermission", "AuthLoginFailure", "SiteCounter"]);
 // DEMO-1 : table technique du lot de démo ; `companyId` unique sans clé étrangère, car la reconstruction
 // d'un environnement efface puis réécrit son entreprise (une cascade effacerait aussi le prêt en cours).
 const COMPANY_WITHOUT_RELATION = new Set(["DemoPoolEnvironment"]);

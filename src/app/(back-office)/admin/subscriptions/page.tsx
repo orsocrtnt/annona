@@ -25,6 +25,11 @@ const STATE: Record<SubscriptionStateKey, { label: string; variant: "success" | 
   NONE: { label: "Sans abonnement", variant: "secondary" },
 };
 const LINES: ReadonlyArray<DailyLine<"signups">> = [{ key: "signups", label: "Entreprises inscrites", short: "Inscriptions", ...CHART_COLORS.blue }];
+const VISIT_LINES: ReadonlyArray<DailyLine<"home" | "pricing">> = [
+  { key: "home", label: "Accueil", short: "Accueil", ...CHART_COLORS.blue },
+  { key: "pricing", label: "Tarifs", short: "Tarifs", ...CHART_COLORS.orange },
+];
+const DEMO_LINES: ReadonlyArray<DailyLine<"demos">> = [{ key: "demos", label: "Démos lancées", short: "Démos", ...CHART_COLORS.blue }];
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" });
 
@@ -39,7 +44,7 @@ export default function AdminSubscriptionsPage() {
   if (isInitialQueryLoading(isLoading, data)) return <PageSkeleton />;
   if (error || !data) return <EmptyState icon={AlertTriangle} title="Données indisponibles" description="Impossible de lire les inscriptions et les abonnements." />;
 
-  const { trials, refused } = data;
+  const { trials, refused, site } = data;
   const figures = [
     { label: "Inscriptions", value: String(data.signupsLast30Days), note: "ces 30 derniers jours" },
     { label: "Essais en cours", value: String(trials.running), note: `${trials.endingWithin7Days} à 7 jours ou moins de la fin · ${trials.endedWithoutPlan} terminé${trials.endedWithoutPlan > 1 ? "s" : ""} sans offre` },
@@ -52,7 +57,7 @@ export default function AdminSubscriptionsPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Abonnements</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Inscriptions, essais, abonnements et revenus. Les démos publiques ne sont pas comptées.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Inscriptions, essais, abonnements et revenus, puis visites du site et démos.</p>
       </div>
       <section aria-label="Chiffres clés" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {figures.map((figure) => (
@@ -98,6 +103,35 @@ export default function AdminSubscriptionsPage() {
           </TableBody>
         </Table>
       )}
+      <h2 className="pt-3 text-xl font-semibold tracking-tight">Site et démos</h2>
+      <DailyLineChart
+        series={site.series}
+        lines={VISIT_LINES}
+        title="Visites du site, 30 derniers jours"
+        subtitle="Pages vues par jour, sans cookie : une personne qui revient compte à chaque fois. Comptées depuis le 30 décembre 2026."
+        titleId="visits-chart-title"
+        tableCaption="Pages vues par jour, accueil et tarifs, 30 derniers jours"
+      />
+      <DailyLineChart
+        series={site.series}
+        lines={DEMO_LINES}
+        title="Démos lancées, 30 derniers jours"
+        subtitle="Une démo par visiteur, même s'il ouvre plusieurs espaces. Comptées depuis le 30 décembre 2026."
+        titleId="demos-chart-title"
+        tableCaption="Démos lancées par jour, 30 derniers jours"
+      />
+      <HomeCard aria-labelledby="demo-spaces-title">
+        <h3 id="demo-spaces-title" className="text-lg font-bold tracking-tight text-foreground">Espaces ouverts dans les démos</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Sur 30 jours. Un visiteur peut ouvrir plusieurs espaces.</p>
+        <dl className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+          {site.spaces.map((space) => (
+            <div key={space.key} className="flex items-baseline justify-between gap-3 border-b border-border pb-2" data-testid={`demo-space-${space.key}`}>
+              <dt className="text-sm">{space.label}</dt>
+              <dd className="font-semibold tabular-nums">{space.count}</dd>
+            </div>
+          ))}
+        </dl>
+      </HomeCard>
     </div>
   );
 }

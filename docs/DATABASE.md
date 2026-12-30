@@ -40,8 +40,9 @@ Conventions : toute table porte `company_id` indexé sauf `companies`, les donn�
 - `SupportTicket`, `SupportTicketMessage` : réclamations ;
 - `ClientNotification`, `DriverLocation`, `DriverPushSubscription`, `OperationJob`, `AuthLoginFailure`.
 - `DemoPoolEnvironment` (DEMO-1) : environnements de démo prêtés aux visiteurs (`demopool_NN_company`, sans clé étrangère : la reconstruction efface et réécrit l'entreprise ; empreinte SHA-256 du cookie de prêt, 4 h ; table fermée à l'API publique).
+- `SiteCounter` (VITRINE-ADMIN) : nombre de pages vues (accueil, tarifs) et de démos par jour, sans entreprise ni donnée personnelle ; table fermée à l'API publique.
 
-Le schéma comprend 38 modèles Prisma. Données de démonstration : `npm run db:seed` (identifiants `demo_`, comptes dans `outputs/comptes-demo.md`, non versionné).
+Le schéma comprend 39 modèles Prisma. Données de démonstration : `npm run db:seed` (identifiants `demo_`, comptes dans `outputs/comptes-demo.md`, non versionné).
 
 ## Relations essentielles
 

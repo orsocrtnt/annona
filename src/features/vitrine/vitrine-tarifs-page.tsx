@@ -1,4 +1,5 @@
 import type { PlanChoice } from "@/domains/company/plan";
+import { VisitCounter } from "./visit-counter";
 import { VitrineContact, VitrineShell } from "./vitrine-page";
 import { VitrinePricing } from "./vitrine-pricing";
 
@@ -9,6 +10,7 @@ import { VitrinePricing } from "./vitrine-pricing";
 export function VitrineTarifsPage({ initial = null }: { initial?: PlanChoice | null }) {
   return (
     <VitrineShell>
+      <VisitCounter page="pricing" />
       <VitrinePricing initial={initial} />
       <VitrineContact />
     </VitrineShell>

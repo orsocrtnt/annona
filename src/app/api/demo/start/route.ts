@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { countSiteEvent } from "@/domains/admin/site-counters.service";
 import {
   DemoPoolFullError,
   findDemoLease,
@@ -32,6 +33,7 @@ export async function POST(request: Request) {
     }
     const lease = await leaseDemoEnvironment();
     await writeDemoLeaseCookie(lease.token);
+    after(() => countSiteEvent({ kind: "demo", key: "start" }));
     // Réserve pour le visiteur suivant, après la réponse (il n'attendra pas la reconstruction).
     after(() => prepareSpareDemoEnvironment().catch((error) => console.error("[demo] réserve non préparée", error)));
     return NextResponse.json({ ok: true, reused: false, expiresAt: lease.expiresAt });
