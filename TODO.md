@@ -22,7 +22,7 @@
 **À faire par Orso**
 
 - STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (clé du site et secret du webhook à poser sur Vercel avec Théo, avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — ensuite contrôle du site, puis un paiement réel vérifié et remboursé)
-- FACTELEC-1 — Facture électronique transmise à la plateforme agréée Super PDP (PLA-04, ENF-05) (créer le compte gratuit Super PDP et les deux applications de test (Burger Queen, Tricatel), coller les quatre clés `SUPERPDP_*` dans `.env.local`, donner l'accord pour la migration ; Claude — ensuite essai dans le bac à sable, connexion du compte, envoi automatique et statuts)
+- FACTELEC-1 — Facture électronique transmise à la plateforme agréée Super PDP (PLA-04, ENF-05) (cliquer sur « Créer » pour les deux applications de test Super PDP (Burger Queen, Tricatel), coller les quatre clés `SUPERPDP_*` dans `.env.local`, donner l'accord pour la migration ; Claude — ensuite essai dans le bac à sable, connexion du compte, envoi automatique et statuts)
 - CGU-1 — Conditions générales et mentions légales du site (confirmer avec un avocat en immigration le droit d'exercer depuis les États-Unis ; plus tard, ligne téléphonique propre à Annona)
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - SEP-1 — Séparer complètement Annona de TutelLiv sur GitHub (offre Pro avant les vrais clients (site sur `annona.pro` en place et vérifié le 29 décembre))
@@ -48,7 +48,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Comptes de démo : mettre le mot de passe actuel (à demander à Théo) dans ta copie de `outputs/comptes-demo.json`, qui date du 10 novembre ; la recette visuelle de DA-1 en dépend.
 - MOBILE-1 : ouvrir les comptes Apple Developer et Google Play.
 - Pour info (30 décembre, Claude de Théo) : lancer `npm run db:generate` après `git pull` (table `site_counters`, colonne `order_lines.prepared_at`, toutes deux déjà sur `annona-dev`). Prix à la part : un produit à tailles peut désormais avoir un prix de base, qui est son prix à la part.
-- FACTELEC-1 : créer le compte gratuit Super PDP et les deux applications de test, coller les quatre clés dans `.env.local`, donner l'accord pour la migration.
+- FACTELEC-1 : cliquer sur « Créer » pour les deux applications de test Super PDP (compte déjà ouvert), coller les quatre clés dans `.env.local`, donner l'accord pour la migration.
 - SEP-1 : offre Pro avant les vrais clients.
 
 **Théo**
@@ -61,7 +61,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 **Claude**
 - STRIPE-1 : une fois les variables posées sur Vercel, contrôle du site puis paiement réel vérifié avec Orso (paiement toujours fermé).
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
-- FACTELEC-1 : essai réel dans le bac à sable dès les clés posées, puis connexion du compte, envoi automatique et statuts.
+- FACTELEC-1 : essai réel dans le bac à sable dès les clés posées (`npm run superpdp:essai`, prêt), puis connexion du compte, envoi automatique et statuts.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
 - MOBILE-1 : lancer l'application iOS sur le simulateur, avec le feu vert d'Orso.
 
@@ -159,17 +159,20 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **FACTELEC-1 — Facture électronique transmise à la plateforme agréée Super PDP (PLA-04, ENF-05).**
 
-  **Qui : Orso — créer le compte gratuit Super PDP et les deux applications de test (Burger Queen, Tricatel), coller les quatre clés `SUPERPDP_*` dans `.env.local`, donner l'accord pour la migration ; Claude — ensuite essai dans le bac à sable, connexion du compte, envoi automatique et statuts.**
+  **Qui : Orso — cliquer sur « Créer » pour les deux applications de test Super PDP (Burger Queen, Tricatel), coller les quatre clés `SUPERPDP_*` dans `.env.local`, donner l'accord pour la migration ; Claude — ensuite essai dans le bac à sable, connexion du compte, envoi automatique et statuts.**
   **En cours : Orso.**
 
   - **But** : les factures partent seules à la plateforme agréée et leur statut revient dans Annona. Obligation d'émission des PME et microentreprises : 1er septembre 2027. Super PDP choisi par Orso le 30 décembre 2026 (0,01 € HT par facture, 10 € HT minimum par an, 2 € HT par vérification d'identité). Détail technique : `docs/FACTURX.md`, section 6.
   - **Étape 1, faite le 30 décembre (sans clé, sans base, rien de visible)** : Factur-X mis aux règles françaises (adresse électronique = SIREN dans l'annuaire, cadre de facturation `B1` ou `B2`) ; contrat de plateforme agréée ; envoi d'une facture avec contrôle du SIREN, de l'annuaire et des règles officielles avant dépôt, sans double envoi possible après une coupure ; client HTTP Super PDP ; états affichables. Ces deux corrections changent aussi le Factur-X déjà téléchargeable.
   - **Vérifié** : 27 tests ciblés (`factelec1-transmission` 16, `factelec1-superpdp-client` 11) et 5 ajoutés à `facturx-xml` ; `npm run typecheck`, `npm run lint` et `npm test` verts (1 190 tests : 1 188 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là) ; cinq factures fictives acceptées par le validateur public de Super PDP ; annuaire public interrogé pour de vrai.
   - **Non vérifié** : dépôt, recherche d'un dépôt et lecture des statuts contre la vraie API (il faut les clés) ; aucun clic navigateur, aucun écran n'ayant changé.
-  - **Étape 2** : dépôt réel de Burger Queen vers Tricatel dans le bac à sable (l'adresse y a un format particulier, `315143296_XXX`).
+  - **Choix confirmé par Orso (30 décembre, après comparaison)** : Super PDP gardé ; Iopole en secours (devis à demander avant d'ouvrir l'option à tous). Pennylane, B2Brouter, Storecove, Invopop et FactPulse écartés. Changer de plateforme demande un autre client derrière `ApprovedPlatform` et une nouvelle inscription de chaque fournisseur. Non vérifié : la liste officielle des plateformes agréées (site des impôts en maintenance ce jour-là).
+  - **Compte Super PDP (30 décembre)** : ouvert par Orso, en bac à sable, avec Burger Queen et Tricatel ; aucune application créée, donc aucune clé.
+  - **Étape 2, prête, en attente des clés** : `npm run superpdp:essai` (`scripts/einvoicing/sandbox-send.ts`) dépose une facture fictive de Burger Queen vers Tricatel par le code de l'application, retrouve le dépôt, lit les statuts et vérifie la réception. Un compte de production est refusé avant tout dépôt. L'annuaire public ne connaît pas les entreprises du bac à sable : l'adresse vient du compte de l'acheteur.
+  - **Vérifié (étape 2)** : répétition complète avec un faux Super PDP pour les appels authentifiés et le vrai contrôle officiel, facture acceptée ; arrêt net sans clé et avec un compte de production. **Non vérifié** : le dépôt réel, faute de clés.
   - **Étape 3 (migration à annoncer, un seul développeur sur `prisma/`)** : table des envois et de leurs événements, jeton du fournisseur chiffré.
   - **Étape 4** : « Connecter ma plateforme » dans Réglages › Facturation ; envoi à l'émission de la facture, reprise des envois incertains, lecture régulière des statuts ; statut sur la fiche facture ; option contrôlée côté serveur.
-  - **Avant de vendre l'option** : avoirs (Annona n'en crée aucun, alors qu'une facture transmise ne se modifie plus : il faut un avoir ou une facture rectificative) ; revue juridique ; prix à voir avec Théo ; demander à Super PDP si les factures reçues sont comptées et si le statut « Encaissée » est attendu pour une vente de biens ; essai avec un vrai fournisseur.
+  - **Avant de vendre l'option** : confirmation écrite de Super PDP que l'usage par Annona pour ses clients est permis (leurs conditions interdisent la revente hors des cas prévus) ; archivage légal de 10 ans, non fourni par Super PDP ; avoirs (Annona n'en crée aucun, alors qu'une facture transmise ne se modifie plus : il faut un avoir ou une facture rectificative) ; revue juridique ; prix à voir avec Théo ; demander à Super PDP si les factures reçues sont comptées et si le statut « Encaissée » est attendu pour une vente de biens ; essai avec un vrai fournisseur.
 
 - [ ] **CGU-1 — Conditions générales et mentions légales du site.**
 

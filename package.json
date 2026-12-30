@@ -20,6 +20,7 @@
     "db:migrate": "dotenv -e .env.local -- prisma migrate dev",
     "db:seed": "dotenv -e .env.local -- tsx prisma/seed.ts",
     "stripe:sync": "dotenv -e .env.local -- tsx scripts/stripe/sync-catalog.ts",
+    "superpdp:essai": "dotenv -e .env.local -- tsx scripts/einvoicing/sandbox-send.ts",
     "platform:create-owner": "dotenv -e .env.preproduction.local -- tsx scripts/platform/create-owner.ts",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate && node scripts/maps/copy-maplibre-worker.mjs",
