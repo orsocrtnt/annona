@@ -293,7 +293,7 @@ export function buildDemoScenario({ slot, now }: { slot: number; now: Date }): D
   const productId = (index: number) => products[index]!.id!;
   const productIndexByName = new Map(products.map((product, index) => [product.name, index]));
 
-  // Gros gâteaux sur commande (LOT2-D3) : prix par taille, pas de prix unique ; jamais dans les commandes des clients.
+  // Gros gâteaux sur commande (LOT2-D3) : prix à la part ; jamais dans les commandes des clients.
   const largeCategoryId = id("category", DEMO_LARGE_CAKE_CATEGORY.id);
   categories.push({ ...base, id: largeCategoryId, name: DEMO_LARGE_CAKE_CATEGORY.name, sortOrder: DEMO_CATALOG.length, family: "PASTRY" });
   const productSizes: Prisma.ProductSizeCreateManyInput[] = [];
@@ -305,7 +305,7 @@ export function buildDemoScenario({ slot, now }: { slot: number; now: Date }): D
       categoryId: largeCategoryId,
       name: cake.name,
       unit: "gâteau",
-      basePriceCents: null,
+      basePriceCents: cake.partPriceCents,
       vatRateBasisPoints: 550,
       sortOrder: cakeIndex,
       active: true,
@@ -313,7 +313,8 @@ export function buildDemoScenario({ slot, now }: { slot: number; now: Date }): D
       recipe: DEMO_RECIPES[cake.name] ?? null,
       shelfLifeDays: 2,
     });
-    const sizes = cake.sizes.map(([servings, restaurantPriceCents]) => {
+    const sizes = cake.servings.map((servings) => {
+      const restaurantPriceCents = servings * cake.partPriceCents;
       const size = { ...base, id: id("size", slugify(cake.name), servings), productId: cakeProductId, servings, restaurantPriceCents };
       productSizes.push(size);
       return size;

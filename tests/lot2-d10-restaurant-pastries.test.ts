@@ -123,7 +123,7 @@ test("LOT2-D10 vérification 3 : le castel figure sur la facture du restaurant, 
   const generation = readFileSync("src/domains/invoice/invoice-generation.service.ts", "utf8");
   assert.match(generation, /personnes` : name/);
   // Le prix d'une ligne de gâteau est figé dès la commande ; le verrouillage ne le recalcule pas (produit sans prix de base).
-  assert.match(readFileSync("src/domains/order/merchant-order.service.ts", "utf8"), /unitPriceFrozenCents: sizes\.get\(line\.sizeId\)!\.restaurantPriceCents/);
+  assert.match(readFileSync("src/domains/order/merchant-order.service.ts", "utf8"), /unitPriceFrozenCents: cakeSizePrice\(sizes\.get\(line\.sizeId\)!, cakePrices\.get\(line\.productId\)\)/);
 });
 
 test("LOT2-D10 : catalogue des restaurants (un article par taille avec prix) ; pas de produit à tailles en commande récurrente", () => {

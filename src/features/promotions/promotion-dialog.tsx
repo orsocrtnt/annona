@@ -124,7 +124,7 @@ export function PromotionDialog({ open, onOpenChange }: { open: boolean; onOpenC
     });
   };
 
-  const choosable = (products.data ?? []).filter((row) => row.active && row.categoryActive && row.basePriceCents !== null);
+  const choosable = (products.data ?? []).filter((row) => row.active && row.categoryActive && row.basePriceCents !== null && row.pastryFormat !== "LARGE");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

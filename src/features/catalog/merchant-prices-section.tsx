@@ -16,6 +16,7 @@ const t = fr.catalog;
 
 /** ADM-03 / RG-05 : prix spécifiques d'un produit (liste, ajout ou remplacement, suppression). */
 export function MerchantPricesSection({ product }: { product: ProductRow }) {
+  const perPart = product.pastryFormat === "LARGE";
   const prices = useProductPrices(product.id);
   const merchants = useMerchantChoices(true);
   const upsert = useUpsertPrice();
@@ -50,7 +51,7 @@ export function MerchantPricesSection({ product }: { product: ProductRow }) {
       <div>
         <h3 id="specific-prices-title" className="text-sm font-semibold">{t.specificPrices}</h3>
         <p className="text-xs text-muted-foreground">
-          {t.specificPricesHint} {t.basePrice.replace(" (€)", "")} : {formatCents(product.basePriceCents)}
+          {t.specificPricesHint} {(perPart ? t.partPrice : t.basePrice).replace(" (€)", "")} : {formatCents(product.basePriceCents)}
         </p>
       </div>
 
@@ -61,7 +62,7 @@ export function MerchantPricesSection({ product }: { product: ProductRow }) {
           {rows.map((row) => (
             <li key={row.id} className="flex items-center gap-3 px-3 py-2 text-sm">
               <span className="min-w-0 flex-1 truncate">{row.merchantName}</span>
-              <span className="font-medium tabular-nums">{formatCents(row.priceCents)}</span>
+              <span className="font-medium tabular-nums">{formatCents(row.priceCents)}{perPart ? ` ${t.perPart}` : ""}</span>
               <Button
                 type="button" variant="ghost" size="icon-sm" aria-label={`${fr.common.delete} le prix de ${row.merchantName}`}
                 loading={remove.isPending && remove.variables === row.id}
@@ -92,7 +93,7 @@ export function MerchantPricesSection({ product }: { product: ProductRow }) {
           value={price}
           onChange={(event) => setPrice(event.target.value)}
           placeholder="0,95"
-          aria-label={t.specificPrice}
+          aria-label={perPart ? t.partPrice : t.specificPrice}
           className="sm:w-28"
         />
         <Button type="submit" variant="outline" loading={upsert.isPending}>{t.addSpecificPrice}</Button>

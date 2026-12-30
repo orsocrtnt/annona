@@ -80,12 +80,12 @@ const productFields = {
   shelfLifeDays: shelfLifeDaysSchema.optional(),
 };
 
-/** Relecture d'Orso (19 novembre) : un gros gâteau a un prix par taille, jamais de prix de base. */
-const noBasePriceOnLarge = (value: { pastryFormat?: "SMALL" | "LARGE" | null; basePriceCents?: number | null }) =>
-  value.pastryFormat !== "LARGE" || value.basePriceCents === null || value.basePriceCents === undefined;
-const BASE_PRICE_MESSAGE = { message: "Un produit à tailles a un prix restaurant par taille, pas de prix de base.", path: ["basePriceCents"] };
-export const createProductSchema = z.object(productFields).strict().refine(sizesMatchFormat, SIZES_MESSAGE).refine(noBasePriceOnLarge, BASE_PRICE_MESSAGE);
-export const updateProductSchema = z.object(productFields).partial().strict().refine(sizesMatchFormat, SIZES_MESSAGE).refine(noBasePriceOnLarge, BASE_PRICE_MESSAGE);
+/** Demande de Théo (30 décembre 2026) : le prix de base d'un produit à tailles est son prix à la part ; il règle seul le prix des tailles. */
+const onePriceOnLarge = (value: { pastryFormat?: "SMALL" | "LARGE" | null; basePriceCents?: number | null; sizes?: Array<{ restaurantPriceCents?: number | null }> }) =>
+  value.pastryFormat !== "LARGE" || typeof value.basePriceCents !== "number" || !value.sizes?.some((size) => typeof size.restaurantPriceCents === "number");
+const BASE_PRICE_MESSAGE = { message: "Un produit à tailles a soit un prix à la part, soit un prix par taille.", path: ["basePriceCents"] };
+export const createProductSchema = z.object(productFields).strict().refine(sizesMatchFormat, SIZES_MESSAGE).refine(onePriceOnLarge, BASE_PRICE_MESSAGE);
+export const updateProductSchema = z.object(productFields).partial().strict().refine(sizesMatchFormat, SIZES_MESSAGE).refine(onePriceOnLarge, BASE_PRICE_MESSAGE);
 
 /**
  * Lot 2, demande 3 : fiche saisie par le pâtissier. Aucun prix (le prix restaurant est fixé par l'administrateur,

@@ -121,7 +121,7 @@ test("Relecture 2 : l'admin corrige une commande avec un castel 6 parts et un ca
   assert.equal(added.unitPriceFrozenCents, 2400);
 });
 
-test("Relecture 3 et 4 : une taille déjà commandée ne se retire pas ; un produit à tailles n'a pas de prix de base", async () => {
+test("Relecture 3 et 4 : une taille déjà commandée ne se retire pas ; le prix de base d'un produit à tailles est son prix à la part", async () => {
   const { tables } = restaurantFixture();
   tables.category![0]!.name = "Gâteaux à partager";
   const db = createMemoryDb(tables, {
@@ -133,7 +133,9 @@ test("Relecture 3 et 4 : une taille déjà commandée ne se retire pas ; un prod
   await updatePastryProduct("A", "castel", { servings: [6, 10, 12] }, db as unknown as CatalogDb);
   assert.equal(tables.productSize!.length, 3, "ajouter une taille reste possible");
   const large = { name: "Castel", categoryId: "catGat", unit: "pièce", vatRateBasisPoints: 550, active: true, pastryFormat: "LARGE", sizes: [{ servings: 6 }] };
-  assert.equal(createProductSchema.safeParse({ ...large, basePriceCents: 3000 }).success, false);
+  // Règle changée le 30 décembre 2026 (Théo) : prix à la part accepté, jamais mélangé à un prix par taille.
+  assert.equal(createProductSchema.safeParse({ ...large, basePriceCents: 450 }).success, true);
+  assert.equal(createProductSchema.safeParse({ ...large, basePriceCents: 450, sizes: [{ servings: 6, restaurantPriceCents: 2400 }] }).success, false);
   assert.equal(createProductSchema.safeParse({ ...large, basePriceCents: null }).success, true);
 });
 

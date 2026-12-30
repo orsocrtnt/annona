@@ -257,14 +257,14 @@ export const DEMO_RECIPES: Readonly<Record<string, string>> = {
 };
 
 /**
- * Gros gâteaux sur commande (LOT2-D3 et D9) : vendus par taille, en nombre de parts. Prix restaurant HT par taille ;
+ * Gros gâteaux sur commande (LOT2-D3 et D9) : vendus par taille, en nombre de parts. Prix restaurant HT à la part ;
  * le prix boutique (TTC) en est tiré par la démo.
  */
-export const DEMO_LARGE_CAKES: ReadonlyArray<{ name: string; sizes: ReadonlyArray<readonly [servings: number, restaurantPriceCents: number]> }> = [
-  { name: "Fraisier", sizes: [[6, 2400], [8, 3100], [10, 3800]] },
-  { name: "Framboisier", sizes: [[6, 2400], [8, 3100], [10, 3800]] },
-  { name: "Royal chocolat", sizes: [[6, 2300], [8, 2900], [12, 4200]] },
-  { name: "Saint-Honoré", sizes: [[6, 2700], [8, 3500]] },
+export const DEMO_LARGE_CAKES: ReadonlyArray<{ name: string; partPriceCents: number; servings: readonly number[] }> = [
+  { name: "Fraisier", partPriceCents: 400, servings: [6, 8, 10] },
+  { name: "Framboisier", partPriceCents: 400, servings: [6, 8, 10] },
+  { name: "Royal chocolat", partPriceCents: 380, servings: [6, 8, 12] },
+  { name: "Saint-Honoré", partPriceCents: 450, servings: [6, 8] },
 ];
 
 /** Catégorie des gros gâteaux, propre à la démo (le catalogue du seed n'en a pas). */

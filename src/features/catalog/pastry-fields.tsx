@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import type { ProductRow } from "@/domains/catalog/catalog.types";
-import { centsToInput } from "@/lib/format/money";
+import { centsToInput, formatCents } from "@/lib/format/money";
 import { parseEurosToCents } from "@/lib/validations/catalog";
 
 /** Lot 2, demande 3 : saisie d'une pâtisserie (format, tailles, recette) et durée de vente de tout produit. */
 export interface PastryFieldsState {
   pastryFormat: "SMALL" | "LARGE";
+  /** `price` : prix déjà enregistré de la taille, affiché tant qu'aucun prix à la part n'est saisi. */
   sizes: Array<{ servings: string; price: string }>;
   recipe: string;
   shelfLifeDays: string;
@@ -30,57 +31,54 @@ export function initialPastryFields(product: ProductRow | null): PastryFieldsSta
 export interface ParsedPastryFields {
   pastryFormat: "SMALL" | "LARGE";
   servings: number[];
-  /** Prix restaurant par taille (administrateur) ; vide = à saisir plus tard. */
-  sizes: Array<{ servings: number; restaurantPriceCents: number | null }>;
   recipe: string | null;
   shelfLifeDays: number;
 }
 
 /** Lit la saisie ; renvoie un message d'erreur en français si elle est invalide. */
-export function parsePastryFields(state: PastryFieldsState, withPrices: boolean): ParsedPastryFields | string {
+export function parsePastryFields(state: PastryFieldsState): ParsedPastryFields | string {
   const shelfLifeDays = Number(state.shelfLifeDays);
   if (!Number.isInteger(shelfLifeDays) || shelfLifeDays < 1 || shelfLifeDays > 60) return "Durée de vente : de 1 à 60 jours (jour de réception compris).";
-  const sizes: ParsedPastryFields["sizes"] = [];
+  const sizes: number[] = [];
   if (state.pastryFormat === "LARGE") {
     for (const size of state.sizes) {
-      if (!size.servings.trim() && !size.price.trim()) continue;
+      if (!size.servings.trim()) continue;
       const servings = Number(size.servings);
       if (!Number.isInteger(servings) || servings < 1 || servings > 100) return "Chaque taille : un nombre de parts entre 1 et 100.";
-      let restaurantPriceCents: number | null = null;
-      if (withPrices && size.price.trim()) {
-        restaurantPriceCents = parseEurosToCents(size.price);
-        if (restaurantPriceCents === null) return `Prix restaurant invalide pour ${servings} personnes : par exemple 32,00.`;
-      }
-      sizes.push({ servings, restaurantPriceCents });
+      sizes.push(servings);
     }
     if (sizes.length === 0) return "Un produit à tailles a au moins une taille (par exemple 6, 8 ou 10 personnes).";
-    if (new Set(sizes.map((size) => size.servings)).size !== sizes.length) return "Deux tailles ont le même nombre de parts.";
+    if (new Set(sizes).size !== sizes.length) return "Deux tailles ont le même nombre de parts.";
   }
   return {
     pastryFormat: state.pastryFormat,
-    servings: sizes.map((size) => size.servings),
-    sizes,
+    servings: sizes,
     recipe: state.recipe.trim() || null,
     shelfLifeDays,
   };
 }
 
 /**
- * Champs pâtisserie. `withPrices` (administrateur) : prix restaurant HT par taille ; le pâtissier ne saisit
- * jamais de prix (demande 3, règle).
+ * Champs pâtisserie. `partPrice` (administrateur) : prix à la part en cours de saisie, pour afficher le prix de chaque
+ * taille ; le pâtissier ne voit ni ne saisit de prix ici (demande 3, règle).
  */
 export function PastryFields({
   value,
   onChange,
-  withPrices,
+  partPrice,
   showFormat = true,
 }: {
   value: PastryFieldsState;
   onChange: (next: PastryFieldsState) => void;
-  withPrices: boolean;
+  partPrice?: string;
   showFormat?: boolean;
 }) {
   const set = (change: Partial<PastryFieldsState>) => onChange({ ...value, ...change });
+  const partPriceCents = partPrice?.trim() ? parseEurosToCents(partPrice) : null;
+  const sizePrice = (size: { servings: string; price: string }) => {
+    if (partPriceCents !== null && size.servings) return `= ${formatCents(Number(size.servings) * partPriceCents)} HT`;
+    return size.price ? `${size.price} € HT` : "";
+  };
   const setSize = (index: number, change: Partial<{ servings: string; price: string }>) =>
     set({ sizes: value.sizes.map((size, position) => (position === index ? { ...size, ...change } : size)) });
   return (
@@ -104,7 +102,7 @@ export function PastryFields({
         </FormField>
       ) : null}
       {showFormat && value.pastryFormat === "LARGE" ? (
-        <FormField label="Tailles proposées" hint={withPrices ? "Nombre de parts, et prix restaurant HT de chaque taille (vide : à saisir plus tard)." : "Nombre de parts de chaque taille. Les prix sont fixés par l'administrateur et les points de vente."} required>
+        <FormField label="Tailles proposées" hint={partPrice !== undefined ? "Nombre de parts de chaque taille." : "Nombre de parts de chaque taille. Les prix sont fixés par l'administrateur et les points de vente."} required>
           <div className="space-y-2">
             {value.sizes.map((size, index) => (
               <div key={index} className="flex flex-wrap items-center gap-2" data-testid={`size-${index}`}>
@@ -112,23 +110,11 @@ export function PastryFields({
                   inputMode="numeric"
                   className="h-10 w-20 text-right tabular-nums"
                   value={size.servings}
-                  onChange={(event) => setSize(index, { servings: event.target.value.replace(/\D/g, "") })}
+                  onChange={(event) => setSize(index, { servings: event.target.value.replace(/\D/g, ""), price: "" })}
                   aria-label={`Taille ${index + 1} : nombre de parts`}
                 />
                 <span className="text-sm text-muted-foreground">personnes</span>
-                {withPrices ? (
-                  <>
-                    <Input
-                      inputMode="decimal"
-                      className="h-10 w-28 text-right tabular-nums"
-                      placeholder="Prix à saisir"
-                      value={size.price}
-                      onChange={(event) => setSize(index, { price: event.target.value })}
-                      aria-label={`Prix restaurant HT pour ${size.servings || "?"} personnes`}
-                    />
-                    <span className="text-sm text-muted-foreground">€ HT</span>
-                  </>
-                ) : null}
+                {partPrice !== undefined ? <span className="min-w-28 text-sm font-medium tabular-nums" data-testid={`size-price-${index}`}>{sizePrice(size)}</span> : null}
                 <Button type="button" size="icon-sm" variant="ghost" aria-label={`Retirer la taille ${size.servings || index + 1}`} onClick={() => set({ sizes: value.sizes.filter((_, position) => position !== index) })}>
                   <Trash2 />
                 </Button>

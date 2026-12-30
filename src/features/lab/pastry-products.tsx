@@ -72,7 +72,7 @@ function PastryDialog({
     event.preventDefault();
     if (!name.trim()) return setError("Nom : obligatoire.");
     if (!categoryId) return setError("Choisissez une catégorie de l'atelier.");
-    const parsed = parsePastryFields(pastry, false);
+    const parsed = parsePastryFields(pastry);
     if (typeof parsed === "string") return setError(parsed);
     setError(null);
     save.mutate({
@@ -118,7 +118,7 @@ function PastryDialog({
           <FormField label="Description">
             <Input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} />
           </FormField>
-          <PastryFields value={pastry} onChange={setPastry} withPrices={false} />
+          <PastryFields value={pastry} onChange={setPastry} />
           <AllergensField value={allergens} onChange={setAllergens} />
           {error ? <p role="alert" className="text-sm text-error">{error}</p> : null}
           <DialogFooter>

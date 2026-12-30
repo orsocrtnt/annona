@@ -93,6 +93,8 @@ Vérifications :
 ### Demande 4 · Prix restaurant et prix boutique
 Deux sortes de prix, avec un prix par taille pour un gros gâteau.
 
+> Précision de Théo (30 décembre 2026) : pour les clients professionnels, le gérant saisit un **prix à la part** par gâteau ; le prix de chaque taille en est tiré. Il peut fixer un autre prix à la part pour un client (RG-05). Le prix en point de vente reste saisi par taille.
+
 Le **prix restaurant** est saisi par l'admin ou le super-admin, et reste personnalisable par client. L'admin voit la liste des nouveaux produits sans prix restaurant.
 
 Le **prix boutique** se règle dans la tablette de chaque boutique :

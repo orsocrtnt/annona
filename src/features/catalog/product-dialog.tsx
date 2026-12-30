@@ -89,15 +89,15 @@ export function ProductDialog({ open, onOpenChange, product, categories, default
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    // Lot 2, demande 4 : prix restaurant facultatif (vide = « Produits sans prix ») ; gros gâteau : prix par taille.
-    const basePriceCents = isLarge || !form.basePrice.trim() ? null : parseEurosToCents(form.basePrice);
-    const pastry = parsePastryFields(form.pastry, true);
+    // Lot 2, demande 4 : prix restaurant facultatif (vide = « Produits sans prix ») ; produit à tailles : prix à la part.
+    const basePriceCents = !form.basePrice.trim() ? null : parseEurosToCents(form.basePrice);
+    const pastry = parsePastryFields(form.pastry);
     const vatRateBasisPoints = parsePercentToBasisPoints(form.vatRate);
     const nextErrors: typeof errors = {};
     if (!form.name.trim()) nextErrors.name = "Nom : obligatoire.";
     if (!form.categoryId) nextErrors.categoryId = "Choisissez une catégorie.";
     if (!form.unit.trim()) nextErrors.unit = "Unité : obligatoire.";
-    if (!isLarge && form.basePrice.trim() && basePriceCents === null) nextErrors.basePrice = "Saisissez un prix, par exemple 1,10, ou laissez vide.";
+    if (form.basePrice.trim() && basePriceCents === null) nextErrors.basePrice = "Saisissez un prix, par exemple 1,10, ou laissez vide.";
     if (typeof pastry === "string") nextErrors.pastry = pastry;
     if (vatRateBasisPoints === null) nextErrors.vatRate = "Saisissez un taux, par exemple 5,5.";
     setErrors(nextErrors);
@@ -116,7 +116,7 @@ export function ProductDialog({ open, onOpenChange, product, categories, default
           allergens: form.allergens,
           pastryFormat: isPastry ? pastry.pastryFormat : null,
           ...(isPastry ? { recipe: pastry.recipe } : {}),
-          ...(isLarge ? { sizes: pastry.sizes } : product?.pastryFormat === "LARGE" ? { sizes: [] } : {}),
+          ...(isLarge ? { sizes: pastry.servings.map((servings) => ({ servings })) } : product?.pastryFormat === "LARGE" ? { sizes: [] } : {}),
           shelfLifeDays: pastry.shelfLifeDays,
         },
       },
@@ -175,11 +175,13 @@ export function ProductDialog({ open, onOpenChange, product, categories, default
             <datalist id="company-units">
               {(companySettings.data?.units ?? []).map((unit) => <option key={unit} value={unit} />)}
             </datalist>
-            {isLarge ? null : (
-              <FormField label={t.basePrice} hint="Prix restaurant. Vide : le produit reste dans « Produits sans prix », hors du catalogue des restaurants." error={errors.basePrice}>
-                <Input inputMode="decimal" value={form.basePrice} onChange={(event) => set("basePrice", event.target.value)} placeholder="Prix à saisir" />
-              </FormField>
-            )}
+            <FormField
+              label={isLarge ? t.partPrice : t.basePrice}
+              hint={isLarge ? "Pour tous les clients : le prix de chaque taille est calculé avec son nombre de parts." : "Prix restaurant. Vide : le produit reste dans « Produits sans prix », hors du catalogue des restaurants."}
+              error={errors.basePrice}
+            >
+              <Input inputMode="decimal" value={form.basePrice} onChange={(event) => set("basePrice", event.target.value)} placeholder="Prix à saisir" />
+            </FormField>
             <FormField label={t.vatRate} error={errors.vatRate} required>
               <Input inputMode="decimal" value={form.vatRate} onChange={(event) => set("vatRate", event.target.value)} placeholder="5,5" />
             </FormField>
@@ -188,7 +190,7 @@ export function ProductDialog({ open, onOpenChange, product, categories, default
             <Input value={form.description} onChange={(event) => set("description", event.target.value)} maxLength={500} />
           </FormField>
           <AllergensField value={form.allergens} onChange={(value) => set("allergens", value)} />
-          <PastryFields value={form.pastry} onChange={(value) => set("pastry", value)} withPrices showFormat={isPastry} />
+          <PastryFields value={form.pastry} onChange={(value) => set("pastry", value)} partPrice={form.basePrice} showFormat={isPastry} />
           {errors.pastry ? <p role="alert" className="text-sm text-error">{errors.pastry}</p> : null}
           <div className="flex items-center gap-3">
             <Switch id="product-active" checked={form.active} onCheckedChange={(value) => set("active", value)} />
