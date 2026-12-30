@@ -218,6 +218,25 @@ export async function syncSizes(
   }
 }
 
+/** Tailles d'un produit au prix à la part : prix de chaque taille = parts × prix à la part. */
+export function sizesAtPartPrice(servings: readonly number[], partPriceCents: number) {
+  return servings.map((count) => ({ servings: count, restaurantPriceCents: count * partPriceCents }));
+}
+
+/**
+ * Un prix de client est à la pièce ou à la part selon le format : quand le produit gagne ou perd ses tailles, ses prix
+ * de client ne veulent plus rien dire et sont retirés (sinon 1,50 € la pièce deviendrait 1,50 € la part).
+ */
+export async function dropPricesOnFormatChange(
+  db: Pick<CatalogDb, "merchantPrice">,
+  companyId: string,
+  productId: string,
+  before: string | null,
+  after: string | null
+) {
+  if ((before === "LARGE") !== (after === "LARGE")) await db.merchantPrice.deleteMany({ where: { companyId, productId } });
+}
+
 /** Partie aléatoire du nom de fichier : change à chaque nouvelle photo. */
 export function photoVersion(path: string): string {
   return path.slice(-41, -5).replace(/-/g, "").slice(0, 12);
@@ -266,7 +285,9 @@ export async function createProduct(companyId: string, input: CreateProductInput
       },
       select: productSelect,
     });
-    if (input.pastryFormat === "LARGE" && input.sizes) await syncSizes(db, companyId, row.id, input.sizes);
+    if (input.pastryFormat === "LARGE" && input.sizes) {
+      await syncSizes(db, companyId, row.id, row.basePriceCents === null ? input.sizes : sizesAtPartPrice(input.sizes.map((size) => size.servings), row.basePriceCents));
+    }
     return getProductRow(companyId, row.id, db);
   } catch (error) {
     if (isUniqueViolation(error)) throw new DomainRuleError(409, t.productNameTaken, "PRODUCT_NAME_TAKEN");
@@ -275,7 +296,7 @@ export async function createProduct(companyId: string, input: CreateProductInput
 }
 
 async function findProductInCompany(companyId: string, productId: string, db: CatalogDb) {
-  const product = await db.product.findFirst({ where: { id: productId, companyId }, select: { id: true, photoUrl: true } });
+  const product = await db.product.findFirst({ where: { id: productId, companyId }, select: { id: true, photoUrl: true, pastryFormat: true, basePriceCents: true } });
   if (!product) throw new DomainRuleError(404, t.productNotFound, "PRODUCT_NOT_FOUND");
   return product;
 }
@@ -289,7 +310,7 @@ export async function updateProduct(
   const product = await findProductInCompany(companyId, productId, db);
   if (input.categoryId) await assertCategoryInCompany(companyId, input.categoryId, db);
   if (input.sizes !== undefined || input.pastryFormat !== undefined) {
-    const format = input.pastryFormat !== undefined ? input.pastryFormat : (await db.product.findFirst({ where: { id: product.id }, select: { pastryFormat: true } }))?.pastryFormat;
+    const format = input.pastryFormat !== undefined ? input.pastryFormat : product.pastryFormat;
     const kept = format !== "LARGE" ? [] : input.sizes !== undefined ? input.sizes.map((size) => size.servings) : null;
     if (kept) await assertSizesRemovable(db, companyId, product.id, kept);
   }
@@ -301,7 +322,10 @@ export async function updateProduct(
         ...(input.description !== undefined ? { description: input.description } : {}),
         ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
         ...(input.unit !== undefined ? { unit: input.unit } : {}),
-        ...(input.basePriceCents !== undefined ? { basePriceCents: input.basePriceCents } : {}),
+        // Prix à la pièce ou à la part : un changement de format sans nouveau prix le remet « à saisir ».
+        ...(input.basePriceCents !== undefined
+          ? { basePriceCents: input.basePriceCents }
+          : input.pastryFormat !== undefined && (product.pastryFormat === "LARGE") !== (input.pastryFormat === "LARGE") ? { basePriceCents: null } : {}),
         ...(input.vatRateBasisPoints !== undefined ? { vatRateBasisPoints: input.vatRateBasisPoints } : {}),
         ...(input.active !== undefined ? { active: input.active } : {}),
         ...(input.allergens !== undefined ? allergenColumns(input.allergens) : {}),
@@ -315,6 +339,13 @@ export async function updateProduct(
     if (input.sizes !== undefined || input.pastryFormat !== undefined) {
       if (row.pastryFormat !== "LARGE") await syncSizes(db, companyId, row.id, []);
       else if (input.sizes !== undefined) await syncSizes(db, companyId, row.id, input.sizes);
+    }
+    await dropPricesOnFormatChange(db, companyId, row.id, product.pastryFormat ?? null, row.pastryFormat);
+    // Prix à la part : saisi, il règle toutes les tailles ; effacé, les tailles redeviennent « à saisir ».
+    if (row.pastryFormat === "LARGE" && (row.basePriceCents !== null || (product.pastryFormat === "LARGE" && (product.basePriceCents ?? null) !== null))) {
+      const sizes = await db.productSize.findMany({ where: { companyId, productId: row.id }, select: { servings: true } });
+      const servings = sizes.map((size) => size.servings);
+      await syncSizes(db, companyId, row.id, row.basePriceCents !== null ? sizesAtPartPrice(servings, row.basePriceCents) : servings.map((count) => ({ servings: count, restaurantPriceCents: null })));
     }
     return getProductRow(companyId, row.id, db);
   } catch (error) {
@@ -381,7 +412,7 @@ export async function listMerchantPrices(
       productId: true,
       priceCents: true,
       merchant: { select: { name: true, tradeName: true } },
-      product: { select: { name: true, basePriceCents: true } },
+      product: { select: { name: true, basePriceCents: true, pastryFormat: true } },
     },
   });
   return rows.map((row) => ({
@@ -392,6 +423,7 @@ export async function listMerchantPrices(
     productName: row.product.name,
     priceCents: row.priceCents,
     basePriceCents: row.product.basePriceCents,
+    perPart: row.product.pastryFormat === "LARGE",
   }));
 }
 
@@ -399,10 +431,13 @@ export async function listMerchantPrices(
 export async function upsertMerchantPrice(companyId: string, input: UpsertMerchantPriceInput, db: CatalogDb = prisma) {
   const [merchant, product] = await Promise.all([
     db.merchant.findFirst({ where: { id: input.merchantId, companyId }, select: { id: true } }),
-    db.product.findFirst({ where: { id: input.productId, companyId }, select: { id: true } }),
+    db.product.findFirst({ where: { id: input.productId, companyId }, select: { id: true, pastryFormat: true, basePriceCents: true } }),
   ]);
   if (!merchant) throw new DomainRuleError(404, t.merchantNotFound, "MERCHANT_NOT_FOUND");
   if (!product) throw new DomainRuleError(404, t.productNotFound, "PRODUCT_NOT_FOUND");
+  if (product.pastryFormat === "LARGE" && product.basePriceCents === null) {
+    throw new DomainRuleError(400, "Saisissez d'abord le prix à la part de ce produit dans le catalogue.", "PART_PRICE_MISSING");
+  }
   return db.merchantPrice.upsert({
     where: { merchantId_productId: { merchantId: merchant.id, productId: product.id } },
     update: { priceCents: input.priceCents },

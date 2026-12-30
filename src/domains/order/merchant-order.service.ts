@@ -18,7 +18,7 @@
 import { randomBytes } from "node:crypto";
 import { Prisma, type DeliveryPeriod, type OrderOrigin, type OrderStatus, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
-import { computeTotals, lineAmountCents, loadAppliedPrices } from "@/domains/catalog/pricing";
+import { cakeSizePrice, computeTotals, lineAmountCents, loadAppliedPrices } from "@/domains/catalog/pricing";
 import { allocatePromotions, linePromoData, type LinePromo } from "@/domains/catalog/promotion.service";
 import { photoVersion } from "@/domains/catalog/catalog.service";
 import { acquireDayLock, elapsedClock } from "@/domains/order/day-lock";
@@ -253,9 +253,9 @@ async function buildDetail(db: OrderDb, actor: MerchantRef, order: OrderRow, rul
   const lines: PortalOrderLine[] = lineRows.map((line) => {
     const product = products.get(line.productId);
     const size = line.sizeId ? sizes.get(line.sizeId) : undefined;
-    // Lot 2, demande 10 : un gros gâteau a le prix restaurant de sa taille, pas de prix appliqué par produit.
+    // Lot 2, demande 10 : un gros gâteau a le prix de sa taille (prix à la part de ce client × parts, s'il existe).
     const price = size
-      ? { unitPriceCents: size.restaurantPriceCents ?? 0, vatRateBasisPoints: vatOf.get(line.productId) ?? 0 }
+      ? { unitPriceCents: cakeSizePrice(size, prices.get(line.productId)) ?? 0, vatRateBasisPoints: vatOf.get(line.productId) ?? 0 }
       : prices.get(line.productId);
     const current = price?.unitPriceCents ?? 0;
     const priced = {
@@ -483,12 +483,13 @@ export async function saveMerchantOrder(
         lines: input.lines,
         previous,
       });
+      const cakePrices = await loadAppliedPrices(tx, actor.companyId, actor.merchantId, input.lines.filter((line) => line.sizeId).map((line) => line.productId));
       if (existing) await tx.orderLine.deleteMany({ where: { orderId: order.id, companyId: actor.companyId } });
       await tx.orderLine.createMany({
         data: input.lines.map((line) =>
           line.sizeId
             ? {
-                // Lot 2, demande 10 : gros gâteau au prix restaurant de la taille, figé dès la commande ; jamais en promotion.
+                // Lot 2, demande 10 : gros gâteau au prix de la taille pour ce client, figé dès la commande ; jamais en promotion.
                 companyId: actor.companyId,
                 orderId: order.id,
                 productId: line.productId,
@@ -497,7 +498,7 @@ export async function saveMerchantOrder(
                 inscription: line.inscription?.trim() || null,
                 variantKey: lineVariantKey(line),
                 note: line.note?.trim() || null,
-                unitPriceFrozenCents: sizes.get(line.sizeId)!.restaurantPriceCents,
+                unitPriceFrozenCents: cakeSizePrice(sizes.get(line.sizeId)!, cakePrices.get(line.productId)),
               }
             : {
                 companyId: actor.companyId,

@@ -15,7 +15,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { allergenColumns } from "@/domains/catalog/allergens";
-import { assertSizesRemovable, getProductRow, listProducts, syncSizes, type CatalogDb, type ProductRow } from "@/domains/catalog/catalog.service";
+import { assertSizesRemovable, dropPricesOnFormatChange, getProductRow, listProducts, sizesAtPartPrice, syncSizes, type CatalogDb, type ProductRow } from "@/domains/catalog/catalog.service";
 import type { CreatePastryProductInput, UpdatePastryProductInput } from "@/lib/validations/catalog";
 
 /** TVA par défaut d'une pâtisserie créée par le pâtissier (vente à emporter, 5,5 %) ; l'administrateur peut la changer. */
@@ -98,6 +98,8 @@ export async function updatePastryProduct(
   if (input.categoryId && input.categoryId !== product.categoryId) await assertFamilyCategory(db, companyId, input.categoryId, "PASTRY");
   if (input.pastryFormat === "SMALL") await assertSizesRemovable(db, companyId, product.id, []);
   else if (input.servings !== undefined) await assertSizesRemovable(db, companyId, product.id, input.servings);
+  const before = await db.product.findFirst({ where: { id: product.id, companyId }, select: { pastryFormat: true, basePriceCents: true } });
+  const formatChanged = input.pastryFormat !== undefined && (before?.pastryFormat === "LARGE") !== (input.pastryFormat === "LARGE");
   let format: "SMALL" | "LARGE" | null;
   try {
     const row = await db.product.update({
@@ -108,6 +110,8 @@ export async function updatePastryProduct(
         ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
         ...(input.unit !== undefined ? { unit: input.unit } : {}),
         ...(input.pastryFormat !== undefined ? { pastryFormat: input.pastryFormat } : {}),
+        // Prix à la pièce ou à la part : changer de format remet le prix « à saisir » par l'administrateur.
+        ...(formatChanged ? { basePriceCents: null } : {}),
         ...(input.recipe !== undefined ? { recipe: input.recipe } : {}),
         ...(input.shelfLifeDays !== undefined ? { shelfLifeDays: input.shelfLifeDays } : {}),
         ...(input.active !== undefined ? { active: input.active } : {}),
@@ -120,8 +124,11 @@ export async function updatePastryProduct(
     if (isUniqueViolation(error)) throw nameTaken();
     throw error;
   }
+  if (formatChanged) await dropPricesOnFormatChange(db, companyId, product.id, before?.pastryFormat ?? null, format);
+  const partPriceCents = formatChanged ? null : before?.basePriceCents ?? null;
   if (format !== "LARGE") await syncSizes(db, companyId, product.id, []);
-  else if (input.servings !== undefined) await syncSizes(db, companyId, product.id, input.servings.map((servings) => ({ servings })));
+  // Une taille ajoutée prend le prix à la part déjà fixé par l'administrateur.
+  else if (input.servings !== undefined) await syncSizes(db, companyId, product.id, partPriceCents === null ? input.servings.map((servings) => ({ servings })) : sizesAtPartPrice(input.servings, partPriceCents));
   return getProductRow(companyId, product.id, db);
 }
 

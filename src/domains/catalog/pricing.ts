@@ -40,6 +40,18 @@ export function resolveUnitPrice(
 }
 
 /**
+ * Prix à la part (demande de Théo du 30 décembre 2026) : pour un produit à tailles, le prix de base et le prix
+ * spécifique d'un client sont des prix PAR PART ; une taille vaut ce prix × son nombre de parts. `applied` absent
+ * (aucun prix à la part saisi) : ancien prix restaurant propre à la taille, `null` si elle n'en a pas.
+ */
+export function cakeSizePrice(
+  size: { servings: number; restaurantPriceCents: number | null },
+  applied?: Pick<AppliedPrice, "unitPriceCents"> | null
+): number | null {
+  return applied ? applied.unitPriceCents * size.servings : size.restaurantPriceCents;
+}
+
+/**
  * Prix appliqués d'une liste de produits pour un commerçant, à partir de ses prix spécifiques. Un produit sans
  * prix restaurant (lot 2, demande 4) n'a pas d'entrée : les appelants le traitent comme indisponible.
  */

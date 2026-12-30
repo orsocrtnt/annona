@@ -52,6 +52,8 @@ export const fr = {
     unit: "Unité de vente",
     unitHint: "Texte libre : pièce, kg, plaque de 12…",
     basePrice: "Prix de base HT (€)",
+    partPrice: "Prix à la part HT (€)",
+    perPart: "la part",
     vatRate: "TVA (%)",
     productActive: "Proposé aux clients",
     photo: "Photo",
@@ -927,6 +929,7 @@ export const fr = {
     product: "Produit",
     chooseProduct: "Choisir un produit",
     basePrice: (price: string) => `Prix de base : ${price}`,
+    partPrice: (price: string) => `Prix à la part pour tous : ${price}`,
   },
 
   /** ADM-1 (ADM-01) : comptes de l'entreprise. */

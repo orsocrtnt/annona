@@ -183,9 +183,12 @@ export function CatalogContent() {
                         {/* Grand format : une taille par ligne, pour ne pas élargir le tableau sur téléphone. */}
                         {product.pastryFormat === "LARGE" ? (
                           product.sizes.length ? (
-                            product.sizes.map((size) => (
+                            <>
+                            {product.basePriceCents !== null ? <span className="block whitespace-nowrap font-medium">{formatCents(product.basePriceCents)} {t.perPart}</span> : null}
+                            {product.sizes.map((size) => (
                               <span key={size.id} className="block whitespace-nowrap">{size.servings} p. {formatCents(size.restaurantPriceCents)}</span>
-                            ))
+                            ))}
+                            </>
                           ) : "Tailles à saisir"
                         ) : (
                           <span className="whitespace-nowrap">{formatCents(product.basePriceCents)}</span>

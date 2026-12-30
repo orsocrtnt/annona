@@ -12,7 +12,7 @@
  */
 import type { OrderStatus, PrismaClient } from "@prisma/client";
 import { prisma } from "@/services/prisma/client";
-import { computeTotals, loadAppliedPricesByMerchant } from "@/domains/catalog/pricing";
+import { cakeSizePrice, computeTotals, loadAppliedPricesByMerchant } from "@/domains/catalog/pricing";
 import { lineVariantKey, slotLabel } from "@/domains/order/merchant-order.service";
 import type {
   AdminOrderDay,
@@ -427,6 +427,10 @@ export async function correctAdminOrder(
     const prices = frozen && simpleAdded.length > 0
       ? (await loadAppliedPricesByMerchant(tx, actor.companyId, [order.merchantId], simpleAdded.map((line) => line.productId))).get(order.merchantId)
       : undefined;
+    const cakeAdded = added.filter((line) => line.sizeId);
+    const cakePrices = cakeAdded.length > 0
+      ? (await loadAppliedPricesByMerchant(tx, actor.companyId, [order.merchantId], cakeAdded.map((line) => line.productId))).get(order.merchantId)
+      : undefined;
     const removedIds = existing.filter((line) => !kept.has(line.id)).map((line) => line.id);
     if (removedIds.length > 0) await tx.orderLine.deleteMany({ where: { companyId: actor.companyId, id: { in: removedIds } } });
     const afterLines: Array<{ productId: string; quantityOrdered: number; quantityDelivered: number | null }> = [];
@@ -453,8 +457,8 @@ export async function correctAdminOrder(
             productId: line.productId,
             quantityOrdered: line.quantity,
             quantityDelivered,
-            // Gros gâteau : prix restaurant de la taille, figé tout de suite (comme à la commande du restaurant).
-            unitPriceFrozenCents: size ? size.restaurantPriceCents : frozen ? prices?.get(line.productId)?.unitPriceCents ?? null : null,
+            // Gros gâteau : prix de la taille pour ce client, figé tout de suite (comme à la commande du restaurant).
+            unitPriceFrozenCents: size ? cakeSizePrice(size, cakePrices?.get(line.productId)) : frozen ? prices?.get(line.productId)?.unitPriceCents ?? null : null,
             ...(size ? { sizeId: size.id, inscription: line.inscription?.trim() || null, variantKey: lineVariantKey(line) } : {}),
           },
         });

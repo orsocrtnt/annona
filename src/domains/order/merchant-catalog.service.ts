@@ -8,7 +8,7 @@ import type { PrismaClient } from "@prisma/client";
 import { cakeArticleId } from "@/lib/validations/order";
 import { prisma } from "@/services/prisma/client";
 import { productAllergens } from "@/domains/catalog/allergens";
-import { applyPrices } from "@/domains/catalog/pricing";
+import { applyPrices, cakeSizePrice } from "@/domains/catalog/pricing";
 import { loadPromotionOffers } from "@/domains/catalog/promotion.service";
 import { photoVersion } from "@/domains/catalog/catalog.service";
 import type { MerchantRef } from "@/domains/order/merchant-order.service";
@@ -62,7 +62,7 @@ export async function getMerchantCatalog(actor: MerchantRef, now = new Date()): 
     where: { companyId: actor.companyId, active: true, pastryFormat: "LARGE", category: { active: true } },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     select: {
-      id: true, name: true, description: true, unit: true, photoUrl: true, vatRateBasisPoints: true, allergens: true, allergensDeclared: true,
+      id: true, name: true, description: true, unit: true, photoUrl: true, basePriceCents: true, vatRateBasisPoints: true, allergens: true, allergensDeclared: true,
       categoryId: true,
       sizes: { where: { restaurantPriceCents: { not: null } }, orderBy: { servings: "asc" }, select: { id: true, servings: true, restaurantPriceCents: true } },
     },
@@ -71,6 +71,7 @@ export async function getMerchantCatalog(actor: MerchantRef, now = new Date()): 
   const prices = applyPrices(allProducts, specificPrices);
   // Lot 1, demande 2 : promotions en cours qui concernent ce client et lui font payer moins cher.
   const offers = await loadPromotionOffers(prisma, actor.companyId, actor.merchantId, companyToday(now, company.timezone), allProducts, prices);
+  const cakePrices = applyPrices(cakeRows, specificPrices);
   const cakeArticles = (categoryId: string) =>
     cakeRows
       .filter((cake) => cake.categoryId === categoryId)
@@ -81,9 +82,9 @@ export async function getMerchantCatalog(actor: MerchantRef, now = new Date()): 
           description: cake.description,
           unit: cake.unit,
           photoVersion: isProductPhotoPath(cake.photoUrl, actor.companyId) ? photoVersion(cake.photoUrl!) : null,
-          unitPriceCents: size.restaurantPriceCents!,
+          unitPriceCents: cakeSizePrice(size, cakePrices.get(cake.id))!,
           vatRateBasisPoints: cake.vatRateBasisPoints,
-          isSpecific: false,
+          isSpecific: cakePrices.get(cake.id)?.isSpecific ?? false,
           allergens: productAllergens(cake),
           promo: null,
           cake: { productId: cake.id, sizeId: size.id, servings: size.servings },

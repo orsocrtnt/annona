@@ -4,20 +4,19 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**56 tâches terminées sur 65 — 86 %**
+**57 tâches terminées sur 65 — 88 %**
 
-`█████████████████░░░` · 9 tâches restantes
+`██████████████████░░` · 8 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
-| Fait | **32** : AUTH-GOOGLE, SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **34** : AUTH-GOOGLE, CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
+| Fait | **32** : AUTH-GOOGLE, SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **35** : VITRINE-ADMIN, AUTH-GOOGLE, CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
 | À faire | **6** : STRIPE-1, FACTELEC-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **1** : LOT2-SUITES |
 
 **À faire par Claude**
 
-- VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (contrôler sur annona.pro que visites et démos sont bien comptées, puis clore)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
 
 **À faire par Orso**
@@ -31,7 +30,7 @@
 
 **À faire par Théo**
 
-- LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock) (trois décisions ci-dessous ; Claude — ensuite les coder)
+- LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock) (accord pour fusionner le prix à la part, et pour la colonne de la case « préparée » par espace ; Claude — ensuite la coder)
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
 <!-- TODO_PROGRESS_END -->
@@ -53,7 +52,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 
 **Théo**
 - FACTELEC-1 : quelles plateformes de facturation les boulangeries utilisent déjà, et l'option à 59 € par mois est-elle acceptable ?
-- LOT2-SUITES : trois décisions (case « préparée » des commandes mixtes, durée de conservation des coordonnées des particuliers, migration pour le prix par client d'une taille de gâteau).
+- LOT2-SUITES : accord pour fusionner le prix à la part, et pour ajouter une colonne (case « préparée » par espace).
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
   - `contact@annona.pro` affiché sur la vitrine (CGU-1), vérifié en ligne le 29 décembre.
@@ -61,10 +60,9 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 
 **Claude**
 - STRIPE-1 : une fois les variables posées sur Vercel, contrôle du site puis paiement réel vérifié avec Orso (paiement toujours fermé).
-- VITRINE-ADMIN : contrôler les compteurs de visites et de démos sur annona.pro, puis clore.
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - FACTELEC-1 : essai réel dans le bac à sable dès les clés posées, puis connexion du compte, envoi automatique et statuts.
-- LOT2-SUITES : coder les trois points restants après les décisions de Théo.
+- LOT2-SUITES : coder la case « préparée » par espace, après l'accord de Théo sur la colonne.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
 - MOBILE-1 : lancer l'application iOS sur le simulateur, avec le feu vert d'Orso.
 
@@ -173,25 +171,6 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **Étape 3 (migration à annoncer, un seul développeur sur `prisma/`)** : table des envois et de leurs événements, jeton du fournisseur chiffré.
   - **Étape 4** : « Connecter ma plateforme » dans Réglages › Facturation ; envoi à l'émission de la facture, reprise des envois incertains, lecture régulière des statuts ; statut sur la fiche facture ; option contrôlée côté serveur.
   - **Avant de vendre l'option** : avoirs (Annona n'en crée aucun, alors qu'une facture transmise ne se modifie plus : il faut un avoir ou une facture rectificative) ; revue juridique ; prix à voir avec Théo ; demander à Super PDP si les factures reçues sont comptées et si le statut « Encaissée » est attendu pour une vente de biens ; essai avec un vrai fournisseur.
-
-- [ ] **VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo).**
-
-  **Qui : Claude — contrôler sur annona.pro que visites et démos sont bien comptées, puis clore.**
-
-  - **Contenu choisi par Orso (23 décembre, questionnaire)** : inscriptions et essais (entreprises, jours d'essai restants, offre choisie) ; abonnements et revenus (actifs, total par mois, paiements refusés) ; démos lancées par jour et par espace ; visites de la vitrine et des tarifs, avec un outil sans cookie. Accès par défaut : le super-admin existant.
-  - **Fait le 30 décembre 2026 (Claude de Théo, branche `theo/vitrine-admin`)** : page « Abonnements » du super-admin (`/admin/subscriptions`, route `/api/admin/subscriptions`) : inscriptions sur 30 jours (chiffre et courbe), essais en cours et jours restants, essais terminés sans offre, abonnements actifs, revenu par mois, paiements refusés, et une ligne par entreprise avec son état et son offre. Démos publiques écartées ; un abonnement du compte Stripe de test est montré mais jamais compté. Revenu calculé sur la grille (`plan.ts`) : une remise accordée dans Stripe ne serait pas déduite. Aucune migration.
-    - Vérifications : `tests/vitrine-admin-subscriptions.test.ts` (4 tests), inventaires de sécurité mis à jour ; types, lint et tests complets verts ; clic réel en local (1280 clair, 390 sombre, sans débordement ni erreur ; administrateur d'entreprise : API 403, page renvoyée vers `/dashboard`).
-    - Non vérifié : un vrai abonnement payé ou refusé (aucun n'existe encore ; états couverts par les tests).
-    - Constat : l'offre choisie sur `/tarifs` n'est pas enregistrée à l'inscription ; pendant l'essai, la page affiche donc « Pas encore choisie » jusqu'au passage au paiement. À enregistrer si Orso ou Théo veut suivre ce choix.
-  - **Visites et démos, fait le 30 décembre 2026 (accord de Théo du 30 décembre, branche `theo/vitrine-visites`)** : table `site_counters` (jour, type, clé, nombre), écrite par `src/domains/admin/site-counters.service.ts` : vues de l'accueil et des tarifs (`POST /api/site/visit`), démos lancées, espaces ouverts. Ni adresse IP, ni cookie, ni identifiant : pages vues, pas visiteurs uniques ; robots déclarés écartés ; seul le site en ligne compte (`VERCEL_ENV=production`), pas les postes de développement. Affichage dans la page « Abonnements », section « Site et démos ». Phrase ajoutée dans `/confidentialite`.
-    - **Schéma pris par Théo le 30 décembre** : migration `20261230100000_vitrine_admin_site_counters` **appliquée sur `annona-dev`** (`migrate deploy` par le pooler, port 5432, seule en attente ; `migrate status` à jour ; RLS active, aucun droit pour `anon` ni `authenticated`). Une table vide ajoutée, aucune donnée modifiée. **Orso : après `git pull` sur `base`, lancer `npm run db:generate`.** Schéma rendu.
-    - Vérifications : `tests/vitrine-admin-site-counters.test.ts` (4 tests) ; types, lint et 1 195 tests verts (0 échec) ; `docs:verify` vert ; navigateur en local (appel envoyé sur `/` et `/tarifs`, aucun cookie posé, page inconnue refusée, page super-admin à 1280 clair et 390 sombre sans débordement ni erreur).
-    - Limite connue : la route de visite est publique et sans limite de débit, pour ne garder aucune trace de l'adresse IP ; quelqu'un pourrait gonfler les chiffres.
-  - **Demande de Théo (18 décembre 2026)** : Orso crée un tableau de bord pour un compte admin du site vitrine et de la démo, qui sont maintenant sur le même site (VITRINE-1).
-  - Existant à réutiliser : la page super admin `/admin/demos` (état des 6 démos, « Remettre à neuf », « Tout déconnecter », DEMO-1).
-  - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**
-    - Ancienne ligne « Qui » : Qui : Orso — définir ce que le tableau de bord doit montrer, puis le créer.
-    - **À préciser par Orso** : contenu (visites de la vitrine, démos lancées et par quel espace, demandes de contact ou d'inscription, abonnements une fois Stripe branché ?), et quel compte y a accès (super admin existant ou nouveau rôle).
 
 - [ ] **CGU-1 — Conditions générales et mentions légales du site.**
 
@@ -372,7 +351,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock).**
 
-  **Qui : Théo — trois décisions ci-dessous ; Claude — ensuite les coder.**
+  **Qui : Théo — accord pour fusionner le prix à la part, et pour la colonne de la case « préparée » par espace ; Claude — ensuite la coder.**
 
   - Regroupe ce que la recette du 19 novembre et la relecture d'Orso ont laissé de côté (tâches LOT2-D1 à D10 closes le 23 décembre) :
     - le super-admin ne crée pas de point de vente et ne voit pas le stock (prévu par le tableau des droits du document) ;
@@ -392,7 +371,12 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
     - Commandes récurrentes : prix et format bien revérifiés à la génération (code relu, test AUDIT-MVP B2 vert) ; rien à changer.
     - Vérifications : `tests/lot2-suites.test.ts` (6 tests) ; types, lint et tests complets verts ; clic réel en local (création d'un point de vente par le super-admin dans l'entreprise de test, visible par son administrateur ; 403 pour un administrateur sur ces routes ; totaux de la production et de l'atelier, 1280 et 390 px). Données de test laissées : `test-theo-tournée` et `test-theo-boutique-…` dans `test-theo-inscription-1`.
     - Non vérifié au clic : le refus de clôture (l'écran ne propose que le jour même ; couvert par les tests), le stock rempli vu par le super-admin, les trois parties réunies sur un même produit.
-  - **À décider par Théo** :
-    - case « préparée » d'une commande mixte : une case par espace de production, ou une seule pour toute la commande (comme aujourd'hui) ;
-    - durée de conservation du nom et du téléphone des particuliers pendant l'abonnement ;
-    - prix restaurant par client pour une taille de gâteau : demande une migration (`MerchantPrice` sans taille) sur la base partagée avec le site en ligne ; non commencé, accord et créneau à fixer avec Orso.
+  - **Décisions de Théo (30 décembre 2026)** :
+    - prix à la part : le gérant saisit un prix à la part par gâteau, valable pour tous, et peut en fixer un autre sur la fiche d'un client (fraisier à 5 €, 4,50 € pour Dupont) ;
+    - coordonnées des particuliers : gardées comme aujourd'hui, pendant l'abonnement puis 3 mois ;
+    - case « préparée » : « comme tu as dit », compris comme une case par espace de production ; à confirmer avec l'accord sur la colonne.
+  - **Prix à la part, codé le 30 décembre 2026 (Claude de Théo, branche `theo/prix-a-la-part`), sans migration** : le prix de base d'un produit à tailles est son prix à la part ; le prix de chaque taille en est tiré (parts × prix). Le prix spécifique d'un client (RG-05) est aussi à la part. Appliqué au catalogue du client, à la commande et aux lignes ajoutées par le gérant, puis figé sur la ligne comme avant. Fiche client : bouton « Modifier » sur chaque prix spécifique.
+    - Remplace la règle « pas de prix de base sur un produit à tailles » (relecture d'Orso du 19 novembre) ; son risque reste couvert, le verrouillage ne fige que les lignes sans taille. Les gâteaux existants gardent leurs prix par taille tant qu'aucun prix à la part n'est saisi. Changer un produit de format retire ses prix de client et, sans nouveau prix, le remet « à saisir ». Toujours pas de promotion sur un produit à tailles. Démo publique passée au prix à la part.
+    - Vérifications : `tests/lot2-prix-a-la-part.test.ts` (5 tests) ; types, lint et 1 200 tests verts (0 échec) ; navigateur en local avec `demo-admin` et un client : 5 € donne 20 € le 4 parts et 50 € le 10 parts, 4,50 € donne 18 € et 45 € pour ce client seulement ; 390 px sans débordement. Produit de test `test-theo-fraisier-2969` laissé désactivé dans « Boulangerie Démo Annona », ses prix de client retirés.
+    - Non vérifié au clic : commande puis facture au prix à la part (couvert par les tests pour la commande).
+  - **Reste : case « préparée » par espace.** Demande une colonne vide sur `order_lines` (heure de préparation de la ligne) : un manquant signalé remplit déjà la quantité livrée, elle ne dit donc pas si l'espace a fini. Aujourd'hui l'atelier ne peut pas cocher du tout.

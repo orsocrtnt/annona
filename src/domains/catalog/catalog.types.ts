@@ -54,4 +54,6 @@ export interface MerchantPriceRow {
   productName: string;
   priceCents: number;
   basePriceCents: number | null;
+  /** Produit à tailles : les deux prix sont à la part. */
+  perPart: boolean;
 }

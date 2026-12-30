@@ -4,6 +4,27 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
 
 ## Tâches closes
 
+- [x] **VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo).**
+
+  **Fait par : Théo.**
+
+  - **Close le 30 décembre 2026** : PR #175 fusionnée (`12551983`), mise en ligne réussie. Contrôle réel sur annona.pro : une vue de l'accueil, une des tarifs, une démo lancée et un espace « Gérant » ouverts puis relus dans la page « Abonnements » ; aucun cookie posé sur la vitrine, aucune erreur. Ces quatre unités de test restent dans les compteurs du 30 décembre. Non vérifié : un vrai abonnement payé ou refusé (aucun n'existe).
+
+  - **Contenu choisi par Orso (23 décembre, questionnaire)** : inscriptions et essais (entreprises, jours d'essai restants, offre choisie) ; abonnements et revenus (actifs, total par mois, paiements refusés) ; démos lancées par jour et par espace ; visites de la vitrine et des tarifs, avec un outil sans cookie. Accès par défaut : le super-admin existant.
+  - **Fait le 30 décembre 2026 (Claude de Théo, branche `theo/vitrine-admin`)** : page « Abonnements » du super-admin (`/admin/subscriptions`, route `/api/admin/subscriptions`) : inscriptions sur 30 jours (chiffre et courbe), essais en cours et jours restants, essais terminés sans offre, abonnements actifs, revenu par mois, paiements refusés, et une ligne par entreprise avec son état et son offre. Démos publiques écartées ; un abonnement du compte Stripe de test est montré mais jamais compté. Revenu calculé sur la grille (`plan.ts`) : une remise accordée dans Stripe ne serait pas déduite. Aucune migration.
+    - Vérifications : `tests/vitrine-admin-subscriptions.test.ts` (4 tests), inventaires de sécurité mis à jour ; types, lint et tests complets verts ; clic réel en local (1280 clair, 390 sombre, sans débordement ni erreur ; administrateur d'entreprise : API 403, page renvoyée vers `/dashboard`).
+    - Non vérifié : un vrai abonnement payé ou refusé (aucun n'existe encore ; états couverts par les tests).
+    - Constat : l'offre choisie sur `/tarifs` n'est pas enregistrée à l'inscription ; pendant l'essai, la page affiche donc « Pas encore choisie » jusqu'au passage au paiement. À enregistrer si Orso ou Théo veut suivre ce choix.
+  - **Visites et démos, fait le 30 décembre 2026 (accord de Théo du 30 décembre, branche `theo/vitrine-visites`)** : table `site_counters` (jour, type, clé, nombre), écrite par `src/domains/admin/site-counters.service.ts` : vues de l'accueil et des tarifs (`POST /api/site/visit`), démos lancées, espaces ouverts. Ni adresse IP, ni cookie, ni identifiant : pages vues, pas visiteurs uniques ; robots déclarés écartés ; seul le site en ligne compte (`VERCEL_ENV=production`), pas les postes de développement. Affichage dans la page « Abonnements », section « Site et démos ». Phrase ajoutée dans `/confidentialite`.
+    - **Schéma pris par Théo le 30 décembre** : migration `20261230100000_vitrine_admin_site_counters` **appliquée sur `annona-dev`** (`migrate deploy` par le pooler, port 5432, seule en attente ; `migrate status` à jour ; RLS active, aucun droit pour `anon` ni `authenticated`). Une table vide ajoutée, aucune donnée modifiée. **Orso : après `git pull` sur `base`, lancer `npm run db:generate`.** Schéma rendu.
+    - Vérifications : `tests/vitrine-admin-site-counters.test.ts` (4 tests) ; types, lint et 1 195 tests verts (0 échec) ; `docs:verify` vert ; navigateur en local (appel envoyé sur `/` et `/tarifs`, aucun cookie posé, page inconnue refusée, page super-admin à 1280 clair et 390 sombre sans débordement ni erreur).
+    - Limite connue : la route de visite est publique et sans limite de débit, pour ne garder aucune trace de l'adresse IP ; quelqu'un pourrait gonfler les chiffres.
+  - **Demande de Théo (18 décembre 2026)** : Orso crée un tableau de bord pour un compte admin du site vitrine et de la démo, qui sont maintenant sur le même site (VITRINE-1).
+  - Existant à réutiliser : la page super admin `/admin/demos` (état des 6 démos, « Remettre à neuf », « Tout déconnecter », DEMO-1).
+  - **Version de la branche de Théo (18 au 22 décembre 2026), gardée à la fusion du 29 décembre ; ce qui précède est plus récent :**
+    - Ancienne ligne « Qui » : Qui : Orso — définir ce que le tableau de bord doit montrer, puis le créer.
+    - **À préciser par Orso** : contenu (visites de la vitrine, démos lancées et par quel espace, demandes de contact ou d'inscription, abonnements une fois Stripe branché ?), et quel compte y a accès (super admin existant ou nouveau rôle).
+
 - [x] **AUTH-GOOGLE — Inscription des entreprises et connexion avec Google.**
 
   **Fait par : Orso et Théo.**

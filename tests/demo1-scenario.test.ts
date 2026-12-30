@@ -194,12 +194,13 @@ test("DEMO-1, lot 2 : pâtisserie, points de vente, envois, stock et gâteaux de
     const families = new Map(scenario.categories.map((category) => [category.id, category.family]));
     const familyOf = (productId: string) => families.get(products.get(productId)!.categoryId);
 
-    // LOT2-D2 et D3 : pain et pâtisserie séparés ; gros gâteaux vendus par taille, sans prix unique.
+    // LOT2-D2 et D3 : pain et pâtisserie séparés ; gros gâteaux vendus par taille, au prix à la part.
     assert.ok(scenario.categories.some((category) => category.family === "PASTRY") && scenario.categories.some((category) => category.family === "BREAD"));
     const large = scenario.products.filter((product) => product.pastryFormat === "LARGE");
     assert.equal(large.length, 4);
     for (const cake of large) {
-      assert.equal(cake.basePriceCents, null);
+      assert.ok(Number(cake.basePriceCents) > 0);
+      assert.ok(scenario.productSizes.filter((size) => size.productId === cake.id).every((size) => size.restaurantPriceCents === size.servings * Number(cake.basePriceCents)));
       assert.equal(familyOf(cake.id!), "PASTRY");
       assert.ok(scenario.productSizes.filter((size) => size.productId === cake.id).length >= 2);
     }

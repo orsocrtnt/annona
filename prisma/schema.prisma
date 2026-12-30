@@ -445,7 +445,8 @@ model Product {
   /// Unité de vente en texte libre (« pièce », « kg », « plaque de 12 »…) : PLA-04.
   unit               String
   /// Prix restaurant HT (RG-05) ; lot 2, demande 4 : vide tant que l'administrateur ne l'a pas saisi (produit
-  /// créé par le pâtissier), et alors absent du catalogue des restaurants. Gros gâteau : prix par taille (`ProductSize`).
+  /// créé par le pâtissier), et alors absent du catalogue des restaurants. Gros gâteau : prix À LA PART,
+  /// qui règle le prix des tailles (`ProductSize`) ; vide sur les gâteaux d'avant le 30 décembre 2026.
   basePriceCents     Int?          @map("base_price_cents")
   vatRateBasisPoints Int           @default(550) @map("vat_rate_basis_points")
   sortOrder          Int           @default(0) @map("sort_order")

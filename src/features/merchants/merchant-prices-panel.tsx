@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { catalogApi } from "@/features/catalog/api";
 import { useDeletePrice, useProducts, useUpsertPrice } from "@/features/catalog/hooks";
 import { fr } from "@/lib/i18n/fr";
-import { formatCents } from "@/lib/format/money";
+import { centsToInput, formatCents } from "@/lib/format/money";
 import { parseEurosToCents } from "@/lib/validations/catalog";
 
 const t = fr.merchants;
@@ -26,6 +26,8 @@ export function MerchantPricesPanel({ merchantId }: { merchantId: string }) {
   const [price, setPrice] = useState("");
   const [error, setError] = useState<string | null>(null);
   const selected = (products.data ?? []).find((product) => product.id === productId);
+
+  const perPart = selected?.pastryFormat === "LARGE";
 
   const add = (event: React.FormEvent) => {
     event.preventDefault();
@@ -63,7 +65,13 @@ export function MerchantPricesPanel({ merchantId }: { merchantId: string }) {
               <li key={row.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                 <span className="min-w-0 flex-1 truncate">{row.productName}</span>
                 <span className="text-xs text-muted-foreground line-through tabular-nums">{formatCents(row.basePriceCents)}</span>
-                <span className="font-medium tabular-nums">{formatCents(row.priceCents)}</span>
+                <span className="font-medium tabular-nums">{formatCents(row.priceCents)}{row.perPart ? ` ${fr.catalog.perPart}` : ""}</span>
+                <Button
+                  type="button" variant="ghost" size="icon-sm" aria-label={`${fr.common.edit} le prix de ${row.productName}`}
+                  onClick={() => { setProductId(row.productId); setPrice(centsToInput(row.priceCents)); setError(null); }}
+                >
+                  <Pencil />
+                </Button>
                 <Button
                   type="button" variant="ghost" size="icon-sm" aria-label={`${fr.common.delete} le prix de ${row.productName}`}
                   loading={remove.isPending && remove.variables === row.id}
@@ -82,14 +90,14 @@ export function MerchantPricesPanel({ merchantId }: { merchantId: string }) {
                 <SelectValue placeholder={t.chooseProduct} />
               </SelectTrigger>
               <SelectContent className="max-h-72">
-                {(products.data ?? []).filter((product) => product.active).map((product) => (
+                {(products.data ?? []).filter((product) => product.active && !(product.pastryFormat === "LARGE" && product.basePriceCents === null)).map((product) => (
                   <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {selected ? <p className="mt-1 text-xs text-muted-foreground">{t.basePrice(formatCents(selected.basePriceCents))}</p> : null}
+            {selected ? <p className="mt-1 text-xs text-muted-foreground">{perPart ? t.partPrice(formatCents(selected.basePriceCents)) : t.basePrice(formatCents(selected.basePriceCents))}</p> : null}
           </div>
-          <Input inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="0,95" aria-label={fr.catalog.specificPrice} className="sm:w-28" />
+          <Input inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="0,95" aria-label={perPart ? fr.catalog.partPrice : fr.catalog.specificPrice} className="sm:w-28" />
           <Button type="submit" variant="outline" loading={upsert.isPending}>{fr.catalog.addSpecificPrice}</Button>
         </form>
         {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}

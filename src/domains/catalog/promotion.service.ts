@@ -319,10 +319,12 @@ export async function createPromotion(actor: PromotionActor, input: CreatePromot
   const today = companyToday(now, await loadTimezone(db, actor.companyId));
   if (!toCalendarDate(input.endsOn)) throw new DomainRuleError(400, t.invalidDate, "INVALID_DATE");
   if (input.endsOn < today) throw new DomainRuleError(400, t.endInPast, "END_IN_PAST");
-  const product = await db.product.findFirst({ where: { id: input.productId, companyId: actor.companyId }, select: { id: true, name: true, basePriceCents: true, active: true } });
+  const product = await db.product.findFirst({ where: { id: input.productId, companyId: actor.companyId }, select: { id: true, name: true, basePriceCents: true, active: true, pastryFormat: true } });
   if (!product) throw new DomainRuleError(404, t.productNotFound, "PRODUCT_NOT_FOUND");
   // Lot 2, demande 4 : pas de promotion sur un produit qui n'a pas encore de prix restaurant.
   if (product.basePriceCents === null) throw new DomainRuleError(400, t.noBasePrice, "PRODUCT_WITHOUT_PRICE");
+  // Prix à la part : les produits à tailles restent hors promotion (lot 2, demande 10).
+  if (product.pastryFormat === "LARGE") throw new DomainRuleError(400, "Pas de promotion sur un produit à tailles.", "PRODUCT_WITH_SIZES");
   const terms = { promoPriceCents: input.promoPriceCents ?? null, discountPercent: input.discountPercent ?? null };
   if (typeof terms.promoPriceCents === "number" && terms.promoPriceCents >= product.basePriceCents) {
     throw new DomainRuleError(400, t.priceNotLower, "PROMO_PRICE_NOT_LOWER");
