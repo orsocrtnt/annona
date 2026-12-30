@@ -27,7 +27,7 @@ import { notificationChannels, type NotificationMessage } from "../src/domains/n
 import { getDriverPushAvailability } from "../src/features/driver/driver-push";
 import { driverOfflineUrls, OFFLINE_COPY_HEADER } from "../src/features/driver/driver-offline-cache";
 import { appleMapsUrl, googleMapsUrl, wazeUrl } from "../src/lib/maps/navigation-links";
-import { MOBILE_APP_ID, MOBILE_START_PATH, resolveMobileServer } from "../src/lib/native/app-config";
+import { MOBILE_APP_ID, MOBILE_START_PATH, mobileFallbackPage, resolveMobileServer } from "../src/lib/native/app-config";
 import { base64ToBlob, nativeCameraAvailable, takeNativePhoto } from "../src/lib/native/camera";
 import { watchDriverPosition, type DriverPosition, type NativeGeolocation } from "../src/lib/native/geolocation";
 import { driverLocationAllowed } from "../src/lib/native/location-policy";
@@ -79,6 +79,13 @@ test("configuration : une application hébergée, HTTPS hors réseau local, orig
   assert.throws(() => resolveMobileServer("http://app.annona.fr"), /HTTPS/);
   assert.throws(() => resolveMobileServer("https://app.annona.fr/driver"), /origine seule/);
   assert.throws(() => resolveMobileServer("pas une adresse"), /invalide/);
+});
+
+test("page « Pas de connexion » : l'adresse du site est dans la page, sans autre fichier (Android n'en sert aucun hors réseau)", () => {
+  const page = mobileFallbackPage(readFileSync("mobile/fallback.html", "utf8"), resolveMobileServer("https://annona.pro"));
+  assert.match(page, /var target = "https:\/\/annona\.pro\/login";/);
+  assert.doesNotMatch(page, /__ANNONA_SERVER_URL__|<script src=/);
+  assert.throws(() => mobileFallbackPage("<html></html>", resolveMobileServer(undefined)), /modèle/);
 });
 
 // --- Plans et Waze (LIV-04, critère 7) ----------------------------------------------------------

@@ -26,7 +26,7 @@
 - CGU-1 — Conditions générales et mentions légales du site (confirmer avec un avocat en immigration le droit d'exercer depuis les États-Unis ; plus tard, ligne téléphonique propre à Annona)
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - SEP-1 — Séparer complètement Annona de TutelLiv sur GitHub (offre Pro avant les vrais clients (site sur `annona.pro` en place et vérifié le 29 décembre))
-- MOBILE-1 — Applications iOS et Android (Capacitor) (comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — compilation iOS sur le simulateur du Mac d'Orso ; Firebase plus tard)
+- MOBILE-1 — Applications iOS et Android (Capacitor) (comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — essai iOS sur un Mac de GitHub, le Mac d'Orso étant trop juste ; Firebase plus tard)
 
 **À faire par Théo**
 
@@ -52,6 +52,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - SEP-1 : offre Pro avant les vrais clients.
 
 **Théo**
+- MOBILE-1 : essayer `outputs/annona-android.apk` sur un vrai téléphone Android.
 - FACTELEC-1 : quelles plateformes de facturation les boulangeries utilisent déjà, et l'option à 59 € par mois est-elle acceptable ?
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
@@ -63,7 +64,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - FACTELEC-1 : essai réel dans le bac à sable dès les clés posées, puis connexion du compte, envoi automatique et statuts.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
-- MOBILE-1 : lancer l'application iOS sur le simulateur, avec le feu vert d'Orso.
+- MOBILE-1 : fabriquer et ouvrir l'application iPhone sur un Mac de GitHub (le Mac d'Orso est trop juste), avec le feu vert de Théo ; Android est branché sur annona.pro et recetté.
 
 **Attente extérieure**
 - MOBILE-1 : ouverture des comptes Apple Developer et Google Play, Firebase plus tard, vrais téléphones et tablettes (y compris les écrans du lot 2).
@@ -316,7 +317,14 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **MOBILE-1 — Applications iOS et Android (Capacitor).**
 
-  **Qui : Orso — comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — compilation iOS sur le simulateur du Mac d'Orso ; Firebase plus tard.**
+  **Qui : Orso — comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — essai iOS sur un Mac de GitHub, le Mac d'Orso étant trop juste ; Firebase plus tard.**
+
+  - **30 décembre 2026 (Claude de Théo, branche `theo/mobile-android-annona-pro`) : application Android branchée sur https://annona.pro et recettée**, sur un téléphone virtuel Pixel 7, Android 16 (`annona-recette`). APK d'essai : `outputs/annona-android.apk` (poste de Théo, hors Git, non signé pour Google Play).
+    - Trois défauts trouvés et corrigés : (1) ouverte sans réseau, l'application affichait « Pas de connexion », puis ouvrait Chrome sur `https://localhost` au retour du réseau ; l'adresse est maintenant dans la page (`mobile/fallback.html`) ; (2) session perdue si l'application était fermée dans les 30 s après la connexion (`MainActivity.java`) ; (3) heure et batterie parfois en blanc sur blanc (thème clair forcé).
+    - Vérifié sur l'APK final : `ANNONA_RECETTE_URL=https://annona.pro npm run mobile:recette` réussi (critère 1 : commande recopiée en 6 s ; position du livreur reçue en 10 s ; critère 7 : Google Maps ouvert en 2 appuis ; critère 8 : « Livré » hors réseau, rechargement, synchronisation), 0 erreur JavaScript, entreprise d'essai `E2E-AND` supprimée. Retour du réseau, téléphone clair et sombre, bouton retour, session gardée (2 essais), page de connexion Google ouverte dans Chrome.
+    - Tour en lecture seule des six espaces (client, livreur, production, atelier, vente, gérant), une quarantaine d'écrans : tous s'ouvrent, aucun débordement, aucune erreur (fait sur les deux premières versions compilées du jour).
+    - Constats laissés, zone DA-1 d'Orso : icône et écran de lancement encore à l'ancien « A » brun, page « Pas de connexion » encore verte ; Catalogue du gérant sur téléphone : noms des catégories écrasés (« P a. »).
+    - Non vérifié : vrai téléphone avec cette version, photo d'un problème, connexion Google jusqu'au bout sur annona.pro, Waze, notifications (Firebase absent), iPhone.
 
   - 16 novembre 2026, décisions d'Orso : comptes **Apple Developer** et **Google Play** ouverts par **Orso** ; projet **Firebase** reporté ; **simulateur iPhone** téléchargé sur le Mac d'Orso (`xcodebuild -downloadPlatform iOS`) pour compiler l'application iOS et essayer la connexion Google et le menu de navigation sans attendre le compte Apple. Un compte de chaque suffit pour plusieurs applications (même nom de vendeur pour toutes) ; Google Play impose aux comptes personnels récents 14 jours de test fermé avec au moins 12 testeurs avant publication, pas aux comptes organisation.
   - 16 novembre 2026 (Claude d'Orso, sur son Mac) : simulateur iOS 26.5 installé (`xcodebuild -downloadPlatform iOS -architectureVariant arm64`, environ 8 Go). `CAPACITOR_SERVER_URL=http://localhost:3000 npm run mobile:build:ios` → **BUILD SUCCEEDED**, première compilation iOS de bout en bout. L'application compilée déclare bien `fr.annona.app` et charge `http://localhost:3000`. Le `cap sync ios` a ajouté `@capacitor/browser` à `ios/App/CapApp-SPM/Package.swift` : il manquait depuis la PR #32 (Théo sous Windows ne peut pas lancer `cap sync ios`). Le simulateur iPhone 17 a démarré, puis il a été arrêté avant l'installation à la demande d'Orso, qui avait besoin de son processeur. **Non vérifié** : lancement de l'application, connexion Google, menu « Comment y aller ? » avec Plans. `docs/MOBILE.md` mis à jour.
