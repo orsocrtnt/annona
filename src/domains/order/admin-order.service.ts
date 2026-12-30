@@ -465,6 +465,15 @@ export async function correctAdminOrder(
         afterLines.push({ productId: line.productId, quantityOrdered: line.quantity, quantityDelivered });
       }
     }
+    // BOU-05 : la ligne qui restait à préparer est retirée, tout le reste est coché : la commande est préparée.
+    let status = order.status;
+    if (order.status === "LOCKED") {
+      const remaining = await tx.orderLine.findMany({ where: { companyId: actor.companyId, orderId }, select: { preparedAt: true } });
+      if (remaining.length > 0 && remaining.every((line) => line.preparedAt)) {
+        status = "PREPARED";
+        await tx.order.update({ where: { id: orderId }, data: { status, preparedAt: now } });
+      }
+    }
     // AUDIT-MVP (I4) : une ligne ajoutée après le verrouillage reçoit aussi son taux de TVA et son nom figés.
     if (frozen) await freezeLineVatAndName(tx, actor.companyId, [orderId]);
     await writeOrderAudit(tx, {
@@ -474,7 +483,7 @@ export async function correctAdminOrder(
       action: "ADMIN_CORRECTION",
       before: { status: order.status, lines: snapshot(existing, names) },
       after: {
-        status: order.status,
+        status,
         lines: snapshot(afterLines, names),
         afterCutoff: isAfterCutoff(order, company, now),
         note: input.note ?? null,

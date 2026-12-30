@@ -818,6 +818,9 @@ model OrderLine {
   quantityOrdered      Int          @map("quantity_ordered")
   /// Quantité réellement livrée (après manquant signalé) ; vide tant que non préparée.
   quantityDelivered    Int?         @map("quantity_delivered")
+  /// BOU-05 : l'espace de production (Production ou Atelier) a coché « préparée » ; vide sinon, et sur les commandes
+  /// préparées avant le 30 décembre 2026 (leur statut suffit).
+  preparedAt           DateTime?    @map("prepared_at")
   /// Prix unitaire HT figé au verrouillage (RG-05) ; vide avant.
   unitPriceFrozenCents Int?         @map("unit_price_frozen_cents")
   /// AUDIT-MVP (I4) : taux de TVA et nom du produit figés au verrouillage, comme le prix ; vides avant (et sur

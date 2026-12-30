@@ -4,16 +4,16 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**57 tâches terminées sur 65 — 88 %**
+**58 tâches terminées sur 65 — 89 %**
 
-`██████████████████░░` · 8 tâches restantes
+`██████████████████░░` · 7 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
-| Fait | **32** : AUTH-GOOGLE, SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **35** : VITRINE-ADMIN, AUTH-GOOGLE, CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **6** : STRIPE-1, FACTELEC-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **1** : LOT2-SUITES |
+| Fait | **32** : AUTH-GOOGLE, SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **36** : LOT2-SUITES, VITRINE-ADMIN, AUTH-GOOGLE, CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
+| À faire | **6** : STRIPE-1, FACTELEC-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **0** : — |
 
 **À faire par Claude**
 
@@ -30,7 +30,7 @@
 
 **À faire par Théo**
 
-- LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock) (accord pour fusionner le prix à la part, et pour la colonne de la case « préparée » par espace ; Claude — ensuite la coder)
+- Rien pour l'instant
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
 <!-- TODO_PROGRESS_END -->
@@ -47,12 +47,13 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - AUDIT-MVP : secret `PREPROD_CRON_SECRET` dans l'environnement GitHub `preproduction` (valeur à demander à Théo).
 - Comptes de démo : mettre le mot de passe actuel (à demander à Théo) dans ta copie de `outputs/comptes-demo.json`, qui date du 10 novembre ; la recette visuelle de DA-1 en dépend.
 - MOBILE-1 : ouvrir les comptes Apple Developer et Google Play.
+- Pour info (30 décembre, Claude de Théo) : lancer `npm run db:generate` après `git pull` (table `site_counters`, colonne `order_lines.prepared_at`, toutes deux déjà sur `annona-dev`). Prix à la part : un produit à tailles peut désormais avoir un prix de base, qui est son prix à la part.
 - FACTELEC-1 : créer le compte gratuit Super PDP et les deux applications de test, coller les quatre clés dans `.env.local`, donner l'accord pour la migration.
 - SEP-1 : offre Pro avant les vrais clients.
 
 **Théo**
 - FACTELEC-1 : quelles plateformes de facturation les boulangeries utilisent déjà, et l'option à 59 € par mois est-elle acceptable ?
-- LOT2-SUITES : accord pour fusionner le prix à la part, et pour ajouter une colonne (case « préparée » par espace).
+- Accord pour fusionner la PR de la case « préparée » par espace (LOT2-SUITES, codée et vérifiée ; la colonne est déjà dans la base).
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
   - `contact@annona.pro` affiché sur la vitrine (CGU-1), vérifié en ligne le 29 décembre.
@@ -62,12 +63,11 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - STRIPE-1 : une fois les variables posées sur Vercel, contrôle du site puis paiement réel vérifié avec Orso (paiement toujours fermé).
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - FACTELEC-1 : essai réel dans le bac à sable dès les clés posées, puis connexion du compte, envoi automatique et statuts.
-- LOT2-SUITES : coder la case « préparée » par espace, après l'accord de Théo sur la colonne.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
 - MOBILE-1 : lancer l'application iOS sur le simulateur, avec le feu vert d'Orso.
 
 **Attente extérieure**
-- MOBILE-1 : ouverture des comptes Apple Developer et Google Play, Firebase plus tard, vrais téléphones.
+- MOBILE-1 : ouverture des comptes Apple Developer et Google Play, Firebase plus tard, vrais téléphones et tablettes (y compris les écrans du lot 2).
 - Avant le premier client : base de production séparée de `annona-dev`.
 - Après les premiers clients : vrais temps de route et réglage des estimations de tournée (suite de DISPATCH-OPTIM).
 
@@ -348,35 +348,3 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   AUTH-GOOGLE (13 novembre 2026, pour Théo, sa zone) : le bouton « Continuer avec Google » est masqué dans les applications (`isNativeApp()`, `src/features/auth/google-button.tsx`) car Google refuse sa page de connexion dans la vue web de Capacitor. Version appli à faire : ouvrir Google dans le navigateur du système (`@capacitor/browser`), revenir dans l'application par un lien profond vers `/auth/callback`, ajouter ce lien aux Redirect URLs Supabase.
   Douteux : Apple peut refuser une application qui charge un site (règle 4.2 ; les fonctions natives sont l'argument) ; `getPhoto` déprécié dans l'extension caméra 8 ; sur Android, « Plans » ouvre la carte web d'Apple ; la table `driver_push_subscriptions` porte aussi les jetons des clients ; copie hors réseau non essayée sur un build de production.
   11 novembre 2026, machine Windows de Théo : JDK Temurin 21 et SDK Android en ligne de commande (plateforme 36, build-tools 36, platform-tools) installés dans `%LOCALAPPDATA%` (`AnnonaTools/jdk-21`, `Android/Sdk`), licences du SDK acceptées ; `android/local.properties` pointe sur ce SDK (fichier ignoré par git). Premier `gradlew assembleDebug` en échec attendu : `capacitor-cordova-android-plugins/cordova.variables.gradle` absent, il faut d'abord `npx cap sync android`. Reste (Claude, sur la machine de Théo) : `cap sync`, APK de test, essai sur émulateur ou téléphone ; notifications natives inactives sans Firebase.
-
-- [ ] **LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock).**
-
-  **Qui : Théo — accord pour fusionner le prix à la part, et pour la colonne de la case « préparée » par espace ; Claude — ensuite la coder.**
-
-  - Regroupe ce que la recette du 19 novembre et la relecture d'Orso ont laissé de côté (tâches LOT2-D1 à D10 closes le 23 décembre) :
-    - le super-admin ne crée pas de point de vente et ne voit pas le stock (prévu par le tableau des droits du document) ;
-    - prix restaurant personnalisé par client pour une taille de gâteau ;
-    - une clôture d'un jour passé non clôturé se calcule sur le stock actuel ;
-    - `scryptSync` bloque le serveur quelques millisecondes ;
-    - la case « préparée » de la production porte sur toute une commande mixte (décision produit, à voir avec Théo) ;
-    - le nom et le téléphone des particuliers (commandes de gâteaux) sont dans la copie des données et supprimés 3 mois après la fin d'un abonnement (STRIPE-1, suppression encore coupée) ; aucune durée n'est décidée tant que l'abonnement court ;
-    - la génération des commandes récurrentes : prix et format revérifiés depuis AUDIT-MVP (B2), à confirmer ;
-    - les trois parties du total à produire de l'atelier ne sont pas séparées à l'écran.
-  - Non essayé : vrais téléphones et tablettes, application Android avec ces écrans.
-  - **Fait le 30 décembre 2026 (Claude de Théo, branche `theo/lot2-suites`)** :
-    - Super-admin (PLA-02) : carte « Points de vente » dans la fiche entreprise : liste, création (mêmes règles que l'administrateur, option « Points de vente et stock » exigée, journalisée dans l'entreprise) et stock. Routes `/api/admin/companies/[id]/shops` et `/stock`. Première écriture de la plateforme dans les données d'une entreprise : exception déclarée dans `tests/admin01-no-impersonation.test.ts`, d'après le tableau des droits du lot 2. L'accès Vente reste créé par l'administrateur : la plateforme ne crée pas de compte d'entreprise (ADMIN-1), alors que le tableau des droits le prévoit.
-    - Clôture (demande 7) : un jour oublié se clôture tant qu'aucun jour suivant ne l'est (stock alors juste) ; sinon refus 409, ses ventes sont déjà comptées dans le jour suivant.
-    - Total à produire (demande 2) : « Clients · Points de vente · Particuliers » sous chaque produit ; une partie vide n'est pas affichée. Les gâteaux des particuliers ne sont plus comptés avec les points de vente.
-    - Code responsable : `scrypt` asynchrone, le serveur n'est plus bloqué.
-    - Commandes récurrentes : prix et format bien revérifiés à la génération (code relu, test AUDIT-MVP B2 vert) ; rien à changer.
-    - Vérifications : `tests/lot2-suites.test.ts` (6 tests) ; types, lint et tests complets verts ; clic réel en local (création d'un point de vente par le super-admin dans l'entreprise de test, visible par son administrateur ; 403 pour un administrateur sur ces routes ; totaux de la production et de l'atelier, 1280 et 390 px). Données de test laissées : `test-theo-tournée` et `test-theo-boutique-…` dans `test-theo-inscription-1`.
-    - Non vérifié au clic : le refus de clôture (l'écran ne propose que le jour même ; couvert par les tests), le stock rempli vu par le super-admin, les trois parties réunies sur un même produit.
-  - **Décisions de Théo (30 décembre 2026)** :
-    - prix à la part : le gérant saisit un prix à la part par gâteau, valable pour tous, et peut en fixer un autre sur la fiche d'un client (fraisier à 5 €, 4,50 € pour Dupont) ;
-    - coordonnées des particuliers : gardées comme aujourd'hui, pendant l'abonnement puis 3 mois ;
-    - case « préparée » : « comme tu as dit », compris comme une case par espace de production ; à confirmer avec l'accord sur la colonne.
-  - **Prix à la part, codé le 30 décembre 2026 (Claude de Théo, branche `theo/prix-a-la-part`), sans migration** : le prix de base d'un produit à tailles est son prix à la part ; le prix de chaque taille en est tiré (parts × prix). Le prix spécifique d'un client (RG-05) est aussi à la part. Appliqué au catalogue du client, à la commande et aux lignes ajoutées par le gérant, puis figé sur la ligne comme avant. Fiche client : bouton « Modifier » sur chaque prix spécifique.
-    - Remplace la règle « pas de prix de base sur un produit à tailles » (relecture d'Orso du 19 novembre) ; son risque reste couvert, le verrouillage ne fige que les lignes sans taille. Les gâteaux existants gardent leurs prix par taille tant qu'aucun prix à la part n'est saisi. Changer un produit de format retire ses prix de client et, sans nouveau prix, le remet « à saisir ». Toujours pas de promotion sur un produit à tailles. Démo publique passée au prix à la part.
-    - Vérifications : `tests/lot2-prix-a-la-part.test.ts` (5 tests) ; types, lint et 1 200 tests verts (0 échec) ; navigateur en local avec `demo-admin` et un client : 5 € donne 20 € le 4 parts et 50 € le 10 parts, 4,50 € donne 18 € et 45 € pour ce client seulement ; 390 px sans débordement. Produit de test `test-theo-fraisier-2969` laissé désactivé dans « Boulangerie Démo Annona », ses prix de client retirés.
-    - Non vérifié au clic : commande puis facture au prix à la part (couvert par les tests pour la commande).
-  - **Reste : case « préparée » par espace.** Demande une colonne vide sur `order_lines` (heure de préparation de la ligne) : un manquant signalé remplit déjà la quantité livrée, elle ne dit donc pas si l'espace a fini. Aujourd'hui l'atelier ne peut pas cocher du tout.

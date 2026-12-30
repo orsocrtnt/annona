@@ -212,7 +212,7 @@ test("BOU-1 isolation : le boulanger de B ne voit ni ne modifie rien de A (404)"
   assert.equal(rows(tables, "orderLine", { id: "l1" })[0]!.quantityDelivered, null);
 });
 
-test("BOU-1 droits : routes réservées au boulanger ; il ne modifie ni prix ni commandes ; client et livreur refusés", () => {
+test("BOU-1 droits : routes réservées aux espaces de production ; il ne modifie ni prix ni commandes ; client et livreur refusés", () => {
   const root = "src/app/api/production";
   const files = readdirSync(root, { recursive: true }).map(String).filter((entry) => entry.endsWith("route.ts"));
   assert.equal(files.length, 3);
@@ -220,10 +220,10 @@ test("BOU-1 droits : routes réservées au boulanger ; il ne modifie ni prix ni 
     const source = readFileSync(join(root, file), "utf8");
     const parts = source.split(/export async function (GET|POST|PATCH|PUT|DELETE)/);
     for (let index = 1; index < parts.length; index += 2) {
-      const permission = parts[index] === "GET" ? "production:read" : "production:update";
-      // Lot 2, demande 2 : le pâtissier lit aussi la production (limitée à la pâtisserie) ; seul le boulanger l'écrit.
-      const roles = parts[index] === "GET" ? `"BAKER", "PASTRY_CHEF"` : `"BAKER"`;
-      assert.ok(parts[index + 1]!.includes(`requireCompanyRole([${roles}], "${permission}")`), `${file} ${parts[index]}`);
+      // Décision de Théo (30 décembre 2026) : l'Atelier écrit aussi, chaque espace pour ses produits seulement.
+      const write = parts[index] !== "GET";
+      assert.ok(parts[index + 1]!.includes(write ? "requireProductionSpace()" : `requireCompanyRole(["BAKER", "PASTRY_CHEF"], "production:read")`), `${file} ${parts[index]}`);
+      if (write) assert.ok(parts[index + 1]!.includes("guard.actor.family)"), `${file} : limité à la famille de l'espace`);
     }
     assert.equal(/getCompanyId|companyId\s*:\s*(body|input)|searchParams\.get\("companyId"\)/.test(source), false, `${file} : entreprise lue hors session`);
   }

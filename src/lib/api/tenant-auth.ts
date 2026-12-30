@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAuth, requireMerchantRole } from "@/lib/api/auth-guard";
 import type { PermissionSlug } from "@/lib/permissions/rbac";
 import { optionDenial } from "@/lib/permissions/plan-access";
-import type { SystemRole } from "@prisma/client";
+import type { ProductFamily, SystemRole } from "@prisma/client";
 import type { UserWithRole } from "@/types";
 
 /**
@@ -66,6 +66,19 @@ export async function requireCompanyRole(roles: readonly SystemRole[], permissio
   const locked = planGuard(user, permission);
   if (locked) return locked;
   return { actor: { user, permissions, companyId: user.companyId } };
+}
+
+/**
+ * BOU-05, BOU-06 : écriture d'un espace de production (case « préparée », manquant), limitée à sa famille de produits.
+ * La Production doit avoir `production:update`. L'Atelier écrit par son rôle : ce droit n'est pas dans ses permissions
+ * en base (décision du 30 décembre 2026 : une colonne ajoutée, aucun droit changé).
+ */
+export async function requireProductionSpace(): Promise<Guarded<CompanyActor & { family: ProductFamily }>> {
+  const guard = await requireCompanyRole(["BAKER", "PASTRY_CHEF"], "production:read");
+  if ("error" in guard) return guard;
+  const atelier = guard.actor.user.role.systemRole === "PASTRY_CHEF";
+  if (!atelier && !guard.actor.permissions.includes("production:update")) return { error: json("Accès refusé", 403) };
+  return { actor: { ...guard.actor, family: atelier ? "PASTRY" : "BREAD" } };
 }
 
 /** Utilisateur de l'entreprise ayant la permission (lecture partagée, ex. photo d'un produit). */

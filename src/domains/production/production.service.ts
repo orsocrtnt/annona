@@ -7,7 +7,8 @@
  * - Bon de préparation par client (BOU-02) et regroupement par tournée dans l'ordre de chargement
  *   (BOU-03) : ordre inverse de livraison, le dernier arrêt au fond du véhicule.
  * - « Préparée » (BOU-05) : LOCKED → PREPARED ; la quantité livrée prend la quantité commandée
- *   quand aucun manquant n'a été signalé. Annulable (PREPARED → LOCKED) en cas d'erreur.
+ *   quand aucun manquant n'a été signalé. Annulable (PREPARED → LOCKED) en cas d'erreur. Une case par espace
+ *   (Production, Atelier) : la commande est PREPARED quand les deux ont coché.
  * - Manquant (BOU-06) : `quantityDelivered` réduit, jamais au-dessus de la commande, journalisé et
  *   visible par l'administrateur ; la facture portera sur cette quantité (RG-06).
  * Le boulanger ne modifie ni les prix ni les commandes autrement (droits vérifiés par les routes).
@@ -33,7 +34,7 @@ import { fr } from "@/lib/i18n/fr";
 
 export type ProductionDb = Pick<
   PrismaClient,
-  "merchant" | "slot" | "product" | "productSize" | "category" | "order" | "orderLine" | "round" | "stop" | "auditLog" | "$transaction"
+  "merchant" | "slot" | "product" | "productSize" | "category" | "order" | "orderLine" | "round" | "stop" | "auditLog" | "user" | "$transaction"
 > & { cakeOrder?: Pick<PrismaClient["cakeOrder"], "findMany"> };
 
 interface DetailLine {
@@ -320,7 +321,7 @@ export async function getProductionDay(
   });
   const allLines = await db.orderLine.findMany({
     where: { companyId, orderId: { in: allOrders.map((order) => order.id) } },
-    select: { id: true, orderId: true, productId: true, quantityOrdered: true, quantityDelivered: true, sizeId: true, inscription: true, cakeOrderId: true, note: true },
+    select: { id: true, orderId: true, productId: true, quantityOrdered: true, quantityDelivered: true, sizeId: true, inscription: true, cakeOrderId: true, note: true, preparedAt: true },
   });
   const [allProducts, categories] = await Promise.all([
     db.product.findMany({
@@ -406,7 +407,8 @@ export async function getProductionDay(
     const slot = slotById.get(order.slotId);
     const stop = stopByOrder.get(order.id);
     const round = stop ? roundById.get(stop.roundId) : undefined;
-    const own = lines
+    const orderPrepared = order.status === "PREPARED" || order.status === "DELIVERED";
+    const ownRows = lines
       .filter((line) => line.orderId === order.id)
       .map((line) => {
         const product = productById.get(line.productId);
@@ -422,10 +424,13 @@ export async function getProductionDay(
           quantityOrdered: line.quantityOrdered,
           quantityDelivered: line.quantityDelivered,
           detail: detailOf(line),
+          preparedAt: line.preparedAt ?? null,
         };
       })
-      .sort((a, b) => a.categoryOrder - b.categoryOrder || a.productOrder - b.productOrder || a.name.localeCompare(b.name, "fr"))
-      .map((line) => ({
+      .sort((a, b) => a.categoryOrder - b.categoryOrder || a.productOrder - b.productOrder || a.name.localeCompare(b.name, "fr"));
+    // BOU-05 : une case par espace ; ce bon ne contient que les lignes de l'espace qui lit.
+    const prepared = orderPrepared || (ownRows.length > 0 && ownRows.every((line) => line.preparedAt));
+    const own = ownRows.map((line) => ({
         lineId: line.lineId,
         productId: line.productId,
         name: line.name,
@@ -440,7 +445,8 @@ export async function getProductionDay(
       reference: order.reference,
       notes: order.notes?.trim() || null,
       status: order.status,
-      prepared: order.status === "PREPARED" || order.status === "DELIVERED",
+      prepared,
+      waitingOtherSpace: prepared && !orderPrepared,
       merchant: {
         name: merchant ? merchant.tradeName || merchant.name : "",
         address: merchant?.address ?? "",
@@ -497,33 +503,76 @@ export async function getProductionDay(
 // Écritures du boulanger (BOU-05, BOU-06)
 // ---------------------------------------------------------------------------
 
-/** BOU-05 : coche ou décoche « préparée ». Sans effet si la commande est déjà dans l'état voulu. */
-export async function setOrderPrepared(actor: BakerActor, orderId: string, prepared: boolean, now = new Date(), db: ProductionDb = prisma) {
+/** Famille de produits de chaque ligne (BREAD : Production ; PASTRY : Atelier). */
+async function lineFamilies(tx: Pick<ProductionDb, "product" | "category">, companyId: string, productIds: readonly string[]) {
+  const products = await tx.product.findMany({ where: { companyId, id: { in: [...new Set(productIds)] } }, select: { id: true, categoryId: true } });
+  const categories = await tx.category.findMany({
+    where: { companyId, id: { in: [...new Set(products.map((product) => product.categoryId))] } },
+    select: { id: true, family: true },
+  });
+  const familyOf = new Map(categories.map((category) => [category.id, category.family]));
+  return new Map<string, ProductFamily>(products.map((product) => [product.id, familyOf.get(product.categoryId) ?? "BREAD"]));
+}
+
+/** Un compte actif tient-il cet espace ? Sinon personne n'y coche, et l'autre espace répond de toute la commande. */
+async function spaceIsStaffed(tx: Pick<ProductionDb, "user">, companyId: string, family: ProductFamily) {
+  const users = await tx.user.findMany({ where: { companyId, status: "ACTIVE" }, select: { role: { select: { systemRole: true } } } });
+  return users.some((user) => user.role.systemRole === (family === "PASTRY" ? "PASTRY_CHEF" : "BAKER"));
+}
+
+/**
+ * BOU-05 : coche ou décoche « préparée ». Sans effet si c'est déjà l'état voulu.
+ * Une case par espace de production (décision de Théo, 30 décembre 2026) : `family` ne coche que les lignes de cet
+ * espace ; la commande passe PREPARED quand toutes ses lignes sont cochées, et redevient LOCKED dès qu'un espace décoche.
+ */
+export async function setOrderPrepared(
+  actor: BakerActor,
+  orderId: string,
+  prepared: boolean,
+  now = new Date(),
+  db: ProductionDb = prisma,
+  family?: ProductFamily
+) {
   return db.$transaction(async (tx) => {
+    // Écriture d'abord : elle verrouille la commande, deux espaces qui cochent ensemble passent l'un après l'autre.
+    await tx.order.updateMany({ where: { id: orderId, companyId: actor.companyId, status: { in: [...BAKER_WRITABLE] } }, data: { updatedAt: now } });
     const order = await tx.order.findFirst({ where: { id: orderId, companyId: actor.companyId } });
     if (!order) throw new DomainRuleError(404, t.errors.notFound, "ORDER_NOT_FOUND");
-    if (!BAKER_WRITABLE.includes(order.status)) throw new DomainRuleError(409, t.errors.notLocked, "ORDER_NOT_LOCKED");
-    const target: OrderStatus = prepared ? "PREPARED" : "LOCKED";
-    if (order.status === target) return { orderId, status: target };
     const lines = await tx.orderLine.findMany({ where: { companyId: actor.companyId, orderId } });
-    for (const line of lines) {
+    const families = family ? await lineFamilies(tx, actor.companyId, lines.map((line) => line.productId)) : null;
+    let own = families ? lines.filter((line) => (families.get(line.productId) ?? "BREAD") === family) : lines;
+    if (family && own.length === 0) throw new DomainRuleError(404, t.errors.notFound, "ORDER_NOT_FOUND");
+    if (!BAKER_WRITABLE.includes(order.status)) throw new DomainRuleError(409, t.errors.notLocked, "ORDER_NOT_LOCKED");
+    const shared = own.length < lines.length;
+    if (shared && !(await spaceIsStaffed(tx, actor.companyId, family === "PASTRY" ? "BREAD" : "PASTRY"))) own = lines;
+    const others = lines.filter((line) => !own.includes(line));
+
+    const done = (line: { preparedAt?: Date | null }) => order.status === "PREPARED" || Boolean(line.preparedAt);
+    if (own.every((line) => done(line) === prepared)) return { orderId, status: order.status };
+    for (const line of own) {
+      if (done(line) === prepared) continue;
       // Préparée : la quantité livrée est la quantité commandée, sauf manquant déjà signalé.
-      if (prepared && line.quantityDelivered === null) {
-        await tx.orderLine.update({ where: { id: line.id }, data: { quantityDelivered: line.quantityOrdered } });
-      }
       // Décochée : on revient à « non préparée », les manquants signalés restent.
-      if (!prepared && line.quantityDelivered === line.quantityOrdered) {
-        await tx.orderLine.update({ where: { id: line.id }, data: { quantityDelivered: null } });
+      const quantityDelivered = prepared
+        ? line.quantityDelivered ?? line.quantityOrdered
+        : line.quantityDelivered === line.quantityOrdered ? null : line.quantityDelivered;
+      await tx.orderLine.update({ where: { id: line.id }, data: { quantityDelivered, preparedAt: prepared ? now : null } });
+    }
+    // L'autre espace garde sa case, même si la commande a été préparée avant l'arrivée des cases par espace.
+    if (!prepared && order.status === "PREPARED") {
+      for (const line of others.filter((other) => !other.preparedAt)) {
+        await tx.orderLine.update({ where: { id: line.id }, data: { preparedAt: order.preparedAt ?? now } });
       }
     }
-    await tx.order.update({ where: { id: orderId }, data: { status: target, preparedAt: prepared ? now : null } });
+    const target: OrderStatus = prepared && others.every(done) ? "PREPARED" : "LOCKED";
+    await tx.order.update({ where: { id: orderId }, data: { status: target, preparedAt: target === "PREPARED" ? now : null } });
     await writeOrderAudit(tx, {
       companyId: actor.companyId,
       actorId: actor.userId,
       orderId,
       action: prepared ? "PREPARED" : "UNPREPARED",
       before: { status: order.status },
-      after: { status: target },
+      after: { status: target, ...(others.length > 0 ? { space: family } : {}) },
       at: now,
     });
     return { orderId, status: target };
@@ -534,13 +583,17 @@ export async function setOrderPrepared(actor: BakerActor, orderId: string, prepa
  * BOU-06 : quantité réellement livrée d'une ligne (0 = manquant total), entre 0 et la quantité
  * commandée. Journalisé (avant / après) et visible par l'administrateur ; RG-06 pour la facture.
  */
-export async function reportShortage(actor: BakerActor, lineId: string, quantityDelivered: number, now = new Date(), db: ProductionDb = prisma) {
+export async function reportShortage(actor: BakerActor, lineId: string, quantityDelivered: number, now = new Date(), db: ProductionDb = prisma, family?: ProductFamily) {
   if (!Number.isInteger(quantityDelivered) || quantityDelivered < 0) {
     throw new DomainRuleError(400, t.errors.quantityAboveOrdered, "INVALID_QUANTITY");
   }
   return db.$transaction(async (tx) => {
     const line = await tx.orderLine.findFirst({ where: { id: lineId, companyId: actor.companyId } });
     if (!line) throw new DomainRuleError(404, t.errors.notFound, "LINE_NOT_FOUND");
+    // Chaque espace signale les manquants de ses produits seulement.
+    if (family && (await lineFamilies(tx, actor.companyId, [line.productId])).get(line.productId) !== family) {
+      throw new DomainRuleError(404, t.errors.notFound, "LINE_NOT_FOUND");
+    }
     const order = await tx.order.findFirst({ where: { id: line.orderId, companyId: actor.companyId } });
     if (!order) throw new DomainRuleError(404, t.errors.notFound, "ORDER_NOT_FOUND");
     if (!BAKER_WRITABLE.includes(order.status)) throw new DomainRuleError(409, t.errors.notLocked, "ORDER_NOT_LOCKED");
