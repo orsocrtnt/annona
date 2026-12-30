@@ -13,7 +13,7 @@
 | | Orso | Théo |
 |---|---|---|
 | Fait | **32** : AUTH-GOOGLE, SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **34** : AUTH-GOOGLE, CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **5** : STRIPE-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **0** : — |
+| À faire | **5** : STRIPE-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **1** : LOT2-SUITES |
 
 **À faire par Claude**
 
@@ -30,11 +30,7 @@
 
 **À faire par Théo**
 
-- Rien pour l'instant
-
-**À classer**
-
-- LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock)
+- LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock) (trois décisions ci-dessous ; Claude — ensuite les coder)
 
 _Une tâche faite à deux compte pour chacun. Chaque tâche ouverte est classée selon qui doit agir ensuite. Cette jauge compte les tâches closes, sans pondération de leur taille. Recalcul et synchronisation des copies : `npm run todo:progress`, automatiquement avant `npm run docs:verify`._
 <!-- TODO_PROGRESS_END -->
@@ -346,7 +342,7 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock).**
 
-  **Qui : Théo (trois décisions ci-dessous) ; Claude — ensuite les coder.**
+  **Qui : Théo — trois décisions ci-dessous ; Claude — ensuite les coder.**
 
   - Regroupe ce que la recette du 19 novembre et la relecture d'Orso ont laissé de côté (tâches LOT2-D1 à D10 closes le 23 décembre) :
     - le super-admin ne crée pas de point de vente et ne voit pas le stock (prévu par le tableau des droits du document) ;
