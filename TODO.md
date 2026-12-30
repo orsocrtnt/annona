@@ -53,7 +53,6 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 
 **Théo**
 - FACTELEC-1 : quelles plateformes de facturation les boulangeries utilisent déjà, et l'option à 59 € par mois est-elle acceptable ?
-- Accord pour fusionner la PR de la case « préparée » par espace (LOT2-SUITES, codée et vérifiée ; la colonne est déjà dans la base).
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
   - `contact@annona.pro` affiché sur la vitrine (CGU-1), vérifié en ligne le 29 décembre.
