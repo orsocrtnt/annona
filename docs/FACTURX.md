@@ -142,6 +142,7 @@ Plateforme choisie par Orso le 30 décembre 2026 : **Super PDP** (API `v1.beta`,
 | `src/domains/invoice/facturx/facturx-transmission.ts` | envoi d'une facture : SIREN du client, annuaire, contrôle officiel, dépôt |
 | `src/domains/invoice/facturx/transmission-state.ts` | état affiché, déduit des événements de la plateforme |
 | `src/lib/einvoicing/superpdp-client.ts` | client HTTP Super PDP |
+| `scripts/einvoicing/sandbox-send.ts` | essai réel dans le bac à sable : `npm run superpdp:essai` |
 
 Règles :
 
