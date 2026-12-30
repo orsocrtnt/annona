@@ -15,13 +15,14 @@ import { ANNONA_STRIPE_ACCOUNT, stripeKeyAccount, syncCatalog } from "./catalog"
 class Stop extends Error {}
 
 async function ask(question: string, hidden = false): Promise<string> {
-  process.stdout.write(question);
-  // Saisie cachée : ce que le terminal renverrait à l'écran est jeté.
+  // Saisie cachée : ce que le terminal renverrait à l'écran est jeté, la question est donc écrite à part.
+  if (hidden) process.stdout.write(question);
   const output = hidden ? new Writable({ write: (_chunk, _encoding, done) => done() }) : process.stdout;
   const prompt = createInterface({ input: process.stdin, output, terminal: true, historySize: 0 });
   prompt.on("SIGINT", () => process.exit(130));
   try {
-    return (await prompt.question("")).trim();
+    // Une question vide ferait effacer la ligne déjà écrite : la question visible passe par `question`.
+    return (await prompt.question(hidden ? "" : question)).trim();
   } finally {
     prompt.close();
     if (hidden) process.stdout.write("\n");
