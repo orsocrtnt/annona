@@ -65,7 +65,7 @@ Les données du modèle suffisent pour EN 16931 dès que l'entreprise a saisi se
 | Moyen de paiement (BG-16) | facultatif ; BR-61 si virement | absent | IBAN/BIC facultatifs |
 | Motif d'exonération (BT-120) | BR-E-10 | absent | `settings.einvoicing.vatExemptionReason` |
 | Nom et adresse acheteur (BG-7, BG-8) | BR-07, BR-10, BR-11 | nom, adresse de livraison par défaut | identité de facturation du client |
-| SIREN acheteur (BT-47) | requis par la réforme FR en B2B domestique | absent | identité de facturation du client (avertissement si absent) |
+| SIREN acheteur (BT-47) | requis par la réforme FR en B2B domestique | absent | identité de facturation du client (avertissement au téléchargement, bloquant à l'envoi) |
 
 Choix technique : ces données vont dans le JSON `Company.settings.einvoicing` et `User.settings.invoiceIdentity`, validées par Zod, **sans migration**. Raison : une migration non appliquée ferait échouer toute requête Prisma sur `Company` dès la fusion du code. Une migration vers des colonnes dédiées reste possible plus tard.
 
@@ -112,7 +112,7 @@ Un refus renvoie `422` en texte brut : liste des données manquantes côté back
 
 ## 4. Limites — ce qui n'est PAS garanti
 
-- **Pas de validation XSD ni Schematron officielle.** Les XSD Factur-X et le Schematron EN 16931 ne sont pas embarqués dans le dépôt. Avant toute mise en service : valider plusieurs factures réelles de recette avec Mustang (`mustangproject`, commande `--action validate`) ou le validateur FNFE-MPE, et corriger les écarts.
+- **Validation officielle faite le 30 décembre 2026 (FACTELEC-1)** avec le validateur public de Super PDP (XSD Factur-X, Schematron EN 16931 et règles françaises BR-FR-Flux2) : cinq factures fictives produites par le générateur (deux taux, réglée en partie, réglée, franchise de TVA, client sans SIREN), aucun échec. Reste à refaire sur de vraies factures de recette. Les règles françaises ne sont appliquées par le validateur que si l'acheteur a un SIREN.
 - **PDF/A-3b non strict.** Le relevé utilise les polices standard non embarquées de pdf-lib (Helvetica). PDF/A exige des polices embarquées : un validateur PDF/A (veraPDF) signalera cette non-conformité. Le XML, les métadonnées, l'OutputIntent et le fichier associé sont en place. Alternatives : (a) embarquer une police TTF libre via `@pdf-lib/fontkit` dans `invoice-pdf.ts` — modifie légèrement le rendu et ajoute une dépendance, à décider ; (b) conversion serveur PDF/A-3 (Ghostscript, Mustang) — hors périmètre Vercel actuel.
 - **Profil ICC généré en code** (sRGB v2, primaires D50, courbe échantillonnée) : accepté par LittleCMS, non comparé au profil ICC officiel.
 - **`AFRelationship /Data`** retenu ; les sources consultées divergent entre `Data` et `Alternative` pour la France : à confirmer avec la spécification FNFE en vigueur.
@@ -132,17 +132,23 @@ Un refus renvoie `422` en texte brut : liste des données manquantes côté back
 
 Réglages › Facturation › Factures › « Mentions légales et Factur-X » (administrateur) : raison sociale, SIREN, SIRET, adresse de facturation complète, pays, n° de TVA intracommunautaire, forme juridique, capital, RCS/RM, mention des pénalités de retard, conditions d'escompte ; facultatifs : IBAN/BIC, conditions de paiement, motif d'exonération (obligatoire si l'entreprise ne facture pas de TVA). Pour chaque client professionnel : fiche client › « Identité de facturation » (raison sociale, SIREN, TVA, adresse).
 
-## 6. Prochaine étape : plateforme agréée (non implémentée)
+## 6. Envoi à la plateforme agréée (FACTELEC-1, en cours)
 
-Point d'extension prévu, à créer dans `src/domains/invoice/facturx/` lorsque la plateforme sera choisie :
+Plateforme choisie par Orso le 30 décembre 2026 : **Super PDP** (API `v1.beta`, [référence](https://api.superpdp.tech/openapi/superpdp.json), [guides](https://www.superpdp.tech/documentation)). L'option « Facture électronique transmise » reste « Bientôt disponible » : rien n'est encore branché dans l'application.
 
-```ts
-export interface ApprovedPlatformSender {
-  /** Dépose un Factur-X ; renvoie l'identifiant de dépôt de la plateforme. */
-  submit(input: { companyId: string; invoiceReference: string; pdf: Uint8Array; xml: string }): Promise<{ submissionId: string }>;
-  /** Statut de cycle de vie (déposée, rejetée, encaissée…) pour l'afficher dans Annona. */
-  status(submissionId: string): Promise<{ state: string; detail?: string }>;
-}
-```
+| Fichier | Rôle |
+|---|---|
+| `src/domains/invoice/facturx/approved-platform.ts` | contrat d'une plateforme agréée, indépendant de Super PDP |
+| `src/domains/invoice/facturx/facturx-transmission.ts` | envoi d'une facture : SIREN du client, annuaire, contrôle officiel, dépôt |
+| `src/domains/invoice/facturx/transmission-state.ts` | état affiché, déduit des événements de la plateforme |
+| `src/lib/einvoicing/superpdp-client.ts` | client HTTP Super PDP |
 
-Prérequis avant cette étape : validation officielle (section 4), décision PDF/A strict, choix de la plateforme par le propriétaire, stockage des statuts de dépôt (migration à concevoir), revue juridique dans `docs/legal/`.
+Règles :
+
+- **Adresse électronique (BT-34, BT-49)** : le SIREN dans l'annuaire de la réforme (schéma `0225`) ; l'e-mail (`EM`) seulement sans SIREN. À l'envoi, l'annuaire donne l'adresse : celle du SIREN, sinon la seule active ; plusieurs adresses sans défaut arrêtent l'envoi.
+- **Cadre de facturation (BT-23)** : `B1` (vente de biens), `B2` quand la facture est entièrement réglée.
+- **Jamais deux fois** : une réponse perdue pendant le dépôt donne « incertain ». La reprise cherche d'abord le dépôt par l'identifiant Annona (`external_id`) et n'envoie que s'il n'existe pas.
+- **Compte du fournisseur** : chaque fournisseur autorise Annona sur son propre compte Super PDP (OAuth « authorization code »). D'après leur guide « Mandat de facturation », un logiciel de facturation n'a pas besoin de mandat signé. Le jeton de renouvellement change à chaque usage : il faudra l'enregistrer chiffré, avec une réclamation contre les usages simultanés.
+- **Statuts** : lecture régulière de `invoice_events` à partir du dernier identifiant connu.
+
+Reste à faire : voir FACTELEC-1 dans `TODO.md`.

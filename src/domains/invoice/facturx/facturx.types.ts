@@ -31,8 +31,13 @@ export interface FacturXParty {
   vatNumber?: string;
   /** BT-32 : identifiant fiscal du vendeur (schéma FC), utile sans n° de TVA (franchise en base) */
   taxRegistrationId?: string;
-  /** BT-34 / BT-49 : adresse électronique (schéma EM) */
+  /** Adresse e-mail : sert d'adresse électronique (BT-34 / BT-49, schéma EM) seulement sans SIREN. */
   email?: string;
+  /**
+   * BT-34 / BT-49 dans l'annuaire de la réforme (schéma 0225), sans le préfixe. Absente : le SIREN, adresse par
+   * défaut d'une entreprise française.
+   */
+  directoryAddress?: string;
   /** BT-33 : informations juridiques complémentaires (forme, capital, RCS) — vendeur uniquement */
   legalInfo?: string;
   address: FacturXAddress;

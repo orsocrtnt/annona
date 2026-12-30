@@ -241,10 +241,29 @@ export function formatFacturXDate(date: Date): string {
 const dateTime = (name: string, date: Date) => el(name, [leaf("udt:DateTimeString", formatFacturXDate(date), { format: "102" })]);
 const clean = (value: string | undefined) => (value && value.trim() ? value.trim() : undefined);
 
+/** Schéma des adresses de l'annuaire français de la facturation électronique. */
+export const FRENCH_DIRECTORY_SCHEME = "0225";
+
+/** BT-34 / BT-49 : la réforme achemine une facture par le SIREN (annuaire), jamais par l'e-mail. */
+function electronicAddress(party: FacturXParty): { value: string; scheme: string } | undefined {
+  const directory = clean(party.directoryAddress) ?? clean(party.siren);
+  if (directory) return { value: directory, scheme: FRENCH_DIRECTORY_SCHEME };
+  const email = clean(party.email);
+  return email ? { value: email, scheme: "EM" } : undefined;
+}
+
+/**
+ * BT-23, cadre de facturation (BR-FR-08) : B = vente de biens. B2 est réservé à une facture déjà réglée en
+ * totalité (BR-FR-CO-09) ; une facture réglée en partie reste en B1.
+ */
+function billingFrame(totals: FacturXTotals): "B1" | "B2" {
+  return totals.prepaidCents > 0 && totals.duePayableCents === 0 ? "B2" : "B1";
+}
+
 function partyNode(name: string, party: FacturXParty, withLegalInfo: boolean): XmlNode {
   const siren = clean(party.siren);
   const vat = clean(party.vatNumber);
-  const email = clean(party.email);
+  const address = electronicAddress(party);
   const legalInfo = withLegalInfo ? clean(party.legalInfo) : undefined;
   return el(name, [
     leaf("ram:Name", party.name.trim()),
@@ -257,7 +276,7 @@ function partyNode(name: string, party: FacturXParty, withLegalInfo: boolean): X
       leaf("ram:CityName", party.address.city.trim()),
       leaf("ram:CountryID", party.address.countryCode),
     ]),
-    email && el("ram:URIUniversalCommunication", [leaf("ram:URIID", email, { schemeID: "EM" })]),
+    address && el("ram:URIUniversalCommunication", [leaf("ram:URIID", address.value, { schemeID: address.scheme })]),
     vat && el("ram:SpecifiedTaxRegistration", [leaf("ram:ID", vat, { schemeID: "VA" })]),
     withLegalInfo && clean(party.taxRegistrationId) && el("ram:SpecifiedTaxRegistration", [leaf("ram:ID", party.taxRegistrationId!.trim(), { schemeID: "FC" })]),
   ]);
@@ -308,7 +327,10 @@ export function serializeFacturXXml(invoice: FacturXInvoice, totals: FacturXTota
   const root = el(
     "rsm:CrossIndustryInvoice",
     [
-      el("rsm:ExchangedDocumentContext", [el("ram:GuidelineSpecifiedDocumentContextParameter", [leaf("ram:ID", FACTURX_GUIDELINE_EN16931)])]),
+      el("rsm:ExchangedDocumentContext", [
+        el("ram:BusinessProcessSpecifiedDocumentContextParameter", [leaf("ram:ID", billingFrame(totals))]),
+        el("ram:GuidelineSpecifiedDocumentContextParameter", [leaf("ram:ID", FACTURX_GUIDELINE_EN16931)]),
+      ]),
       el("rsm:ExchangedDocument", [
         leaf("ram:ID", invoice.number.trim()),
         leaf("ram:TypeCode", invoice.typeCode),

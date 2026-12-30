@@ -4,16 +4,16 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**56 tâches terminées sur 64 — 88 %**
+**56 tâches terminées sur 65 — 86 %**
 
-`██████████████████░░` · 8 tâches restantes
+`█████████████████░░░` · 9 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
 | Fait | **32** : AUTH-GOOGLE, SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **34** : AUTH-GOOGLE, CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
-| À faire | **5** : STRIPE-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **2** : VITRINE-ADMIN, LOT2-SUITES |
+| À faire | **6** : STRIPE-1, FACTELEC-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **2** : VITRINE-ADMIN, LOT2-SUITES |
 
 **À faire par Claude**
 
@@ -22,6 +22,7 @@
 **À faire par Orso**
 
 - STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05) (finir l'activation du compte Stripe Annona (IBAN, double authentification, envoi), avant la fin du premier essai de 30 jours d'un vrai fournisseur (vers le 22 janvier) ; Claude — ensuite catalogue, portail et webhook réels sur `https://annona.pro`, puis un paiement réel vérifié et remboursé)
+- FACTELEC-1 — Facture électronique transmise à la plateforme agréée Super PDP (PLA-04, ENF-05) (créer le compte gratuit Super PDP et les deux applications de test (Burger Queen, Tricatel), coller les quatre clés `SUPERPDP_*` dans `.env.local`, donner l'accord pour la migration ; Claude — ensuite essai dans le bac à sable, connexion du compte, envoi automatique et statuts)
 - CGU-1 — Conditions générales et mentions légales du site (confirmer avec un avocat en immigration le droit d'exercer depuis les États-Unis ; plus tard, ligne téléphonique propre à Annona)
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - SEP-1 — Séparer complètement Annona de TutelLiv sur GitHub (offre Pro avant les vrais clients (site sur `annona.pro` en place et vérifié le 29 décembre))
@@ -47,9 +48,11 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - AUDIT-MVP : secret `PREPROD_CRON_SECRET` dans l'environnement GitHub `preproduction` (valeur à demander à Théo).
 - Comptes de démo : mettre le mot de passe actuel (à demander à Théo) dans ta copie de `outputs/comptes-demo.json`, qui date du 10 novembre ; la recette visuelle de DA-1 en dépend.
 - MOBILE-1 : ouvrir les comptes Apple Developer et Google Play.
+- FACTELEC-1 : créer le compte gratuit Super PDP et les deux applications de test, coller les quatre clés dans `.env.local`, donner l'accord pour la migration.
 - SEP-1 : offre Pro avant les vrais clients.
 
 **Théo**
+- FACTELEC-1 : quelles plateformes de facturation les boulangeries utilisent déjà, et l'option à 59 € par mois est-elle acceptable ?
 - VITRINE-ADMIN : accord et créneau pour une petite table de compteurs (démos par jour, visites sans cookie).
 - LOT2-SUITES : trois décisions (case « préparée » des commandes mixtes, durée de conservation des coordonnées des particuliers, migration pour le prix par client d'une taille de gâteau).
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
@@ -61,6 +64,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - STRIPE-1 : dès que le compte Annona est activé, moyens de paiement, catalogue, portail et webhook réels (paiement toujours fermé).
 - VITRINE-ADMIN : démos par jour et visites, après l'accord sur la migration (page « Abonnements » faite).
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
+- FACTELEC-1 : essai réel dans le bac à sable dès les clés posées, puis connexion du compte, envoi automatique et statuts.
 - LOT2-SUITES : coder les trois points restants après les décisions de Théo.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
 - MOBILE-1 : lancer l'application iOS sur le simulateur, avec le feu vert d'Orso.
@@ -152,6 +156,20 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
     - **Demande de Théo (18 décembre 2026)** : une fois le PDF des prix et des différentes formules reçu, Orso branche Stripe.
     - Attente extérieure : le PDF des prix et des formules.
     - À prévoir avec : une page « Tarifs » sur la vitrine (VITRINE-1), les CGV (CGU-1), le suivi des abonnements dans le tableau de bord admin (VITRINE-ADMIN). Aucun code Stripe dans le dépôt à ce jour.
+
+- [ ] **FACTELEC-1 — Facture électronique transmise à la plateforme agréée Super PDP (PLA-04, ENF-05).**
+
+  **Qui : Orso — créer le compte gratuit Super PDP et les deux applications de test (Burger Queen, Tricatel), coller les quatre clés `SUPERPDP_*` dans `.env.local`, donner l'accord pour la migration ; Claude — ensuite essai dans le bac à sable, connexion du compte, envoi automatique et statuts.**
+  **En cours : Orso.**
+
+  - **But** : les factures partent seules à la plateforme agréée et leur statut revient dans Annona. Obligation d'émission des PME et microentreprises : 1er septembre 2027. Super PDP choisi par Orso le 30 décembre 2026 (0,01 € HT par facture, 10 € HT minimum par an, 2 € HT par vérification d'identité). Détail technique : `docs/FACTURX.md`, section 6.
+  - **Étape 1, faite le 30 décembre (sans clé, sans base, rien de visible)** : Factur-X mis aux règles françaises (adresse électronique = SIREN dans l'annuaire, cadre de facturation `B1` ou `B2`) ; contrat de plateforme agréée ; envoi d'une facture avec contrôle du SIREN, de l'annuaire et des règles officielles avant dépôt, sans double envoi possible après une coupure ; client HTTP Super PDP ; états affichables. Ces deux corrections changent aussi le Factur-X déjà téléchargeable.
+  - **Vérifié** : 27 tests ciblés (`factelec1-transmission` 16, `factelec1-superpdp-client` 11) et 5 ajoutés à `facturx-xml` ; `npm run typecheck`, `npm run lint` et `npm test` verts (1 190 tests : 1 188 réussis, 0 échec, 1 ignoré, 1 « todo » déjà là) ; cinq factures fictives acceptées par le validateur public de Super PDP ; annuaire public interrogé pour de vrai.
+  - **Non vérifié** : dépôt, recherche d'un dépôt et lecture des statuts contre la vraie API (il faut les clés) ; aucun clic navigateur, aucun écran n'ayant changé.
+  - **Étape 2** : dépôt réel de Burger Queen vers Tricatel dans le bac à sable (l'adresse y a un format particulier, `315143296_XXX`).
+  - **Étape 3 (migration à annoncer, un seul développeur sur `prisma/`)** : table des envois et de leurs événements, jeton du fournisseur chiffré.
+  - **Étape 4** : « Connecter ma plateforme » dans Réglages › Facturation ; envoi à l'émission de la facture, reprise des envois incertains, lecture régulière des statuts ; statut sur la fiche facture ; option contrôlée côté serveur.
+  - **Avant de vendre l'option** : avoirs (Annona n'en crée aucun, alors qu'une facture transmise ne se modifie plus : il faut un avoir ou une facture rectificative) ; revue juridique ; prix à voir avec Théo ; demander à Super PDP si les factures reçues sont comptées et si le statut « Encaissée » est attendu pour une vente de biens ; essai avec un vrai fournisseur.
 
 - [ ] **VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo).**
 
