@@ -27,12 +27,11 @@ const t = fr.production;
 type View = "totals" | "sheets" | "rounds" | "shops";
 const VIEWS: View[] = ["totals", "sheets", "rounds", "shops"];
 
-/** BOU-1 — espace boulanger pensé tablette : gros boutons, une date, trois vues. */
 /**
- * `readOnly` (lot 2, demande 2) : espace pâtissier, qui lit sa production sans marquer « préparé » ni
- * signaler de manquant à cette étape. RETOURS-3 : le titre est le nom du laboratoire choisi par le gérant.
+ * BOU-1 — espaces de production pensés tablette : gros boutons, une date, plusieurs vues. Chaque espace coche
+ * « préparée » et signale les manquants pour ses produits. RETOURS-3 : le titre est le nom choisi par le gérant.
  */
-export function ProductionContent({ readOnly = false, space = "production" }: { readOnly?: boolean; space?: SpaceKey } = {}) {
+export function ProductionContent({ space = "production" }: { space?: SpaceKey } = {}) {
   const title = useSpaceNames()[space];
   const router = useRouter();
   const pathname = usePathname();
@@ -137,7 +136,7 @@ export function ProductionContent({ readOnly = false, space = "production" }: { 
           {view === "totals" ? <Totals day={data} /> : null}
           {view === "shops" ? <Shops shops={data.shops} selected={params.get("shop")} onSelect={(shop) => update({ shop })} /> : null}
           {data.closed && view === "sheets" ? (
-            <Sheets day={data} readOnly={readOnly} packages={packages} onPackages={(orderId, value) => setPackages((all) => ({ ...all, [orderId]: value }))} onShortage={setShortageLine} />
+            <Sheets day={data} packages={packages} onPackages={(orderId, value) => setPackages((all) => ({ ...all, [orderId]: value }))} onShortage={setShortageLine} />
           ) : null}
           {data.closed && view === "rounds" ? <Rounds day={data} /> : null}
           {!data.closed && (view === "sheets" || view === "rounds") ? (
@@ -302,13 +301,11 @@ function where(sheet: PreparationSheet) {
 
 function Sheets({
   day,
-  readOnly,
   packages,
   onPackages,
   onShortage,
 }: {
   day: ProductionDay;
-  readOnly: boolean;
   packages: Record<string, number>;
   onPackages: (orderId: string, value: number) => void;
   onShortage: (line: PreparationLine) => void;
@@ -354,7 +351,7 @@ function Sheets({
                           <span className={cn("text-xl font-semibold tabular-nums", short && "text-error")}>
                             {short ? t.deliveredOf(line.quantityDelivered!, line.quantityOrdered) : line.quantityOrdered}
                           </span>
-                          {readOnly ? null : <Button
+                          <Button
                             type="button"
                             variant="outline"
                             size="icon-touch"
@@ -363,7 +360,7 @@ function Sheets({
                             onClick={() => onShortage(line)}
                           >
                             <AlertTriangle />
-                          </Button>}
+                          </Button>
                         </li>
                       );
                     })}
@@ -382,7 +379,7 @@ function Sheets({
                         className="h-11 w-20 text-center text-base tabular-nums"
                       />
                     </label>
-                    {readOnly ? null : <Button
+                    <Button
                       type="button"
                       size="lg"
                       variant={sheet.prepared ? "outline" : "brand"}
@@ -394,15 +391,16 @@ function Sheets({
                         setPrepared.mutate(
                           { orderId: sheet.orderId, prepared: !sheet.prepared },
                           {
-                            onSuccess: () => toast.success(sheet.prepared ? t.unpreparedDone : t.preparedDone),
+                            onSuccess: (result) => toast.success(sheet.prepared ? t.unpreparedDone : result.status === "PREPARED" ? t.preparedDone : t.spaceDone),
                             onError: (error) => toast.error(error.message),
                           }
                         )
                       }
                     >
                       {sheet.prepared ? <><Check /> {t.prepared}</> : t.markPrepared}
-                    </Button>}
+                    </Button>
                   </div>
+                  {sheet.waitingOtherSpace ? <p className="text-right text-sm text-muted-foreground" data-testid="sheet-waiting">{t.waitingOtherSpace}</p> : null}
                 </CardContent>
               </Card>
             ))}

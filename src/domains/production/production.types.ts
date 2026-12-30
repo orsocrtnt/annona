@@ -38,7 +38,10 @@ export interface PreparationSheet {
   /** RETOURS-2 : allergies ou instructions laissées pour toute la commande. */
   notes?: string | null;
   status: OrderStatus;
+  /** Case de l'espace qui lit (Production ou Atelier). */
   prepared: boolean;
+  /** Cet espace a fini, l'autre pas encore. */
+  waitingOtherSpace: boolean;
   merchant: { name: string; address: string; postalCode: string | null; city: string | null; accessInstructions: string | null };
   slotLabel: string;
   round: { id: string; name: string } | null;

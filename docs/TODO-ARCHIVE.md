@@ -4,6 +4,45 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
 
 ## Tâches closes
 
+- [x] **LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock).**
+
+  **Fait par : Théo.**
+
+  - **Close le 30 décembre 2026** : prix à la part en ligne (PR #176, `62cecf08`), case « préparée » par espace codée et vérifiée (branche `theo/preparee-par-espace`). Les essais sur vrais téléphones et tablettes sont suivis dans MOBILE-1.
+
+  - Regroupe ce que la recette du 19 novembre et la relecture d'Orso ont laissé de côté (tâches LOT2-D1 à D10 closes le 23 décembre) :
+    - le super-admin ne crée pas de point de vente et ne voit pas le stock (prévu par le tableau des droits du document) ;
+    - prix restaurant personnalisé par client pour une taille de gâteau ;
+    - une clôture d'un jour passé non clôturé se calcule sur le stock actuel ;
+    - `scryptSync` bloque le serveur quelques millisecondes ;
+    - la case « préparée » de la production porte sur toute une commande mixte (décision produit, à voir avec Théo) ;
+    - le nom et le téléphone des particuliers (commandes de gâteaux) sont dans la copie des données et supprimés 3 mois après la fin d'un abonnement (STRIPE-1, suppression encore coupée) ; aucune durée n'est décidée tant que l'abonnement court ;
+    - la génération des commandes récurrentes : prix et format revérifiés depuis AUDIT-MVP (B2), à confirmer ;
+    - les trois parties du total à produire de l'atelier ne sont pas séparées à l'écran.
+  - Non essayé : vrais téléphones et tablettes, application Android avec ces écrans.
+  - **Fait le 30 décembre 2026 (Claude de Théo, branche `theo/lot2-suites`)** :
+    - Super-admin (PLA-02) : carte « Points de vente » dans la fiche entreprise : liste, création (mêmes règles que l'administrateur, option « Points de vente et stock » exigée, journalisée dans l'entreprise) et stock. Routes `/api/admin/companies/[id]/shops` et `/stock`. Première écriture de la plateforme dans les données d'une entreprise : exception déclarée dans `tests/admin01-no-impersonation.test.ts`, d'après le tableau des droits du lot 2. L'accès Vente reste créé par l'administrateur : la plateforme ne crée pas de compte d'entreprise (ADMIN-1), alors que le tableau des droits le prévoit.
+    - Clôture (demande 7) : un jour oublié se clôture tant qu'aucun jour suivant ne l'est (stock alors juste) ; sinon refus 409, ses ventes sont déjà comptées dans le jour suivant.
+    - Total à produire (demande 2) : « Clients · Points de vente · Particuliers » sous chaque produit ; une partie vide n'est pas affichée. Les gâteaux des particuliers ne sont plus comptés avec les points de vente.
+    - Code responsable : `scrypt` asynchrone, le serveur n'est plus bloqué.
+    - Commandes récurrentes : prix et format bien revérifiés à la génération (code relu, test AUDIT-MVP B2 vert) ; rien à changer.
+    - Vérifications : `tests/lot2-suites.test.ts` (6 tests) ; types, lint et tests complets verts ; clic réel en local (création d'un point de vente par le super-admin dans l'entreprise de test, visible par son administrateur ; 403 pour un administrateur sur ces routes ; totaux de la production et de l'atelier, 1280 et 390 px). Données de test laissées : `test-theo-tournée` et `test-theo-boutique-…` dans `test-theo-inscription-1`.
+    - Non vérifié au clic : le refus de clôture (l'écran ne propose que le jour même ; couvert par les tests), le stock rempli vu par le super-admin, les trois parties réunies sur un même produit.
+  - **Décisions de Théo (30 décembre 2026)** :
+    - prix à la part : le gérant saisit un prix à la part par gâteau, valable pour tous, et peut en fixer un autre sur la fiche d'un client (fraisier à 5 €, 4,50 € pour Dupont) ;
+    - coordonnées des particuliers : gardées comme aujourd'hui, pendant l'abonnement puis 3 mois ;
+    - case « préparée » : une case par espace de production ; confirmé le 30 décembre, avec l'accord sur la colonne.
+  - **Prix à la part, codé le 30 décembre 2026 (Claude de Théo, branche `theo/prix-a-la-part`), sans migration** : le prix de base d'un produit à tailles est son prix à la part ; le prix de chaque taille en est tiré (parts × prix). Le prix spécifique d'un client (RG-05) est aussi à la part. Appliqué au catalogue du client, à la commande et aux lignes ajoutées par le gérant, puis figé sur la ligne comme avant. Fiche client : bouton « Modifier » sur chaque prix spécifique.
+    - Remplace la règle « pas de prix de base sur un produit à tailles » (relecture d'Orso du 19 novembre) ; son risque reste couvert, le verrouillage ne fige que les lignes sans taille. Les gâteaux existants gardent leurs prix par taille tant qu'aucun prix à la part n'est saisi. Changer un produit de format retire ses prix de client et, sans nouveau prix, le remet « à saisir ». Toujours pas de promotion sur un produit à tailles. Démo publique passée au prix à la part.
+    - Vérifications : `tests/lot2-prix-a-la-part.test.ts` (5 tests) ; types, lint et 1 200 tests verts (0 échec) ; navigateur en local avec `demo-admin` et un client : 5 € donne 20 € le 4 parts et 50 € le 10 parts, 4,50 € donne 18 € et 45 € pour ce client seulement ; 390 px sans débordement. Produit de test `test-theo-fraisier-2969` laissé désactivé dans « Boulangerie Démo Annona », ses prix de client retirés.
+    - Non vérifié au clic : commande puis facture au prix à la part (couvert par les tests pour la commande).
+  - **Case « préparée » par espace (BOU-05, BOU-06), codée le 30 décembre 2026 (Claude de Théo, branche `theo/preparee-par-espace`)** : la Production et l'Atelier cochent chacun leurs produits ; la commande est « Préparée » quand les deux ont fini, et redevient à préparer dès que l'un décoche. L'espace qui a fini lit « Vos produits sont prêts. L'autre espace n'a pas encore terminé. » Chaque espace signale les manquants de ses produits seulement. Le journal dit quel espace a coché.
+    - Entreprise sans compte actif dans l'autre espace : la case vaut pour toute la commande, sinon elle resterait bloquée. Commande préparée avant ce changement : elle reste préparée.
+    - Droits : l'Atelier écrit par son rôle (`requireProductionSpace`, `src/lib/api/tenant-auth.ts`), aucune permission ajoutée en base ; la Production garde `production:update`.
+    - **Schéma pris par Théo le 30 décembre** : migration `20261230200000_lot2_line_prepared_at` (colonne vide `order_lines.prepared_at`) **appliquée sur `annona-dev`** par le pooler, seule en attente ; le code en ligne l'ignore sans erreur.
+    - Vérifications : `tests/lot2-preparee-par-espace.test.ts` (5 tests) ; types, lint et 1 205 tests verts (0 échec) ; navigateur en local avec `demo-boulanger` et `demo-patissier` sur une commande mixte : coche, manquant, décoche, 1280 et 390 px sans débordement ; produits de l'autre espace refusés (404), administrateur refusé (403). Commande de démo C261230-99B8ABAE remise dans son état de départ (son journal garde les essais).
+    - Non vérifié au clic : deux espaces qui cochent au même instant, entreprise sans l'autre espace (couvert par les tests).
+
 - [x] **VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo).**
 
   **Fait par : Théo.**
