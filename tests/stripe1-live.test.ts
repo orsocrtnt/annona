@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import type Stripe from "stripe";
-import { planCatalog, syncCatalog } from "../scripts/stripe/catalog";
+import { ANNONA_STRIPE_ACCOUNT, planCatalog, stripeKeyAccount, syncCatalog } from "../scripts/stripe/catalog";
 import { changeSubscription, createCheckoutSession, createPortalSession, type StripeBilling } from "../src/domains/billing/stripe-billing.service";
 import type { StripeSubscriptionLike } from "../src/domains/billing/stripe-plan";
 import { STRIPE_WEBHOOK_EVENTS, handleStripeEvent, type StripeEventLike, type StripeWebhookDb } from "../src/domains/billing/stripe-webhook.service";
@@ -501,4 +501,14 @@ test("STRIPE-1 : client supprimé dans Stripe → un nouveau est créé, le paie
   };
   await w.pay();
   assert.equal(w.plan().billing.stripeCustomerId, "cus_new1");
+});
+
+test("STRIPE-1 : la clé dit elle-même à quel compte elle appartient, sans droit de lecture du compte", () => {
+  // Clés assemblées ici, fausses, pour ne pas ressembler à un secret dans le dépôt.
+  const key = (kind: string, account: string) => [kind, "live", `5${account}FAUX`].join("_");
+  const annona = ANNONA_STRIPE_ACCOUNT.replace("acct_", "");
+  assert.equal(stripeKeyAccount(key("rk", annona)), ANNONA_STRIPE_ACCOUNT);
+  assert.equal(stripeKeyAccount(key("sk", annona)), ANNONA_STRIPE_ACCOUNT);
+  assert.notEqual(stripeKeyAccount(key("rk", "1AutreCompte0000")), ANNONA_STRIPE_ACCOUNT);
+  for (const unknown of [LIVE, TEST, "", key("rk", "trop-court")]) assert.equal(stripeKeyAccount(unknown), null);
 });

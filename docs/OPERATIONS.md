@@ -152,7 +152,7 @@ Le libellé exact des menus Stripe peut changer : chercher le nom en gras dans l
 npm run stripe:sync -- --live
 ```
 
-Créer d'abord une clé temporaire dans Développeurs › Clés API, avec cinq droits : Products, Prices et Customer Portal en écriture, Accounts et Tax Rates en lecture. La supprimer une fois le catalogue créé. La coller quand le terminal la demande : elle ne s'affiche pas et n'est écrite nulle part. Ne jamais la mettre dans la commande ni dans `.env.local`. Vérifier le nom du compte affiché, lire la liste (6 produits, 18 prix, 1 portail), puis taper `oui`. Relancer la commande doit répondre « Catalogue déjà à jour ».
+Créer d'abord une clé temporaire dans Développeurs › Clés API, avec quatre droits : Products, Prices et Customer Portal en écriture, Tax Rates en lecture. Ce lien ouvre le formulaire déjà rempli, sans créer la clé : [clé du catalogue](https://dashboard.stripe.com/acct_1Us6joCrf485sj01/apikeys/create?name=Catalogue%20Annona%20(temporaire)&permissions%5B%5D=rak_product_write&permissions%5B%5D=rak_plan_write&permissions%5B%5D=rak_customer_portal_write&permissions%5B%5D=rak_tax_rate_read). Le script refuse toute clé d'un autre compte que celui d'Annona. La supprimer une fois le catalogue créé. La coller quand le terminal la demande : elle ne s'affiche pas et n'est écrite nulle part. Ne jamais la mettre dans la commande ni dans `.env.local`. Vérifier le nom du compte affiché, lire la liste (6 produits, 18 prix, 1 portail), puis taper `oui`. Relancer la commande doit répondre « Catalogue déjà à jour ».
 
 ### 4. Clé restreinte pour le site
 
