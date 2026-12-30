@@ -3,7 +3,7 @@
  * Tricatel, par le même code que l'application (`transmitInvoice`). Aucun accès à la base.
  *
  * `npm run superpdp:essai` : clés `SUPERPDP_*` lues dans `.env.local`, jamais affichées. Un compte de production est
- * refusé avant tout dépôt.
+ * refusé avant tout dépôt. À lancer depuis l'Union européenne : Super PDP refuse les dépôts venant d'ailleurs.
  */
 import { z } from "zod";
 import type { ApprovedPlatform } from "../../src/domains/invoice/facturx/approved-platform";
