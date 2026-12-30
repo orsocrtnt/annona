@@ -174,7 +174,7 @@ test("ADMIN-ESPACE menu : deux groupes pour le super-administrateur, rien ne cha
   const sections = groupNavItems(adminNavItems).map((section) => [section.title, section.items.map((item) => `${item.title} ${item.href}`)]);
   assert.deepEqual(sections, [
     [null, ["Tableau de bord /admin"]],
-    [ADMIN_NAV_GROUPS.clients, ["Entreprises /companies", "Utilisateurs /admin/users"]],
+    [ADMIN_NAV_GROUPS.clients, ["Entreprises /companies", "Utilisateurs /admin/users", "Abonnements /admin/subscriptions"]],
     [ADMIN_NAV_GROUPS.technique, ["Exploitation /admin/operations", "Support plateforme /admin/support", "Démos /admin/demos"]],
   ]);
   assert.deepEqual(Object.values(ADMIN_NAV_GROUPS), ["Clients", "Technique"]);

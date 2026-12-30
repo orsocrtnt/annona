@@ -17,6 +17,8 @@ const routes = [
   ["src/app/api/admin/search/route.ts", "@/domains/admin/search.service", true],
   // DEMO-1 : suivi des démos.
   ["src/app/api/admin/demos/route.ts", "@/domains/demo/demo-pool.service", false],
+  // VITRINE-ADMIN : inscriptions et abonnements.
+  ["src/app/api/admin/subscriptions/route.ts", "@/domains/admin/subscriptions.service", false],
 ] as const;
 
 function load(file: string, service: string, role: string, calls: string[]) {
@@ -89,7 +91,7 @@ test("ADMIN-1 API plateforme : SUPER_ADMIN conserve la lecture", async () => {
     assert.equal(calls.includes("service"), true);
   }
   const api = readFileSync("src/features/admin/api.ts", "utf8");
-  for (const path of ["/api/admin/overview", "/api/admin/home", "/api/admin/service-health", "/api/admin/companies", "/api/admin/users", "/api/admin/support-tickets", "/api/admin/operation-jobs", "/api/admin/search", "/api/admin/demos"]) {
+  for (const path of ["/api/admin/overview", "/api/admin/home", "/api/admin/service-health", "/api/admin/companies", "/api/admin/users", "/api/admin/support-tickets", "/api/admin/operation-jobs", "/api/admin/search", "/api/admin/demos", "/api/admin/subscriptions"]) {
     const line = api.split("\n").find((entry) => entry.includes(path));
     assert.equal(line?.includes('cache: "no-store"'), true, path);
   }
