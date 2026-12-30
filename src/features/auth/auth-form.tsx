@@ -32,6 +32,7 @@ import { AUTH_TIMEOUT_MESSAGE, RequestTimeoutError, requestJsonWithTimeout } fro
 import { createSubmitGuard } from "@/features/auth/submit-guard";
 import { GoogleButton, GoogleDivider } from "@/features/auth/google-button";
 import { loginNotice } from "@/features/auth/login-notice";
+import { signupConfirmationPath } from "@/features/auth/signup-confirmation";
 import { releaseDemoOnLogout } from "@/lib/demo/demo-logout";
 
 type AuthMode = "login" | "forgot-password" | "reset-password";
@@ -101,6 +102,7 @@ export function AuthForm({ mode, loginContext = "company", demoActive = false }:
     return () => window.removeEventListener("pageshow", release);
   }, [loginGuard]);
   const [completingLink, setCompletingLink] = useState(false);
+  const [confirmingSignup, setConfirmingSignup] = useState(false);
 
   useEffect(() => {
     if (mode !== "reset-password") return;
@@ -115,6 +117,15 @@ export function AuthForm({ mode, loginContext = "company", demoActive = false }:
       // Le fragment n'est pas envoyé au serveur ; le retirer de l'historique après lecture.
       window.history.replaceState(null, "", window.location.pathname);
       setSuccess(null);
+      // AUTH-GOOGLE : confirmation d'une inscription, aucun mot de passe à choisir ici.
+      const confirmationPath = signupConfirmationPath(params);
+      if (confirmationPath) {
+        setPasswordLink(null);
+        setError(null);
+        setConfirmingSignup(true);
+        window.location.replace(confirmationPath);
+        return;
+      }
       if (tokenHash && (type === "invite" || type === "recovery")) {
         setPasswordLink({ tokenHash, type });
         setError(null);
@@ -252,6 +263,10 @@ export function AuthForm({ mode, loginContext = "company", demoActive = false }:
     },
   };
 
+  const heading = confirmingSignup
+    ? { title: "Confirmation de votre adresse", subtitle: "Votre espace s’ouvre dans un instant." }
+    : titles[mode];
+
   return (
     <AuthShell>
         <div className="w-full max-w-[420px] animate-slide-up motion-reduce:animate-none">
@@ -266,10 +281,10 @@ export function AuthForm({ mode, loginContext = "company", demoActive = false }:
             </div>
           )}
           <h1 className={mode === "login" ? "text-balance text-center text-[clamp(32px,5.6vw,48px)] font-bold leading-[1.04] tracking-[-0.04em]" : "text-balance text-[clamp(26px,4.4vw,36px)] font-bold leading-[1.08] tracking-[-0.035em]"}>
-            {titles[mode].title}
+            {heading.title}
           </h1>
           <p className={mode === "login" ? "mt-2.5 text-center text-text-secondary" : "mt-2 text-text-secondary"}>
-            {titles[mode].subtitle}
+            {heading.subtitle}
           </p>
 
           {isInvitedUser && mode === "login" && (
@@ -297,7 +312,7 @@ export function AuthForm({ mode, loginContext = "company", demoActive = false }:
             </Alert>
           )}
 
-          {mode === "reset-password" && (
+          {mode === "reset-password" && !confirmingSignup && (
             <p className="mt-4 text-sm"><Link href={success ? "/login" : "/forgot-password"} className="text-brand underline underline-offset-2 hover:decoration-2">{success ? "Se connecter" : "Demander un nouveau lien"}</Link></p>
           )}
 
@@ -376,7 +391,7 @@ export function AuthForm({ mode, loginContext = "company", demoActive = false }:
             </form>
           )}
 
-          {mode === "reset-password" && !success && (
+          {mode === "reset-password" && !success && !confirmingSignup && (
             <form onSubmit={resetForm.handleSubmit(onResetPassword)} className="mt-8 space-y-5">
               <FormField label="Nouveau mot de passe" error={resetForm.formState.errors.password?.message} required>
                 <PasswordInput

@@ -32,6 +32,8 @@ Mise à jour du 4 novembre 2026 (MAIL-REPONSE) : Supabase ne permet pas de « r�
 
 Mise à jour du 29 décembre 2026 (délivrabilité) : `annona.fr` n'est pas à nous. Expéditeur `no-reply@mail.annona.pro` (domaine vérifié chez Resend, DMARC `p=none` sur `annona.pro`) ; adresse de réponse `contact@annona.pro` (boîte de réception Resend, domaine `annona.pro`, réception activée) ; logo servi par le site (`EMAIL_ASSET_ORIGIN`), plus par `annona.fr`. Le modèle « Reset password » dit « Merci de ne pas répondre » (choix de Théo) ; « Invite user » et « Confirm signup » donnent `contact@annona.pro`. Recoller les trois modèles régénérés dans Supabase `annona-dev`. Depuis le 29 décembre 2026, le logo des modèles Supabase pointe sur `{{ .SiteURL }}` : il suit la Site URL, sans recollage au prochain changement d'adresse.
 
+Mise à jour du 30 décembre 2026 (AUTH-GOOGLE) : le lien « Confirm signup » (`/reset-password#…&type=signup`) est transmis par la page à `/auth/callback`, qui confirme l'adresse et ouvre l'espace admin, sans nouveau mot de passe. Aucun modèle à recoller.
+
 ## Avant activation
 
 1. Utiliser un projet Supabase de test et une boîte e-mail contrôlée. Configurer SMTP dans Authentication ; les variables Resend des notifications métier ne configurent pas automatiquement les e-mails Supabase Auth.

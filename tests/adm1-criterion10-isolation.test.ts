@@ -24,6 +24,8 @@ import { cancelMerchantOrder, getMerchantOrder, type OrderDb } from "../src/doma
 import { assignRoundDriver, moveStop, reorderRoundStops, type RoundDb } from "../src/domains/round/round-admin.service";
 import { getDriverRounds, markStopDelivered, type DriverRoundDb } from "../src/domains/round/round-driver.service";
 import { getAdminInvoice, listMerchantInvoices, type InvoiceQueryDb } from "../src/domains/invoice/invoice-query.service";
+import { signUpCompanyWithEmail, signUpCompanyWithGoogle } from "../src/domains/auth/company-signup.service";
+import type { CompanyAdminDb } from "../src/domains/admin/company-admin.service";
 import { createMemoryDb } from "./helpers/memory-db";
 
 // ---------------------------------------------------------------------------
@@ -298,5 +300,46 @@ test("Critère 10 : produits, prix, commandes, tournées, arrêts et factures de
   const invoices = db as unknown as InvoiceQueryDb;
   await assert.rejects(getAdminInvoice("A", "invB", { now: MORNING }, invoices), notFound);
   await assert.rejects(listMerchantInvoices({ companyId: "A", merchantId: "mB" }, { periodType: "MONTHLY", date: "2026-10-15" }, MORNING, invoices), notFound);
+  assert.equal(snapshot(tables), before);
+});
+
+test("PLA-01, AUTH-GOOGLE : une entreprise inscrite seule (e-mail ou Google) naît vide et n'atteint rien des autres ; les autres n'atteignent pas ses comptes", async () => {
+  const { tables, db } = fixture();
+  const before = snapshot(tables);
+  const signupDb = db as unknown as CompanyAdminDb;
+  const person = { firstName: "Lou", lastName: "Martin" };
+  await signUpCompanyWithEmail(
+    { ...person, companyName: "Fournil E-mail", email: "email@exemple.test", password: "Secret123" },
+    { db: signupDb, auth: { signUp: async () => ({ kind: "created", authId: "auth-email" }), remove: async () => undefined } }
+  );
+  await signUpCompanyWithGoogle(
+    { ...person, companyName: "Fournil Google" },
+    { authId: "auth-google", email: "google@exemple.test", emailConfirmed: true, providers: ["google"] },
+    { db: signupDb }
+  );
+  const admins = ["auth-email", "auth-google"].map((authId) => tables.user!.find((row) => row.authId === authId)!);
+  assert.equal(new Set([...admins.map((row) => row.companyId), "A", "B"]).size, 4, "une entreprise distincte par inscription");
+
+  const merchants = db as unknown as MerchantAdminDb;
+  const accounts = db as unknown as AccountAdminDb;
+  const catalog = db as unknown as CatalogDb;
+  for (const admin of admins) {
+    const companyId = admin.companyId as string;
+    const actor = { companyId, userId: admin.id as string };
+    assert.deepEqual(await listMerchantsForAdmin(companyId, {}, merchants), []);
+    assert.deepEqual(await listProducts(companyId, catalog), []);
+    assert.deepEqual(await listMerchantPrices(companyId, {}, catalog), []);
+    assert.deepEqual(await listZonesForAdmin(companyId, db as unknown as ZoneAdminDb), []);
+    await assert.rejects(getMerchantForAdmin(companyId, "mB", merchants), notFound);
+    await assert.rejects(updateMerchantForAdmin(actor, "mB", { active: false }, merchants), notFound);
+    await assert.rejects(updateProduct(companyId, "pB", { basePriceCents: 1 }, catalog), notFound);
+    await assert.rejects(getAdminOrder(companyId, "oB", MORNING, db as unknown as AdminOrderDb), notFound);
+    await assert.rejects(cancelAdminOrder(actor, "oB", { note: "essai" }, MORNING, db as unknown as AdminOrderDb), notFound);
+    await assert.rejects(getAdminInvoice(companyId, "invB", { now: MORNING }, db as unknown as InvoiceQueryDb), notFound);
+    for (const foreign of ["adminB", ...admins.filter((row) => row !== admin).map((row) => row.id as string)]) {
+      await assert.rejects(updateCompanyAccount(actor, foreign, { active: false }, accounts), notFound);
+    }
+    await assert.rejects(updateCompanyAccount(ADMIN_A, admin.id as string, { active: false }, accounts), notFound);
+  }
   assert.equal(snapshot(tables), before);
 });

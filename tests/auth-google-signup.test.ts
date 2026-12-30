@@ -20,6 +20,8 @@ import { shouldActivatePending } from "../src/domains/auth/auth.service";
 import type { CompanyAdminDb } from "../src/domains/admin/company-admin.service";
 import { loginNotice } from "../src/features/auth/login-notice";
 import { googleCallbackUrl } from "../src/features/auth/google-button";
+import { signupConfirmationPath } from "../src/features/auth/signup-confirmation";
+import { renderSupabaseAuthTemplate } from "../src/lib/email/email-template";
 import { companySignupSchema, emailSignupSchema } from "../src/lib/validations/auth";
 import type { UserWithRole } from "../src/types";
 import { createMemoryDb } from "./helpers/memory-db";
@@ -176,4 +178,20 @@ test("AUTH-GOOGLE : le bouton Google est masqué sans réglage ; dans l'applicat
   const googleRoute = readFileSync("src/app/api/auth/signup/google/route.ts", "utf8");
   assert.match(googleRoute, /supabase\.auth\.getUser\(\)/);
   assert.match(googleRoute, /companySignupSchema/);
+});
+
+test("AUTH-GOOGLE : le lien de l'e-mail de confirmation ouvre l'espace par /auth/callback ; invitation et réinitialisation gardent leur page", () => {
+  // Lien du modèle à coller dans Supabase, tel que la page le reçoit.
+  const link = renderSupabaseAuthTemplate("signup").html.match(/href="([^"]*token_hash[^"]*)"/)![1]!
+    .replace("{{ .SiteURL }}", "https://annona.pro").replace("{{ .TokenHash }}", "pkce_abc123").replaceAll("&amp;", "&");
+  const target = new URL(signupConfirmationPath(new URLSearchParams(new URL(link).hash.slice(1)))!, "https://annona.pro");
+  assert.equal(target.pathname, "/auth/callback");
+  assert.deepEqual(Object.fromEntries(target.searchParams), { intent: "confirm", type: "signup", token_hash: "pkce_abc123" });
+  // Un jeton ne peut ni changer de destination ni ajouter un paramètre.
+  const forged = new URL(signupConfirmationPath(new URLSearchParams({ type: "signup", token_hash: "x&intent=signup#//pirate.test" }))!, "https://annona.pro");
+  assert.equal(forged.origin, "https://annona.pro");
+  assert.deepEqual(forged.searchParams.getAll("intent"), ["confirm"]);
+  for (const other of ["type=invite&token_hash=abc", "type=recovery&token_hash=abc", "type=signup", ""]) {
+    assert.equal(signupConfirmationPath(new URLSearchParams(other)), null, other);
+  }
 });

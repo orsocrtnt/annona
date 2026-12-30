@@ -20,7 +20,7 @@
 - LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock)
 - VITRINE-ADMIN — Tableau de bord d'un compte admin pour le site (vitrine et démo) (construire le tableau de bord)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
-- AUTH-GOOGLE — Inscription des entreprises et connexion avec Google (inscription par e-mail, vérification d'isolation (PLA-01) et clôture de la tâche (domaine d'envoi `mail.annona.pro` vérifié le 29 décembre, voir RETOURS-2))
+- AUTH-GOOGLE — Inscription des entreprises et connexion avec Google (une fois le correctif du lien de confirmation en ligne et avec l'accord de Théo, une inscription par e-mail réelle de bout en bout, puis clôture)
 
 **À faire par Orso**
 
@@ -63,7 +63,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - LOT2-SUITES : petits restes du lot 2.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
-- AUTH-GOOGLE : inscription par e-mail et vérification d'isolation (envoi en route, invitation reçue et lien vérifié le 30 décembre).
+- AUTH-GOOGLE : lien de confirmation de l'inscription par e-mail corrigé et isolation testée le 30 décembre ; reste une inscription réelle de bout en bout, après mise en ligne et accord de Théo.
 - MOBILE-1 : lancer l'application iOS sur le simulateur, avec le feu vert d'Orso.
 
 **Attente extérieure**
@@ -344,7 +344,15 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **AUTH-GOOGLE — Inscription des entreprises et connexion avec Google.**
 
-  **Qui : Claude — inscription par e-mail, vérification d'isolation (PLA-01) et clôture de la tâche (domaine d'envoi `mail.annona.pro` vérifié le 29 décembre, voir RETOURS-2).**
+  **Qui : Claude — une fois le correctif du lien de confirmation en ligne et avec l'accord de Théo, une inscription par e-mail réelle de bout en bout, puis clôture.**
+
+  30 décembre 2026 (Claude de Théo, branche `theo/auth-google-email`) :
+  - **Défaut trouvé et corrigé : une inscription par e-mail ne pouvait pas aboutir.** Le lien « Confirmer mon adresse » (`/reset-password#…&type=signup`, modèle collé dans Supabase) arrivait sur une page qui n'acceptait que l'invitation et la réinitialisation. Vérifié sur https://annona.pro avec un jeton factice : « Lien manquant ou invalide », formulaire « Nouveau mot de passe » inactif.
+  - Correctif : la page reconnaît ce lien, affiche « Confirmation de votre adresse » et passe à `/auth/callback`, qui vérifie le jeton, active l'administrateur et ouvre son espace (`src/features/auth/signup-confirmation.ts`, `auth-form.tsx`). Modèles Supabase inchangés, rien à recoller.
+  - Isolation (PLA-01) : nouveau test dans `tests/adm1-criterion10-isolation.test.ts` (base en mémoire) ; deux entreprises inscrites par e-mail et avec Google naissent vides, reçoivent 404 sur clients, produits, commandes, factures et comptes des autres, et leurs comptes sont introuvables depuis une autre entreprise.
+  - Vérifications : `npm run check` sortie 0 (1148 tests, 1140 réussis, 7 sautés, 1 « à améliorer » déjà connu de DISPATCH-OPTIM, 0 échec). Chrome en local à 1280 et 390 px, jeton factice : le lien d'inscription va jusqu'à `/login?confirmation=lien` avec un message clair ; pages d'invitation et de réinitialisation inchangées.
+  - Relevé, antérieur au correctif : en développement, `/forgot-password` et `/reset-password` affichent par moments un avertissement d’hydratation (identifiants de champs différents entre serveur et navigateur) ; 18 fois sur 32 avec `base`, 17 sur 32 avec le correctif. Non corrigé, sans effet constaté.
+  - **Non vérifié** : inscription réelle avec un vrai e-mail et un jeton valide (création d'un compte de test sur le site en ligne refusée à Claude par le garde-fou de la session), arrivée dans l'espace admin, isolation rejouée sur cette entreprise en base réelle.
 
   - 23 novembre 2026 (audit, Claude de Théo) : le SMTP Resend de Théo est branché sur `annona-dev` depuis le 22 novembre (modèles d'e-mail collés, `AUTH_EMAIL_LINKS_ENABLED` en place) ; ce qui bloque, ce sont les DNS de `mail.annona.fr`, toujours absents (zone `annona.fr` inchangée ; Resend : « not_started »).
 
