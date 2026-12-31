@@ -196,7 +196,7 @@ function CakeLeadCard() {
     <Card>
       <CardContent className="flex flex-wrap items-end gap-3 pt-6">
         <FormField label="Commandes sur mesure des particuliers : délai minimum avant le retrait (heures)">
-          <Input inputMode="numeric" className="h-10 w-28" value={value} onChange={(event) => setHours(event.target.value.replace(/D/g, ""))} data-testid="cake-lead-hours" />
+          <Input inputMode="numeric" className="h-10 w-28" value={value} onChange={(event) => setHours(event.target.value.replace(/\D/g, ""))} data-testid="cake-lead-hours" />
         </FormField>
         <Button type="button" variant="outline" loading={save.isPending} disabled={hours === null || hours === ""} onClick={() => save.mutate(Number(hours))}>
           Enregistrer
