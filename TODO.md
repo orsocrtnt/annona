@@ -4,9 +4,9 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**59 tâches terminées sur 66 — 89 %**
+**59 tâches terminées sur 67 — 88 %**
 
-`██████████████████░░` · 7 tâches restantes
+`██████████████████░░` · 8 tâches restantes
 
 **Qui a fait quoi**
 
@@ -17,6 +17,7 @@
 
 **À faire par Claude**
 
+- COLIS-2 — Le livreur voit le nombre de colis saisi par la production (BOU-04, LIV-01) (après le feu vert de Théo, quand son autre session (MOBILE-1) aura fini ; prévenir Orso avant de toucher à la base)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
 
 **À faire par Orso**
@@ -53,7 +54,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 **Théo**
 - STRIPE-1 (avant le 22 janvier environ) : avec Orso, côte à côte, relier le site à Stripe sur Vercel ; dire si `test-theo-stripe` est à garder.
 - MOBILE-1 : essayer `outputs/annona-android.apk` sur un vrai téléphone Android.
-- Nombre de colis (31 décembre, suite de COLIS-1) : le nombre saisi en production sert seulement aux étiquettes ; il revient à 1 au rechargement et le livreur ne le voit pas (il voit un colis par ligne de commande). Faut-il l'enregistrer et le montrer au livreur ? Demande un changement de la base, à annoncer avant.
+- COLIS-2 : dire à Claude quand commencer (l'autre session de Théo, MOBILE-1, doit avoir fini).
 - FACTELEC-1 : quelles plateformes de facturation les boulangeries utilisent déjà, et l'option à 59 € par mois est-elle acceptable ?
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
@@ -62,6 +63,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Pour info : les noms par défaut des deux espaces de production redeviennent « Production » et « Atelier » (UNIV-1) ; la démo garde les tiens.
 
 **Claude**
+- COLIS-2 : le livreur voit le nombre de colis saisi en production ; ne pas commencer avant le feu vert de Théo.
 - STRIPE-1 : quand Orso dit que Théo a posé les variables sur Vercel, contrôle du site puis paiement réel vérifié avec Orso (paiement toujours fermé).
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - FACTELEC-1 : une fois l'accord donné pour la migration, connexion du compte, envoi automatique et statuts.
@@ -88,6 +90,17 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 ## Tâches ouvertes
 
 _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
+
+- [ ] **COLIS-2 — Le livreur voit le nombre de colis saisi par la production (BOU-04, LIV-01).**
+
+  **Qui : Claude — après le feu vert de Théo, quand son autre session (MOBILE-1) aura fini ; prévenir Orso avant de toucher à la base.**
+
+  - **Décision de Théo (31 décembre 2026)** : la boulangerie ou la pâtisserie emballe la commande comme elle veut, pas forcément un sac par article. La production saisit donc le nombre de colis de chaque client, et le livreur voit ce nombre-là.
+  - **Aujourd'hui** : la saisie existe (bons de préparation, Production et Atelier), mais elle ne sert qu'aux étiquettes et revient à 1 au rechargement. Le livreur voit un colis par ligne de commande (`stopPackages`, `src/domains/round/round-rules.ts`). Exemple : 5 produits emballés en 8 colis donnent 8 étiquettes, mais « 5 colis » chez le livreur.
+  - **À faire** : enregistrer le nombre saisi (changement de schéma sur `annona-dev`, un seul développeur à la fois, à annoncer ici) ; le relire dans les bons et les étiquettes ; l'afficher au livreur (arrêts, liste de chargement, arrêt suivant) et au gérant (tournées).
+  - **Proposé par Claude, à confirmer par Théo au lancement** : une commande partagée entre Production et Atelier a un nombre par espace, et le livreur voit le total (6 + 2 = 8 colis) ; tant que rien n'est saisi, le calcul actuel reste affiché.
+  - **Réussi quand** : 8 colis saisis avec le compte de production de la démo restent à 8 après rechargement, donnent 8 étiquettes et s'affichent « 8 colis » chez le livreur et le gérant ; même essai avec l'Atelier et avec une commande partagée ; une autre entreprise ne peut ni lire ni modifier ce nombre ; tests, `npm run check` et clic réel dans le navigateur.
+  - **Rien n'est codé.** Constat fait par lecture du code, écran du livreur non ouvert.
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
 
