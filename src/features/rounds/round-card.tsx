@@ -212,8 +212,9 @@ export function RoundCard(props: RoundCardProps) {
                     {stop.merchantName}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {stop.address || t.noCoordinates} · {fr.packages(stop.packages, stop.items)}
+                    {stop.address || t.noCoordinates}
                   </p>
+                  <p className="text-xs text-muted-foreground">{fr.packages(stop)}</p>
                   {stop.accessInstructions ? (
                     <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
                       <KeyRound className="h-3 w-3 shrink-0" aria-hidden />

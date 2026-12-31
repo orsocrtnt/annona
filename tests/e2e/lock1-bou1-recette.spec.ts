@@ -262,6 +262,8 @@ test("BOU-1 : le boulanger voit les totaux, un bon, la vue par tournée, imprime
   await dialog.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByText("Manquant enregistré")).toBeVisible();
   await expect(sheet.getByTestId(`sheet-line-${PRODUCT}`)).toContainText("8 / 10");
+  // COLIS-2 : le nombre de colis est obligatoire.
+  await sheet.getByLabel(`Nombre de colis pour ${MERCHANT}`).fill("2");
   const [prepared] = await Promise.all([
     page.waitForResponse((response) => response.url().includes("/prepared") && response.request().method() === "POST"),
     sheet.getByRole("button", { name: "Marquer préparée" }).click(),
@@ -279,7 +281,6 @@ test("BOU-1 : le boulanger voit les totaux, un bon, la vue par tournée, imprime
 
   // Impression (BOU-04) : bons puis étiquettes, aperçu « print » et PDF A4.
   await page.getByRole("tab", { name: "Par client" }).click();
-  await sheet.getByLabel(`Nombre de colis pour ${MERCHANT}`).fill("2");
   await page.getByRole("button", { name: "Imprimer les bons" }).click();
   await page.emulateMedia({ media: "print" });
   await expect(page.getByTestId("print-root")).toHaveAttribute("data-kind", "sheets");

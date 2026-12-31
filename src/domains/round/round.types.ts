@@ -23,8 +23,12 @@ export interface RoundStopView {
   latitude: number | null;
   longitude: number | null;
   accessInstructions: string | null;
-  /** Un colis par ligne de commande (voir `stopPackages`). */
-  packages: number;
+  /** COLIS-2 : total saisi par les espaces de production ; vide tant qu'aucun n'a compté (voir `orderPackages`). */
+  packages: number | null;
+  /** La commande n'est pas encore préparée : le total peut encore changer. */
+  packagesPending: boolean;
+  /** Détail par espace, avec le nom choisi par le gérant. */
+  packagesBySpace: Array<{ name: string; count: number }>;
   items: number;
   estimatedArrivalAt: string | null;
   deliveredAt: string | null;

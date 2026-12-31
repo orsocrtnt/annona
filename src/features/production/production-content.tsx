@@ -13,6 +13,7 @@ import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { DeliveryDayPicker, parisDateKey } from "@/components/shared/delivery-day-picker";
 import { WholeNumberInput } from "@/components/shared/whole-number-input";
 import type { PreparationLine, PreparationSheet, ProductionDay, ProductionShop, ProductionTotalProduct } from "@/domains/production/production.types";
+import { MAX_PACKAGES } from "@/domains/round/round-rules";
 import { useProductionDay, useSetPrepared } from "@/features/production/hooks";
 import { PrintArea, type PrintKind } from "@/features/production/print-area";
 import { ProductDetailDialog } from "@/features/production/product-detail-dialog";
@@ -52,7 +53,23 @@ export function ProductionContent({ space = "production" }: { space?: SpaceKey }
     [params, pathname, router]
   );
 
+  // COLIS-2 : nombre enregistré si la commande est préparée, sinon celui en cours de saisie. Rien par défaut.
+  const counts: Record<string, number> = {};
+  for (const sheet of day.data?.sheets ?? []) {
+    const count = sheet.prepared ? sheet.packages : packages[sheet.orderId] ?? sheet.packages;
+    if (count) counts[sheet.orderId] = count;
+  }
+
   const print = (kind: PrintKind) => {
+    if (kind === "labels") {
+      const sheets = day.data?.sheets ?? [];
+      const missing = sheets.filter((sheet) => !counts[sheet.orderId]).length;
+      if (missing === sheets.length) {
+        toast.error(t.labelsNone);
+        return;
+      }
+      if (missing > 0) toast.warning(t.labelsMissing(missing));
+    }
     setPrintKind(kind);
     // Laisse React rendre la bonne zone d'impression avant d'ouvrir la boîte d'impression.
     window.setTimeout(() => window.print(), 50);
@@ -136,7 +153,7 @@ export function ProductionContent({ space = "production" }: { space?: SpaceKey }
           {view === "totals" ? <Totals day={data} /> : null}
           {view === "shops" ? <Shops shops={data.shops} selected={params.get("shop")} onSelect={(shop) => update({ shop })} /> : null}
           {data.closed && view === "sheets" ? (
-            <Sheets day={data} packages={packages} onPackages={(orderId, value) => setPackages((all) => ({ ...all, [orderId]: value }))} onShortage={setShortageLine} />
+            <Sheets day={data} packages={counts} onPackages={(orderId, value) => setPackages((all) => ({ ...all, [orderId]: value }))} onShortage={setShortageLine} />
           ) : null}
           {data.closed && view === "rounds" ? <Rounds day={data} /> : null}
           {!data.closed && (view === "sheets" || view === "rounds") ? (
@@ -145,7 +162,7 @@ export function ProductionContent({ space = "production" }: { space?: SpaceKey }
             </div>
           ) : null}
 
-          <PrintArea day={data} kind={printKind} packages={packages} />
+          <PrintArea day={data} kind={printKind} packages={counts} spaceName={title} />
           <ShortageDialog date={date} line={shortageLine} onClose={() => setShortageLine(null)} />
         </>
       ) : null}
@@ -369,8 +386,11 @@ function Sheets({
                     <label className="flex items-center gap-2 text-sm">
                       {t.packages}
                       <WholeNumberInput
-                        max={50}
-                        value={packages[sheet.orderId] ?? 1}
+                        id={`packages-${sheet.orderId}`}
+                        max={MAX_PACKAGES}
+                        value={packages[sheet.orderId] ?? null}
+                        disabled={sheet.prepared}
+                        required
                         onChange={(value) => onPackages(sheet.orderId, value)}
                         aria-label={t.packagesOf(sheet.merchant.name)}
                         className="h-11 w-20 text-center text-base tabular-nums"
@@ -384,15 +404,23 @@ function Sheets({
                       aria-pressed={sheet.prepared}
                       disabled={sheet.status === "DELIVERED"}
                       loading={setPrepared.isPending && setPrepared.variables?.orderId === sheet.orderId}
-                      onClick={() =>
+                      onClick={() => {
+                        const count = packages[sheet.orderId];
+                        if (!sheet.prepared && !count) {
+                          toast.error(t.packagesRequired);
+                          document.getElementById(`packages-${sheet.orderId}`)?.focus();
+                          return;
+                        }
+                        // Décocher efface le nombre enregistré : il reste proposé à l'écran pour être corrigé.
+                        if (count) onPackages(sheet.orderId, count);
                         setPrepared.mutate(
-                          { orderId: sheet.orderId, prepared: !sheet.prepared },
+                          { orderId: sheet.orderId, prepared: !sheet.prepared, packages: count },
                           {
                             onSuccess: (result) => toast.success(sheet.prepared ? t.unpreparedDone : result.status === "PREPARED" ? t.preparedDone : t.spaceDone),
                             onError: (error) => toast.error(error.message),
                           }
-                        )
-                      }
+                        );
+                      }}
                     >
                       {sheet.prepared ? <><Check /> {t.prepared}</> : t.markPrepared}
                     </Button>

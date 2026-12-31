@@ -781,6 +781,11 @@ model Order {
   /// Lot 2, demande 6 : réception de l'envoi notée sur la tablette de la boutique.
   receivedAt  DateTime? @map("received_at")
 
+  /// COLIS-2 : nombre de colis saisi par chaque espace en marquant la commande préparée ; vide sinon, et sur les
+  /// commandes préparées avant le 31 décembre 2026.
+  productionPackages Int? @map("production_packages")
+  atelierPackages    Int? @map("atelier_packages")
+
   recurringOrderId String?         @map("recurring_order_id")
   recurringOrder   RecurringOrder? @relation(fields: [recurringOrderId], references: [id], onDelete: SetNull)
   createdById      String?         @map("created_by_id")

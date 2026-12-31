@@ -75,7 +75,7 @@ export function RoundsOverview({ rounds, colorOf }: { rounds: AdminRoundView[]; 
                         <Link href={`/dashboard/orders/${stop.orderId}`} prefetch={false} className="text-brand underline-offset-4 hover:underline">
                           {stop.orderReference}
                         </Link>
-                        <span className="text-muted-foreground"> · {stop.items} articles · {stop.packages} colis</span>
+                        <span className="text-muted-foreground"> · {fr.packages(stop)}</span>
                       </p>
                     </div>
                   </li>

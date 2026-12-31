@@ -28,6 +28,7 @@ import type {
   ProductionShopLine,
   ProductionTotalCategory,
 } from "@/domains/production/production.types";
+import { MAX_PACKAGES } from "@/domains/round/round-rules";
 import { allergenLabel, productAllergens } from "@/domains/catalog/allergens";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { fr } from "@/lib/i18n/fr";
@@ -317,7 +318,7 @@ export async function getProductionDay(
   const statuses = day.closed ? PRODUCTION_STATUSES : PROVISIONAL_STATUSES;
   const allOrders = await db.order.findMany({
     where: { companyId, deliveryDate, status: { in: [...statuses] } },
-    select: { id: true, reference: true, merchantId: true, slotId: true, status: true, notes: true },
+    select: { id: true, reference: true, merchantId: true, slotId: true, status: true, notes: true, productionPackages: true, atelierPackages: true },
   });
   const allLines = await db.orderLine.findMany({
     where: { companyId, orderId: { in: allOrders.map((order) => order.id) } },
@@ -446,6 +447,7 @@ export async function getProductionDay(
       notes: order.notes?.trim() || null,
       status: order.status,
       prepared,
+      packages: order[packagesField(family)] ?? null,
       waitingOtherSpace: prepared && !orderPrepared,
       merchant: {
         name: merchant ? merchant.tradeName || merchant.name : "",
@@ -514,6 +516,11 @@ async function lineFamilies(tx: Pick<ProductionDb, "product" | "category">, comp
   return new Map<string, ProductFamily>(products.map((product) => [product.id, familyOf.get(product.categoryId) ?? "BREAD"]));
 }
 
+/** COLIS-2 : colonne du nombre de colis de l'espace (sans espace précisé : la Production). */
+function packagesField(family?: ProductFamily) {
+  return family === "PASTRY" ? ("atelierPackages" as const) : ("productionPackages" as const);
+}
+
 /** Un compte actif tient-il cet espace ? Sinon personne n'y coche, et l'autre espace répond de toute la commande. */
 async function spaceIsStaffed(tx: Pick<ProductionDb, "user">, companyId: string, family: ProductFamily) {
   const users = await tx.user.findMany({ where: { companyId, status: "ACTIVE" }, select: { role: { select: { systemRole: true } } } });
@@ -524,6 +531,7 @@ async function spaceIsStaffed(tx: Pick<ProductionDb, "user">, companyId: string,
  * BOU-05 : coche ou décoche « préparée ». Sans effet si c'est déjà l'état voulu.
  * Une case par espace de production (décision de Théo, 30 décembre 2026) : `family` ne coche que les lignes de cet
  * espace ; la commande passe PREPARED quand toutes ses lignes sont cochées, et redevient LOCKED dès qu'un espace décoche.
+ * COLIS-2 (décision de Théo, 31 décembre 2026) : cocher exige le nombre de colis de l'espace ; décocher l'efface.
  */
 export async function setOrderPrepared(
   actor: BakerActor,
@@ -531,7 +539,8 @@ export async function setOrderPrepared(
   prepared: boolean,
   now = new Date(),
   db: ProductionDb = prisma,
-  family?: ProductFamily
+  family?: ProductFamily,
+  packages?: number
 ) {
   return db.$transaction(async (tx) => {
     // Écriture d'abord : elle verrouille la commande, deux espaces qui cochent ensemble passent l'un après l'autre.
@@ -543,6 +552,7 @@ export async function setOrderPrepared(
     let own = families ? lines.filter((line) => (families.get(line.productId) ?? "BREAD") === family) : lines;
     if (family && own.length === 0) throw new DomainRuleError(404, t.errors.notFound, "ORDER_NOT_FOUND");
     if (!BAKER_WRITABLE.includes(order.status)) throw new DomainRuleError(409, t.errors.notLocked, "ORDER_NOT_LOCKED");
+    if (prepared && (!Number.isInteger(packages) || packages! < 1 || packages! > MAX_PACKAGES)) throw new DomainRuleError(400, t.packagesRequired, "PACKAGES_REQUIRED");
     const shared = own.length < lines.length;
     if (shared && !(await spaceIsStaffed(tx, actor.companyId, family === "PASTRY" ? "BREAD" : "PASTRY"))) own = lines;
     const others = lines.filter((line) => !own.includes(line));
@@ -565,14 +575,23 @@ export async function setOrderPrepared(
       }
     }
     const target: OrderStatus = prepared && others.every(done) ? "PREPARED" : "LOCKED";
-    await tx.order.update({ where: { id: orderId }, data: { status: target, preparedAt: target === "PREPARED" ? now : null } });
+    await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: target,
+        preparedAt: target === "PREPARED" ? now : null,
+        // Un espace qui répond de toute la commande donne le seul nombre qui compte.
+        ...(others.length === 0 ? { productionPackages: null, atelierPackages: null } : {}),
+        [packagesField(family)]: prepared ? packages : null,
+      },
+    });
     await writeOrderAudit(tx, {
       companyId: actor.companyId,
       actorId: actor.userId,
       orderId,
       action: prepared ? "PREPARED" : "UNPREPARED",
       before: { status: order.status },
-      after: { status: target, ...(others.length > 0 ? { space: family } : {}) },
+      after: { status: target, ...(prepared ? { packages } : {}), ...(others.length > 0 ? { space: family } : {}) },
       at: now,
     });
     return { orderId, status: target };

@@ -40,6 +40,8 @@ export interface PreparationSheet {
   status: OrderStatus;
   /** Case de l'espace qui lit (Production ou Atelier). */
   prepared: boolean;
+  /** COLIS-2 : colis saisis par l'espace qui lit ; vide tant qu'il n'a pas marqué la commande préparée. */
+  packages: number | null;
   /** Cet espace a fini, l'autre pas encore. */
   waitingOtherSpace: boolean;
   merchant: { name: string; address: string; postalCode: string | null; city: string | null; accessInstructions: string | null };

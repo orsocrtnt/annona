@@ -20,7 +20,7 @@ export function useProductionDay(date: string) {
 export function useSetPrepared(date: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ orderId, prepared }: { orderId: string; prepared: boolean }) => productionApi.prepared(orderId, prepared),
+    mutationFn: ({ orderId, prepared, packages }: { orderId: string; prepared: boolean; packages?: number }) => productionApi.prepared(orderId, prepared, packages),
     onSuccess: () => client.invalidateQueries({ queryKey: PRODUCTION_KEYS.day(date) }),
   });
 }

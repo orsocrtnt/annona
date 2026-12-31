@@ -2,7 +2,8 @@
  * TOUR-1 — règles pures des tournées (ADM-06, LIV-01 à LIV-04). Aucun accès base ni réseau : testées
  * directement dans `tests/tour1-rounds.test.ts`.
  */
-import type { RoundStatus, StopStatus } from "@prisma/client";
+import type { OrderStatus, RoundStatus, StopStatus } from "@prisma/client";
+import type { SpaceNames } from "@/lib/company/space-names";
 
 /** Raisons d'un problème signalé par le livreur (LIV-05). */
 export const STOP_INCIDENT_CODES = ["ABSENT", "REFUSED", "DAMAGED", "OTHER"] as const;
@@ -13,15 +14,42 @@ export const EDITABLE_ROUND_STATUSES: readonly RoundStatus[] = ["DRAFT", "ASSIGN
 /** Tournées visibles par le livreur : validées par l'administrateur (jamais un brouillon). */
 export const DRIVER_VISIBLE_ROUND_STATUSES: readonly RoundStatus[] = ["ASSIGNED", "IN_PROGRESS", "COMPLETED"];
 
+/** COLIS-2 : nombre de colis accepté pour une commande, par espace de production. */
+export const MAX_PACKAGES = 50;
+
 /**
- * Nombre de colis d'un arrêt (LIV-01). Aucun nombre de colis n'est enregistré (BOU-1 le saisit à
- * l'impression des étiquettes sans le garder) : on compte **un colis par ligne de commande** (un sac
- * ou une caisse par produit), les lignes à zéro (manquant total) exclues. La somme des quantités
- * est donnée à part (« articles ») : 30 baguettes ne font pas 30 colis.
+ * Estimation du nombre de colis d'une commande préparée avant COLIS-2, donc sans nombre saisi : **un colis par
+ * ligne de commande**, les lignes à zéro (manquant total) exclues. La somme des quantités est donnée à part
+ * (« articles ») : 30 baguettes ne font pas 30 colis.
  */
 export function stopPackages(lines: ReadonlyArray<{ quantityOrdered: number; quantityDelivered: number | null }>) {
   const quantities = lines.map((line) => line.quantityDelivered ?? line.quantityOrdered).filter((quantity) => quantity > 0);
   return { packages: quantities.length, items: quantities.reduce((sum, quantity) => sum + quantity, 0) };
+}
+
+/**
+ * COLIS-2 (BOU-04, LIV-01) : colis d'un arrêt, tels que la Production et l'Atelier les ont saisis en marquant la
+ * commande préparée. Total des deux espaces, et détail par espace. Tant que la commande n'est pas préparée, le nombre
+ * est vide ou incomplet, et signalé comme tel : jamais d'estimation présentée comme un compte.
+ */
+export function orderPackages(
+  order: { status: OrderStatus; productionPackages?: number | null; atelierPackages?: number | null } | undefined,
+  lines: ReadonlyArray<{ quantityOrdered: number; quantityDelivered: number | null }>,
+  names: SpaceNames
+) {
+  const estimate = stopPackages(lines);
+  const packagesBySpace = [
+    { name: names.production, count: order?.productionPackages ?? 0 },
+    { name: names.atelier, count: order?.atelierPackages ?? 0 },
+  ].filter((space) => space.count > 0);
+  const packagesPending = order?.status !== "PREPARED" && order?.status !== "DELIVERED";
+  const counted = packagesBySpace.length > 0;
+  return {
+    packages: counted ? packagesBySpace.reduce((sum, space) => sum + space.count, 0) : packagesPending ? null : estimate.packages,
+    packagesPending,
+    packagesBySpace,
+    items: estimate.items,
+  };
 }
 
 /**

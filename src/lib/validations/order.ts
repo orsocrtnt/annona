@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_PACKAGES } from "@/domains/round/round-rules";
 
 /**
  * Saisies du portail client (CMD-1 : CLI-04, CLI-05, CLI-08, CLI-09, RG-08). La date est un jour civil
@@ -95,7 +96,13 @@ export const adminOrdersQuerySchema = z.object({
 });
 
 /** BOU-05 et BOU-06. */
-export const preparedSchema = z.object({ prepared: z.boolean() }).strict();
+export const preparedSchema = z
+  .object({
+    prepared: z.boolean(),
+    /** COLIS-2 : obligatoire pour marquer préparée (vérifié par `setOrderPrepared`). */
+    packages: z.number().int("Nombre de colis entier.").min(1, "Au moins 1 colis.").max(MAX_PACKAGES, `${MAX_PACKAGES} colis au plus.`).optional(),
+  })
+  .strict();
 export const shortageSchema = z
   .object({ quantityDelivered: z.number().int("Quantité entière.").min(0, "Quantité minimale : 0.").max(MAX_LINE_QUANTITY) })
   .strict();

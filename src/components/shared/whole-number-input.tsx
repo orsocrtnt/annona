@@ -6,7 +6,8 @@ import { parseWholeNumber } from "@/lib/format/whole-number";
 
 interface WholeNumberInputProps extends Omit<ComponentProps<typeof Input>, "type" | "min" | "max" | "value" | "onChange" | "onFocus" | "onBlur"> {
   max: number;
-  value: number;
+  /** Vide tant qu'aucun nombre n'a été saisi. */
+  value: number | null;
   onChange: (value: number) => void;
 }
 
@@ -21,7 +22,7 @@ export function WholeNumberInput({ max, value, onChange, ...props }: WholeNumber
       inputMode="numeric"
       min={1}
       max={max}
-      value={draft ?? String(value)}
+      value={draft ?? String(value ?? "")}
       onFocus={(event) => event.currentTarget.select()}
       onChange={(event) => {
         const count = parseWholeNumber(event.target.value, max);

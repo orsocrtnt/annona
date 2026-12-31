@@ -227,7 +227,7 @@ test("Critère 9, BOU-06 : un manquant signalé par le boulanger réduit le mont
   // Le boulanger signale 6 croissants manquants (14 livrés sur 20), puis les deux commandes sont préparées et livrées.
   const croissant = tables.orderLine!.find((l) => l.orderId === short.id && l.productId === "croissant")!;
   await reportShortage(baker, croissant.id as string, 14, new Date("2026-11-06T04:00:00Z"), db as unknown as ProductionDb);
-  for (const o of [full, short]) await setOrderPrepared(baker, o.id as string, true, new Date("2026-11-06T04:30:00Z"), db as unknown as ProductionDb);
+  for (const o of [full, short]) await setOrderPrepared(baker, o.id as string, true, new Date("2026-11-06T04:30:00Z"), db as unknown as ProductionDb, undefined, 1);
   for (const o of tables.order!) o.status = "DELIVERED";
 
   const deps = counterDeps(tables, db);
