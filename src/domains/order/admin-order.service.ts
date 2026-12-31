@@ -396,7 +396,7 @@ export async function correctAdminOrder(
     const [products, sizes] = await Promise.all([
       tx.product.findMany({
         where: { companyId: actor.companyId, id: { in: productIds } },
-        select: { id: true, name: true, active: true, basePriceCents: true, pastryFormat: true, category: { select: { active: true } } },
+        select: { id: true, name: true, active: true, basePriceCents: true, pastryFormat: true, category: { select: { active: true, family: true } } },
       }),
       (tx as unknown as Pick<PrismaClient, "productSize">).productSize.findMany({
         where: { companyId: actor.companyId, productId: { in: productIds } },
@@ -472,6 +472,13 @@ export async function correctAdminOrder(
       if (remaining.length > 0 && remaining.every((line) => line.preparedAt)) {
         status = "PREPARED";
         await tx.order.update({ where: { id: orderId }, data: { status, preparedAt: now } });
+      }
+    }
+    // COLIS-2 : un espace dont tous les produits ont été retirés n'a plus de colis dans la commande.
+    if (order.productionPackages && order.atelierPackages) {
+      const families = new Set(afterLines.map((line) => productById.get(line.productId)?.category.family ?? "BREAD"));
+      if (families.size === 1) {
+        await tx.order.update({ where: { id: orderId }, data: families.has("BREAD") ? { atelierPackages: null } : { productionPackages: null } });
       }
     }
     // AUDIT-MVP (I4) : une ligne ajoutée après le verrouillage reçoit aussi son taux de TVA et son nom figés.

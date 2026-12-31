@@ -62,7 +62,7 @@ export function DriverStopCard({ stop, slotLabel, current, expanded, actionable,
             {stop.address}
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <span>{fr.packages(stop.packages, stop.items)}</span>
+            <span>{fr.packages(stop)}</span>
             <span className="text-muted-foreground">· {slotLabel}</span>
             {stop.status === "DELIVERED" && stop.deliveredAt ? <Badge variant="success">{t.deliveredAt(timeLabel(stop.deliveredAt))}</Badge> : null}
             {stop.incident ? (

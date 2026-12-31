@@ -62,7 +62,7 @@ export function NextStopDialog({ open, step, stop, onStep, onClose }: NextStopDi
                   {t.stopNumber(stop.sequence)} · {stop.merchantName}
                 </p>
                 <p className="text-sm text-muted-foreground">{stop.address}</p>
-                <p className="text-sm">{fr.packages(stop.packages, stop.items)}</p>
+                <p className="text-sm">{fr.packages(stop)}</p>
               </div>
             ) : null}
             <div className="grid gap-2">

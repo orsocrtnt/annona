@@ -30,7 +30,7 @@ import {
   moveStopBetween,
   roundProgress,
   sequenceUpdates,
-  stopPackages,
+  orderPackages,
   validateStopOrder,
 } from "@/domains/round/round-rules";
 import type {
@@ -41,6 +41,7 @@ import type {
   ValidateRoundsResult,
 } from "@/domains/round/round.types";
 import { estimateTravelMatrix, type GeoPoint, type TravelMatrix } from "@/lib/dispatch/travel-time";
+import { DEFAULT_SPACE_NAMES, readSpaceNames, type SpaceNames } from "@/lib/company/space-names";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { fr } from "@/lib/i18n/fr";
 
@@ -191,7 +192,7 @@ type StopRow = {
   incidentAt: Date | null;
 };
 
-type OrderRow = { id: string; reference: string; status: RoundStopView["orderStatus"]; merchantId: string };
+type OrderRow = { id: string; reference: string; status: RoundStopView["orderStatus"]; merchantId: string; productionPackages?: number | null; atelierPackages?: number | null };
 
 const MERCHANT_SELECT = {
   id: true,
@@ -241,14 +242,15 @@ export async function loadStopDetails(
   companyId: string,
   stops: StopRow[],
   preloadedOrders?: OrderRow[],
-  preloadedSources?: StopSources
+  preloadedSources?: StopSources,
+  spaceNames: SpaceNames = DEFAULT_SPACE_NAMES
 ) {
   const orderIds = [...new Set(stops.map((stop) => stop.orderId))];
   const wanted = new Set(orderIds);
   const orders: OrderRow[] = preloadedOrders
     ? preloadedOrders.filter((order) => wanted.has(order.id))
     : orderIds.length
-      ? await db.order.findMany({ where: { companyId, id: { in: orderIds } }, select: { id: true, reference: true, status: true, merchantId: true } })
+      ? await db.order.findMany({ where: { companyId, id: { in: orderIds } }, select: { id: true, reference: true, status: true, merchantId: true, productionPackages: true, atelierPackages: true } })
       : [];
   const merchantIds = [...new Set(orders.map((order) => order.merchantId))];
   const { lines, merchants } = preloadedSources
@@ -263,7 +265,6 @@ export async function loadStopDetails(
   for (const stop of stops) {
     const order = orderById.get(stop.orderId);
     const merchant = order ? merchantById.get(order.merchantId) : undefined;
-    const { packages, items } = stopPackages(linesByOrder.get(stop.orderId) ?? []);
     views.set(stop.id, {
       id: stop.id,
       sequence: stop.sequence,
@@ -278,8 +279,7 @@ export async function loadStopDetails(
       longitude: merchant?.longitude ?? null,
       accessInstructions: merchant?.accessInstructions ?? null,
       contactPhone: merchant?.contactPhone ?? null,
-      packages,
-      items,
+      ...orderPackages(order, linesByOrder.get(stop.orderId) ?? [], spaceNames),
       estimatedArrivalAt: stop.estimatedArrivalAt?.toISOString() ?? null,
       deliveredAt: stop.deliveredAt?.toISOString() ?? null,
       incident: stop.incidentAt
@@ -306,6 +306,8 @@ function adminStopView(view: StopDetail): RoundStopView {
     longitude: view.longitude,
     accessInstructions: view.accessInstructions,
     packages: view.packages,
+    packagesPending: view.packagesPending,
+    packagesBySpace: view.packagesBySpace,
     items: view.items,
     estimatedArrivalAt: view.estimatedArrivalAt,
     deliveredAt: view.deliveredAt,
@@ -341,7 +343,7 @@ export async function getRoundsDay(companyId: string, day: DayLockState, db: Rou
       where: { companyId, entityType: ROUND_AUDIT_ENTITY, entityId: date },
       select: { id: true, actorId: true, action: true, before: true, after: true, createdAt: true },
     }),
-    db.order.findMany({ where: { companyId, deliveryDate: dbDate }, select: { id: true, reference: true, status: true, merchantId: true } }),
+    db.order.findMany({ where: { companyId, deliveryDate: dbDate }, select: { id: true, reference: true, status: true, merchantId: true, productionPackages: true, atelierPackages: true } }),
   ]);
   const visibleRounds = rounds.filter((round) => round.status !== "CANCELLED");
   const actorIds = [...new Set(journalRows.map((row) => row.actorId).filter((id): id is string => Boolean(id)))];
@@ -376,7 +378,7 @@ export async function getRoundsDay(companyId: string, day: DayLockState, db: Rou
       select: { id: true, firstName: true, lastName: true, status: true, roleId: true },
     }),
   ]);
-  const { views } = await loadStopDetails(db, companyId, stops, dateOrders);
+  const { views } = await loadStopDetails(db, companyId, stops, dateOrders, undefined, readSpaceNames(company.settings));
   const driverRoleIds = new Set(driverRoles.map((role) => role.id));
   const drivers = people
     .filter((user) => user.status === "ACTIVE" && driverRoleIds.has(user.roleId))

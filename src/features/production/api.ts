@@ -21,8 +21,8 @@ const jsonInit = (body: unknown): RequestInit => ({
 /** Espace boulanger (BOU-1). */
 export const productionApi = {
   day: (date: string) => call<ProductionDay>(`/api/production?date=${encodeURIComponent(date)}`),
-  prepared: (orderId: string, prepared: boolean) =>
-    call<{ orderId: string; status: string }>(`/api/production/orders/${encodeURIComponent(orderId)}/prepared`, jsonInit({ prepared })),
+  prepared: (orderId: string, prepared: boolean, packages?: number) =>
+    call<{ orderId: string; status: string }>(`/api/production/orders/${encodeURIComponent(orderId)}/prepared`, jsonInit({ prepared, ...(prepared ? { packages } : {}) })),
   shortage: (lineId: string, quantityDelivered: number) =>
     call<{ lineId: string; quantityDelivered: number }>(`/api/production/lines/${encodeURIComponent(lineId)}/shortage`, jsonInit({ quantityDelivered })),
 };

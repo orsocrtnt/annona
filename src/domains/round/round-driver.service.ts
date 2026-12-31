@@ -26,6 +26,7 @@ import {
 } from "@/domains/round/round-rules";
 import type { DriverRoundsData, DriverRoundView, DriverStopView } from "@/domains/round/round.types";
 import { queueStopApproach } from "@/domains/notification/merchant-notification.service";
+import { readSpaceNames } from "@/lib/company/space-names";
 import { DomainRuleError } from "@/lib/errors/domain-rule-error";
 import { longDeliveryDateLabel } from "@/lib/format/delivery-date";
 import { fr } from "@/lib/i18n/fr";
@@ -69,7 +70,7 @@ const t = fr.driverRound;
 const db0 = () => prisma as unknown as DriverRoundDb;
 
 async function companyOf(db: Pick<DriverRoundDb, "company">, companyId: string) {
-  const company = await db.company.findUnique({ where: { id: companyId }, select: { timezone: true } });
+  const company = await db.company.findUnique({ where: { id: companyId }, select: { timezone: true, settings: true } });
   if (!company) throw new DomainRuleError(404, "Entreprise introuvable.", "COMPANY_NOT_FOUND");
   return company;
 }
@@ -117,10 +118,10 @@ export async function getDriverRounds(actor: DriverActor, options: { now?: Date;
   const [slots, stops, dateOrders, products] = await Promise.all([
     db.slot.findMany({ where: { companyId: actor.companyId, id: { in: [...new Set(rounds.map((round) => round.slotId))] } } }),
     db.stop.findMany({ where: { companyId: actor.companyId, roundId: { in: rounds.map((round) => round.id) } }, select: STOP_SELECT }),
-    db.order.findMany({ where: { companyId: actor.companyId, deliveryDate: deliveryDateToDb(date) }, select: { id: true, reference: true, status: true, merchantId: true } }),
+    db.order.findMany({ where: { companyId: actor.companyId, deliveryDate: deliveryDateToDb(date) }, select: { id: true, reference: true, status: true, merchantId: true, productionPackages: true, atelierPackages: true } }),
     db.product.findMany({ where: { companyId: actor.companyId }, select: { id: true, name: true, unit: true, sortOrder: true } }),
   ]);
-  const { views, lines } = await loadStopDetails(db, actor.companyId, stops, dateOrders);
+  const { views, lines } = await loadStopDetails(db, actor.companyId, stops, dateOrders, undefined, readSpaceNames(company.settings));
   const productById = new Map(products.map((product) => [product.id, product]));
   const slotById = new Map(slots.map((slot) => [slot.id, slot]));
 
@@ -149,6 +150,8 @@ export async function getDriverRounds(actor: DriverActor, options: { now?: Date;
             accessInstructions: view.accessInstructions,
             contactPhone: view.contactPhone,
             packages: view.packages,
+            packagesPending: view.packagesPending,
+            packagesBySpace: view.packagesBySpace,
             items: view.items,
             deliveredAt: view.deliveredAt,
             incident: view.incident,

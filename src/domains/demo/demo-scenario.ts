@@ -43,6 +43,8 @@ import { lastSaleDayOf, planClose, type StockLot } from "@/domains/shop/stock-ru
 import { addCalendarDays, parisParts, parisWallTimeToUtc, type CalendarDate } from "@/lib/time/paris";
 import { DEMO_SPACE_NAMES } from "@/lib/demo/demo-constants";
 
+const NO_PACKAGES = { productionPackages: null, atelierPackages: null };
+
 /** Domaine de toutes les adresses de la démo : réservé (RFC 2606), jamais livrable, refusé par la garde d'envoi. */
 export const DEMO_EMAIL_DOMAIN = "demo.annona.example";
 
@@ -291,6 +293,19 @@ export function buildDemoScenario({ slot, now }: { slot: number; now: Date }): D
     }
   }
   const productId = (index: number) => products[index]!.id!;
+  /** COLIS-2 : colis d'une commande préparée, par espace (deux produits par colis) ; vide pour un espace non concerné. */
+  const demoPackages = (orderId: string) => {
+    const pastry = new Set(categories.filter((category) => category.family === "PASTRY").map((category) => category.id));
+    const pastryProducts = new Set(products.filter((product) => pastry.has(product.categoryId)).map((product) => product.id));
+    let atelier = 0;
+    let production = 0;
+    // Les lignes d'une commande viennent d'être ajoutées, à la suite, en fin de liste.
+    for (let index = orderLines.length - 1; index >= 0 && orderLines[index]!.orderId === orderId; index -= 1) {
+      if (pastryProducts.has(orderLines[index]!.productId)) atelier += 1;
+      else production += 1;
+    }
+    return { productionPackages: Math.ceil(production / 2) || null, atelierPackages: Math.ceil(atelier / 2) || null };
+  };
   const productIndexByName = new Map(products.map((product, index) => [product.name, index]));
 
   // Gros gâteaux sur commande (LOT2-D3) : prix à la part ; jamais dans les commandes des clients.
@@ -673,6 +688,7 @@ export function buildDemoScenario({ slot, now }: { slot: number; now: Date }): D
               validatedAt: decidedAt,
               lockedAt: decidedAt,
               preparedAt: phase.prepared ? at(phase.preparedAt) : null,
+              ...(delivered || phase.prepared ? demoPackages(shipmentId) : NO_PACKAGES),
               deliveredAt: deliveredMinute !== null ? at(deliveredMinute) : null,
               receivedAt: receivedToday
                 ? at(Math.max(deliveredMinute!, Math.min(deliveredMinute! + 20, clockNow - 1)))
@@ -738,6 +754,7 @@ export function buildDemoScenario({ slot, now }: { slot: number; now: Date }): D
             validatedAt,
             lockedAt: locked ? previous(DEMO_SCENARIO.cutoff) : null,
             preparedAt: phase.prepared ? at(phase.preparedAt) : null,
+            ...(delivered || phase.prepared ? demoPackages(orderId) : NO_PACKAGES),
             deliveredAt: deliveredMinute !== null ? at(deliveredMinute) : null,
           });
 

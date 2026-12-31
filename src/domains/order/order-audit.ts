@@ -25,6 +25,8 @@ export interface OrderAuditSnapshot {
   /** BOU-05 : espace qui a coché, quand la commande concerne les deux. */
   space?: "BREAD" | "PASTRY";
   status?: string;
+  /** COLIS-2 : nombre de colis saisi en marquant la commande préparée. */
+  packages?: number;
   lines?: AuditLineSnapshot[];
   afterCutoff?: boolean;
   note?: string | null;
@@ -68,8 +70,9 @@ export function describeOrderAudit(action: string, before: unknown, after: unkno
   const b = (before ?? {}) as OrderAuditSnapshot;
   const a = (after ?? {}) as OrderAuditSnapshot;
   if (action === "ADMIN_CANCEL") return [t.cancelled];
-  if (a.space && (action === "PREPARED" || action === "UNPREPARED")) return [t.spacePrepared(a.space, action === "PREPARED")];
-  if (action === "PREPARED") return [t.prepared];
+  const counted = action === "PREPARED" && a.packages ? [t.packagesCounted(a.packages)] : [];
+  if (a.space && (action === "PREPARED" || action === "UNPREPARED")) return [t.spacePrepared(a.space, action === "PREPARED"), ...counted];
+  if (action === "PREPARED") return [t.prepared, ...counted];
   if (action === "UNPREPARED") return [t.unprepared];
   if (action === "SHORTAGE") {
     const line = a.lines?.[0];

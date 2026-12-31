@@ -167,18 +167,18 @@ test("BOU-03 : vue par tournée dans l'ordre de chargement (dernier arrêt charg
 
 test("BOU-05 : « préparée » passe la commande en PREPARED et remplit la quantité livrée ; décocher revient en arrière", async () => {
   const { db, tables } = await lockedFixture();
-  await setOrderPrepared(BAKER_A, "o1", true, LATER, db);
+  await setOrderPrepared(BAKER_A, "o1", true, LATER, db, undefined, 3);
   const o1 = rows(tables, "order", { id: "o1" })[0]!;
   assert.equal(o1.status, "PREPARED");
   assert.equal((o1.preparedAt as Date).toISOString(), LATER.toISOString());
   assert.deepEqual(rows(tables, "orderLine", { orderId: "o1" }).map((entry) => entry.quantityDelivered), [30, 12]);
-  await setOrderPrepared(BAKER_A, "o1", true, LATER, db);
+  await setOrderPrepared(BAKER_A, "o1", true, LATER, db, undefined, 3);
   assert.equal(rows(tables, "auditLog", { entityType: "Order", entityId: "o1" }).length, 1, "deuxième appel sans effet");
   await setOrderPrepared(BAKER_A, "o1", false, LATER, db);
   assert.equal(rows(tables, "order", { id: "o1" })[0]!.status, "LOCKED");
   assert.deepEqual(rows(tables, "orderLine", { orderId: "o1" }).map((entry) => entry.quantityDelivered), [null, null]);
   // Commande non verrouillée (brouillon) : refus.
-  await assert.rejects(setOrderPrepared(BAKER_A, "o4", true, LATER, db), { status: 409, code: "ORDER_NOT_LOCKED" });
+  await assert.rejects(setOrderPrepared(BAKER_A, "o4", true, LATER, db, undefined, 3), { status: 409, code: "ORDER_NOT_LOCKED" });
 });
 
 test("BOU-06 / RG-06 : un manquant réduit la quantité livrée, jamais au-dessus de la commande, journalisé et visible par l'admin", async () => {
@@ -189,7 +189,7 @@ test("BOU-06 / RG-06 : un manquant réduit la quantité livrée, jamais au-dessu
   await assert.rejects(reportShortage(BAKER_A, "l1", -1, LATER, db), { status: 400 });
   assert.equal(rows(tables, "orderLine", { id: "l1" })[0]!.quantityDelivered, 28, "refus sans écriture");
   // La préparation garde le manquant.
-  await setOrderPrepared(BAKER_A, "o1", true, LATER, db);
+  await setOrderPrepared(BAKER_A, "o1", true, LATER, db, undefined, 3);
   assert.deepEqual(rows(tables, "orderLine", { orderId: "o1" }).map((entry) => entry.quantityDelivered), [28, 12]);
   const production = await getProductionDay("A", state(true), db);
   assert.equal(production.sheets.find((sheet) => sheet.orderId === "o1")!.shortage, true);
@@ -223,7 +223,7 @@ test("BOU-1 droits : routes réservées aux espaces de production ; il ne modifi
       // Décision de Théo (30 décembre 2026) : l'Atelier écrit aussi, chaque espace pour ses produits seulement.
       const write = parts[index] !== "GET";
       assert.ok(parts[index + 1]!.includes(write ? "requireProductionSpace()" : `requireCompanyRole(["BAKER", "PASTRY_CHEF"], "production:read")`), `${file} ${parts[index]}`);
-      if (write) assert.ok(parts[index + 1]!.includes("guard.actor.family)"), `${file} : limité à la famille de l'espace`);
+      if (write) assert.match(parts[index + 1]!, /guard\.actor\.family[,)]/, `${file} : limité à la famille de l'espace`);
     }
     assert.equal(/getCompanyId|companyId\s*:\s*(body|input)|searchParams\.get\("companyId"\)/.test(source), false, `${file} : entreprise lue hors session`);
   }

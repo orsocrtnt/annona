@@ -109,7 +109,7 @@ function fixture() {
   };
   const db = createMemoryDb(tables, {
     decorate: {
-      product: (row, all) => ({ category: { active: Boolean((all.category ?? []).find((category) => category.id === row.categoryId)?.active) } }),
+      product: (row, all) => ({ category: { active: Boolean((all.category ?? []).find((category) => category.id === row.categoryId)?.active), family: (all.category ?? []).find((category) => category.id === row.categoryId)?.family } }),
     },
   });
   return { db, tables };
@@ -420,6 +420,18 @@ test("LOCK-1 ADM-04 : commandes du jour filtrables par client et par tournée", 
     ["oA3", "oA4"],
     "sans tournée : annulée et brouillon"
   );
+});
+
+test("COLIS-2 : le gérant retire tous les produits d'un espace, ses colis ne sont plus comptés", async () => {
+  const { db, tables } = await lockedFixture();
+  tables.category!.push({ id: "catGateaux", companyId: "A", name: "Gâteaux", active: true, sortOrder: 9, family: "PASTRY" });
+  rows(tables, "product", { id: "croissant" })[0]!.categoryId = "catGateaux";
+  const order = rows(tables, "order", { id: "oA1" })[0]!;
+  Object.assign(order, { productionPackages: 6, atelierPackages: 2 });
+  await correctAdminOrder(ADMIN_A, "oA1", { lines: [{ productId: "baguette", quantity: 20 }, { productId: "croissant", quantity: 5 }] }, LATER, db);
+  assert.deepEqual([order.productionPackages, order.atelierPackages], [6, 2], "les deux espaces ont encore des produits");
+  await correctAdminOrder(ADMIN_A, "oA1", { lines: [{ productId: "baguette", quantity: 20 }] }, LATER, db);
+  assert.deepEqual([order.productionPackages, order.atelierPackages], [6, null]);
 });
 
 test("LOCK-1 ADM-05 / RG-10 : correction après l'heure limite journalisée (auteur, date, avant, après)", async () => {

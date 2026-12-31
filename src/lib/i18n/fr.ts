@@ -315,6 +315,7 @@ export const fr = {
     afterCutoff: "après l'heure limite",
     cancelled: "Commande annulée",
     prepared: "Marquée préparée",
+    packagesCounted: (count: number) => `${count} colis`,
     spacePrepared: (space: "BREAD" | "PASTRY", prepared: boolean) => `${space === "PASTRY" ? "Atelier" : "Production"} : ${prepared ? "produits préparés" : "remis à préparer"}`,
     unprepared: "Remise à préparer",
     shortageGeneric: "Manquant signalé",
@@ -591,6 +592,9 @@ export const fr = {
     printLabels: "Imprimer les étiquettes",
     packages: "Colis",
     packagesOf: (name: string) => `Nombre de colis pour ${name}`,
+    packagesRequired: "Indiquez le nombre de colis avant de marquer la commande préparée.",
+    labelsNone: "Indiquez le nombre de colis des commandes avant d'imprimer les étiquettes.",
+    labelsMissing: (count: number) => count > 1 ? `${count} commandes sans nombre de colis : leurs étiquettes ne sont pas imprimées.` : "1 commande sans nombre de colis : ses étiquettes ne sont pas imprimées.",
     labelPackage: (index: number, total: number) => `Colis ${index}/${total}`,
     printedAt: (label: string) => `Imprimé le ${label}`,
     errors: {
@@ -619,8 +623,14 @@ export const fr = {
     DAMAGED: "Colis abîmé",
     OTHER: "Autre problème",
   } as Record<string, string>,
-  packages: (packages: number, items: number) =>
-    `${packages} colis · ${items} article${items > 1 ? "s" : ""}`,
+  /** COLIS-2 : « 8 colis (Production 6 + Atelier 2) · 78 articles » ; les deux derniers champs manquent dans une copie hors réseau ancienne. */
+  packages: (stop: { packages: number | null; items: number; packagesPending?: boolean; packagesBySpace?: ReadonlyArray<{ name: string; count: number }> }) => {
+    const spaces = stop.packagesBySpace ?? [];
+    const pending = Boolean(stop.packagesPending);
+    const detail = spaces.length > 1 || pending ? spaces.map((space) => `${space.name} ${space.count}`).join(" + ") : "";
+    const count = stop.packages === null ? "Colis pas encore comptés" : `${stop.packages} colis${detail ? ` (${detail})` : ""}${pending ? ", préparation en cours" : ""}`;
+    return `${count} · ${stop.items} article${stop.items > 1 ? "s" : ""}`;
+  },
 
   /** TOUR-1 : tournées de l'administrateur (ADM-06, ADM-07, RG-10). */
   rounds: {

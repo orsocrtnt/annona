@@ -348,7 +348,7 @@ test("LIV-01 : le livreur voit seulement ses tournées validées ; un autre livr
   const first = mine.rounds[0]!.stops[0]!;
   assert.equal(first.merchantName, "Café Un");
   assert.equal(first.accessInstructions, "Code 1234");
-  assert.equal(first.packages, 2);
+  assert.deepEqual([first.packages, first.packagesPending], [null, true], "COLIS-2 : rien tant que la production n'a pas compté");
   assert.equal(first.items, 42);
   assert.equal(mine.rounds[0]!.slotLabel, "6h – 7h");
   assert.equal(mine.rounds[0]!.canStart, true);

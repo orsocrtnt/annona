@@ -32,7 +32,7 @@ export function LoadingList({ stops }: { stops: EffectiveStop[] }) {
                 {stop.merchantName}
                 <span className="ml-2 text-xs font-normal text-muted-foreground">{t.stopNumber(stop.sequence)}</span>
               </p>
-              <p className="text-sm text-muted-foreground">{fr.packages(stop.packages, stop.items)}</p>
+              <p className="text-sm text-muted-foreground">{fr.packages(stop)}</p>
               {stop.lines.length > 0 ? (
                 <p className="mt-1 text-sm">
                   {stop.lines.map((line) => `${line.quantity} × ${line.name}`).join(" · ")}

@@ -29,7 +29,7 @@ function fixture(options: { atelier?: boolean; status?: string } = {}) {
     productSize: [], stop: [], round: [], auditLog: [],
   };
   const db = createMemoryDb(tables) as unknown as ProductionDb;
-  const tick = (family: "BREAD" | "PASTRY", prepared: boolean) => setOrderPrepared(ACTOR, "o", prepared, NOW, db, family);
+  const tick = (family: "BREAD" | "PASTRY", prepared: boolean) => setOrderPrepared(ACTOR, "o", prepared, NOW, db, family, prepared ? 1 : undefined);
   const sheet = async (family: "BREAD" | "PASTRY") => {
     const day = await getProductionDay("A", { date: "2026-11-20", cutoffAt: NOW, closed: true, lockedAt: NOW }, db, family);
     return [day.sheets[0]!.prepared, day.sheets[0]!.waitingOtherSpace];

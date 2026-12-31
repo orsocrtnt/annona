@@ -15,12 +15,12 @@ const subscribe = () => () => {};
  * BOU-04 : zone d'impression A4 rendue directement dans <body> (voir `.print-root` dans globals.css).
  * Invisible à l'écran ; à l'impression, seule elle sort : bons de préparation ou étiquettes.
  */
-export function PrintArea({ day, kind, packages }: { day: ProductionDay; kind: PrintKind; packages: Record<string, number> }) {
+export function PrintArea({ day, kind, packages, spaceName }: { day: ProductionDay; kind: PrintKind; packages: Record<string, number>; spaceName: string }) {
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   if (!mounted || !day.closed || day.sheets.length === 0) return null;
   return createPortal(
     <div className="print-root" data-testid="print-root" data-kind={kind}>
-      {kind === "sheets" ? <Sheets day={day} /> : <Labels day={day} packages={packages} />}
+      {kind === "sheets" ? <Sheets day={day} /> : <Labels day={day} packages={packages} spaceName={spaceName} />}
     </div>,
     document.body
   );
@@ -83,9 +83,10 @@ function Sheets({ day }: { day: ProductionDay }) {
   );
 }
 
-function Labels({ day, packages }: { day: ProductionDay; packages: Record<string, number> }) {
+/** COLIS-2 : une étiquette par colis saisi ; une commande sans nombre n'en a pas. */
+function Labels({ day, packages, spaceName }: { day: ProductionDay; packages: Record<string, number>; spaceName: string }) {
   const labels = day.sheets.flatMap((sheet) => {
-    const total = Math.max(1, packages[sheet.orderId] ?? 1);
+    const total = packages[sheet.orderId] ?? 0;
     return Array.from({ length: total }, (_, index) => ({ sheet, index: index + 1, total }));
   });
   return (
@@ -98,7 +99,7 @@ function Labels({ day, packages }: { day: ProductionDay; packages: Record<string
           <p style={{ marginTop: "3mm", fontSize: "12pt", fontWeight: 600 }}>{sheet.slotLabel} · {longDeliveryDateLabel(day.date)}</p>
           <p style={{ fontSize: "12pt", fontWeight: 600 }}>{place(sheet)}</p>
           <p style={{ marginTop: "3mm", fontSize: "18pt", fontWeight: 800 }}>{t.labelPackage(index, total)}</p>
-          <p style={{ fontSize: "9pt" }}>{sheet.reference}</p>
+          <p style={{ fontSize: "9pt" }}>{sheet.reference} · {spaceName}</p>
         </article>
       ))}
     </div>

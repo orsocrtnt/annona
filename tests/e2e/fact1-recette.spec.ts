@@ -274,7 +274,7 @@ test("Préparation : verrouillage (prix figés), manquant de la production, « p
     // BOU-06 : 6 croissants manquants (14 livrés sur 20) sur la commande du commerce principal.
     expect((await api(baker, "POST", `/api/production/lines/${croissant.id}/shortage`, { quantityDelivered: 14 })).status).toBe(200);
     for (const orderId of [ids.mainOrder!, ids.secondOrder!]) {
-      expect((await api(baker, "POST", `/api/production/orders/${orderId}/prepared`, { prepared: true })).status).toBe(200);
+      expect((await api(baker, "POST", `/api/production/orders/${orderId}/prepared`, { prepared: true, packages: 2 })).status).toBe(200);
     }
 
     const slot = await prisma.slot.findFirstOrThrow({ where: { companyId: COMPANY, label: TAG } });
