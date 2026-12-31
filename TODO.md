@@ -54,7 +54,6 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - STRIPE-1 (avant le 22 janvier environ) : avec Orso, côte à côte, relier le site à Stripe sur Vercel ; dire si `test-theo-stripe` est à garder.
 - MOBILE-1 : essayer `outputs/annona-android.apk` sur un vrai téléphone Android.
 - Nombre de colis (31 décembre, suite de COLIS-1) : le nombre saisi en production sert seulement aux étiquettes ; il revient à 1 au rechargement et le livreur ne le voit pas (il voit un colis par ligne de commande). Faut-il l'enregistrer et le montrer au livreur ? Demande un changement de la base, à annoncer avant.
-- À corriger si Théo est d'accord (vu le 31 décembre, lecture du code) : même défaut sur « Délai de paiement (jours) » (`billing-settings-content.tsx`) ; « délai minimum avant le retrait » accepte des lettres (`shops-content.tsx`, `/D/g` au lieu de `/\D/g`).
 - FACTELEC-1 : quelles plateformes de facturation les boulangeries utilisent déjà, et l'option à 59 € par mois est-elle acceptable ?
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).

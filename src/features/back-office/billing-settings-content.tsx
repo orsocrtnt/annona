@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageLoader } from "@/components/ui/loader";
+import { WholeNumberInput } from "@/components/shared/whole-number-input";
 import { EinvoicingSettingsCard } from "@/features/back-office/einvoicing-settings-card";
 import {
   useCompanyBillingSettings,
@@ -67,16 +68,11 @@ function InvoiceGeneralSection({
         </div>
         <div className="space-y-1">
           <Label htmlFor="billing-due-days">Délai de paiement (jours)</Label>
-          <Input
+          <WholeNumberInput
             id="billing-due-days"
-            type="number"
-            min="1"
-            max="365"
-            step="1"
-            value={invoice.defaultDueDays || ""}
-            onChange={(e) =>
-              updateInvoice({ defaultDueDays: Math.max(1, Math.round(parseNumber(e.target.value))) })
-            }
+            max={365}
+            value={invoice.defaultDueDays}
+            onChange={(defaultDueDays) => updateInvoice({ defaultDueDays })}
           />
         </div>
         <div className="space-y-1 sm:col-span-2">

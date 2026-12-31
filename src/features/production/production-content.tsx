@@ -11,9 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { DeliveryDayPicker, parisDateKey } from "@/components/shared/delivery-day-picker";
+import { WholeNumberInput } from "@/components/shared/whole-number-input";
 import type { PreparationLine, PreparationSheet, ProductionDay, ProductionShop, ProductionTotalProduct } from "@/domains/production/production.types";
 import { useProductionDay, useSetPrepared } from "@/features/production/hooks";
-import { PackageCountInput } from "@/features/production/package-count-input";
 import { PrintArea, type PrintKind } from "@/features/production/print-area";
 import { ProductDetailDialog } from "@/features/production/product-detail-dialog";
 import { ShortageDialog } from "@/features/production/shortage-dialog";
@@ -368,10 +368,12 @@ function Sheets({
                   <div className="flex flex-wrap items-center gap-3">
                     <label className="flex items-center gap-2 text-sm">
                       {t.packages}
-                      <PackageCountInput
-                        merchantName={sheet.merchant.name}
+                      <WholeNumberInput
+                        max={50}
                         value={packages[sheet.orderId] ?? 1}
                         onChange={(value) => onPackages(sheet.orderId, value)}
+                        aria-label={t.packagesOf(sheet.merchant.name)}
+                        className="h-11 w-20 text-center text-base tabular-nums"
                       />
                     </label>
                     <Button
