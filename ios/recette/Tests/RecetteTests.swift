@@ -34,28 +34,45 @@ final class RecetteTests: XCTestCase {
         item.tap()
     }
 
-    func testDemoClientPuisLivreur() {
+    /// Ouvre l'application sur le choix des espaces ; rend d'abord la démo laissée par un essai précédent.
+    private func openDemo() {
         app.launch()
+        if button("Quitter").waitForExistence(timeout: 15) {
+            tap(button("Quitter"), "quitter-la-demo")
+            require(button("Client"), "demo-rendue")
+            return
+        }
         require(button("Se connecter"), "page-de-connexion", 60)
         capture("01-connexion")
-
         tap(element("Essayer la démo"), "essayer-la-demo")
         require(button("Client"), "choix-des-espaces")
         capture("02-choix-des-espaces")
+    }
+
+    func testClientSessionGardee() {
+        openDemo()
 
         tap(button("Client"), "espace-client")
         require(element("Commander"), "client-commander", 90)
         sleep(3)
         capture("03-client")
 
-        // Fermée puis rouverte juste après la connexion : la session doit être gardée.
+        // Fermée puis rouverte juste après la connexion : la session doit être gardée. Comme un utilisateur :
+        // on ne peut fermer une application iPhone qu'en la quittant de l'écran d'abord.
+        XCUIDevice.shared.press(.home)
+        sleep(3)
         app.terminate()
         app.launch()
         require(element("Commander"), "session-gardee", 60)
         sleep(2)
         capture("04-client-rouvert")
 
-        tap(button("Client · changer"), "changer-d-espace")
+        tap(button("Quitter"), "quitter-la-demo")
+        require(button("Client"), "demo-rendue")
+    }
+
+    func testLivreurEtPlans() {
+        openDemo()
         tap(button("Livreur"), "espace-livreur")
         require(element("Ma tournée"), "livreur-ma-tournee", 60)
         sleep(3)
