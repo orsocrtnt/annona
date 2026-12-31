@@ -89,6 +89,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Application branchée sur le site en ligne (30 décembre 2026) : `CAPACITOR_SERVER_URL=https://annona.pro npx cap sync android`, puis `./gradlew assembleDebug` ; ni `adb reverse` ni serveur local. Recette : `ANNONA_RECETTE_URL=https://annona.pro npm run mobile:recette` (tant que le site utilise `annona-dev`). Téléphone virtuel réservé aux essais sur le poste de Théo : `annona-recette` (sans code ; `annona-pixel` a un schéma de déverrouillage).
 
+Essai iPhone sans Mac (31 décembre 2026) : le workflow « Application iPhone (simulateur) » (`.github/workflows/ios-simulateur.yml`) fabrique l'application sur un Mac de GitHub, l'ouvre dans un iPhone 17 virtuel sur https://annona.pro et joue `ios/recette/Tests/RecetteTests.swift` par la démo publique (aucun mot de passe : le dépôt, donc les journaux et les captures, sont publics). Il part à chaque push sur une branche `<prénom>/mobile-ios-…` ; sinon, une fois dans `base` : `gh workflow run ios-simulateur.yml`. Compter 15 à 20 minutes, plus l'attente d'un Mac. Captures : `gh run download <numéro> -n captures-iphone`, gardées 7 jours.
+
+**Page de départ de l'iPhone** : Capacitor iOS ferme l'application à l'ouverture si `appStartPath` (`/login`) n'existe pas dans `mobile/www`, même quand la page vient du site. `capacitor.config.ts` écrit donc la page de repli aussi dans `mobile/www/login/`.
+
 La vue web d'une application de debug se pilote depuis le poste : `adb forward tcp:9333 localabstract:webview_devtools_remote_<pid>`, puis le protocole Chrome DevTools (Playwright `connectOverCDP` n'est pas pris en charge par la vue web Android).
 
 ## Modifications faites à la main dans les projets natifs
@@ -96,7 +100,8 @@ La vue web d'une application de debug se pilote depuis le poste : `adb forward t
 - iOS `Info.plist` : langue `fr`, textes d'usage en français (appareil photo, photothèque, position « seulement pendant votre tournée »), `remote-notification`, `NSAllowsLocalNetworking` (essais sur le réseau local), portrait seulement sur téléphone.
 - iOS `AppDelegate.swift` : transmission du jeton APNs au module de notifications.
 - Android `AndroidManifest.xml` : lien de l'application `fr.annona.app://auth/…` (retour de Google, `intent-filter` `VIEW` + `BROWSABLE` sur `MainActivity`).
-- iOS, **à faire sur le Mac** : déclarer le schéma `fr.annona.app` dans `Info.plist` (`CFBundleURLTypes` › `CFBundleURLSchemes`), sinon le retour de Google ne rouvre pas l'application iPhone.
+- iOS `Info.plist` : schéma `fr.annona.app` (`CFBundleURLTypes` › `CFBundleURLSchemes`), pour le retour de Google dans l'application.
+- iOS `SceneDelegate.swift` (`AnnonaViewController`) : le site commence sous l'heure et la batterie (`StatusBar.overlaysWebView` à `false`, bande blanche), sinon elles recouvrent l'en-tête. Réglé en Swift et non dans `capacitor.config.ts` : Android décale déjà la page. Même classe : sans réponse du site après 15 s à l'ouverture, la page « Pas de connexion » s'affiche (iOS garde sinon un écran blanc 60 s).
 - Supabase, **à faire une fois** : ajouter `fr.annona.app://auth/callback**` aux Redirect URLs (Authentication › URL Configuration) ; sans lui, Supabase renvoie vers la Site URL au lieu de l'application.
 - Android `MainActivity.java` : cookies écrits dès le passage en arrière-plan (`onPause`), sinon fermer l'application dans les 30 s après la connexion perd la session. `styles.xml` : thème clair forcé, avec `SystemBars` et `StatusBar` en `LIGHT` (`capacitor.config.ts`), pour que l'heure et la batterie restent lisibles.
 - Android `AndroidManifest.xml` : réseau, position fine et approximative (premier plan), appareil photo (facultatif), `POST_NOTIFICATIONS`. Android n'a pas de texte d'usage déclaratif : l'application explique chaque demande à l'écran.

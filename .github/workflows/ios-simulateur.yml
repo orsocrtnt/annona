@@ -41,6 +41,10 @@ jobs:
           echo "SIM=$SIM" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$SIM"
           xcrun simctl boot "$SIM"
+          mkdir -p captures
+          # Témoin : le site répond-il au Mac pendant que l'iPhone virtuel attend ?
+          (while true; do echo "$(date -u +%H:%M:%S) $(curl -s -o /dev/null -m 30 -w '%{http_code} %{time_total}' https://annona.pro/login)"; sleep 5; done > captures/temoin-site.txt 2>&1 &)
+          (sleep 60; xcrun simctl spawn "$SIM" log stream --style compact --predicate 'process == "App" OR process == "trustd" OR process BEGINSWITH "com.apple.WebKit"' > journal-brut.txt 2>&1 &)
 
       - name: Fabriquer l'application
         run: |
@@ -71,9 +75,7 @@ jobs:
         run: |
           brew install --quiet xcodegen
           (cd ios/recette && xcodegen --quiet)
-          mkdir -p captures
-          (xcrun simctl spawn "$SIM" log stream --style compact --predicate 'process == "App" OR process BEGINSWITH "com.apple.WebKit"' > journal-brut.txt 2>&1 &)
-          xcodebuild test -project ios/recette/Recette.xcodeproj -scheme Recette -destination "id=$SIM" -derivedDataPath build-recette -resultBundlePath recette.xcresult 2>&1 | grep -E "Test Case|error:|XCTAssert|introuvable|ouverture [0-9]|avancement :|TEST (SUCCEEDED|FAILED)|Executed"
+          xcodebuild test -project ios/recette/Recette.xcodeproj -scheme Recette -destination "id=$SIM" -derivedDataPath build-recette -resultBundlePath recette.xcresult 2>&1 | grep -E "Test Case|error:|XCTAssert|introuvable|ouverture |avancement :|TEST (SUCCEEDED|FAILED)|Executed"
 
       # Site injoignable : la page « Pas de connexion » embarquée doit s'afficher.
       - name: Ouvrir sans réseau
@@ -90,13 +92,28 @@ jobs:
           sleep 12
           xcrun simctl io "$SIM" screenshot captures/10-sans-reseau.png
 
+      # Serveur muet (il accepte la connexion et ne répond jamais) : « Pas de connexion » en 15 s, pas un écran blanc d'une minute.
+      - name: Ouvrir avec un serveur muet
+        if: always()
+        run: |
+          (nc -lk 8443 > /dev/null 2>&1 &)
+          jq '.server.url = "https://127.0.0.1:8443"' "$APP/capacitor.config.json" > config.json && cp config.json "$APP/capacitor.config.json"
+          xcrun simctl terminate "$SIM" fr.annona.app || true
+          xcrun simctl install "$SIM" "$APP"
+          (xcrun simctl launch --console-pty "$SIM" fr.annona.app > captures/console-muet.txt 2>&1 &)
+          sleep 9
+          xcrun simctl io "$SIM" screenshot captures/11-serveur-muet-9s.png
+          sleep 16
+          xcrun simctl io "$SIM" screenshot captures/12-serveur-muet-25s.png
+          grep "failed provisional navigation" captures/console-muet.txt
+
       - name: Rassembler les captures
         if: always()
         run: |
           mkdir -p captures
           [ -d recette.xcresult ] && xcrun xcresulttool export attachments --path recette.xcresult --output-path captures
           rm -f captures/*-*-*-*-*.txt
-          grep -iE "error|fail|terminat|crash|didStartProvisional|didFinish|didCommit|suspend" journal-brut.txt | tail -n 20000 > captures/journal.txt || true
+          grep -iE "error|fail|terminat|crash|didStartProvisional|didFinish|didCommit|suspend|trust|revocation|ocsp|handshake" journal-brut.txt | tail -n 60000 > captures/journal.txt || true
           ls captures
       - uses: actions/upload-artifact@v4
         if: always()

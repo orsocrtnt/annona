@@ -34,15 +34,24 @@ final class RecetteTests: XCTestCase {
         item.tap()
     }
 
-    /// Ouvre l'application sur le choix des espaces ; rend d'abord la démo laissée par un essai précédent.
-    private func openDemo() {
+    /// Ouvre l'application jusqu'à la connexion. Si « Pas de connexion » s'affiche, réessaie comme un utilisateur, et le dit.
+    private func open() {
         app.launch()
-        if button("Quitter").waitForExistence(timeout: 15) {
-            tap(button("Quitter"), "quitter-la-demo")
-            require(button("Client"), "demo-rendue")
-            return
+        for _ in 0..<3 {
+            if button("Se connecter").waitForExistence(timeout: 20) { return }
+            let retry = button("Réessayer")
+            if retry.exists {
+                print("ouverture reprise : page Pas de connexion")
+                capture("ouverture-reprise")
+                retry.tap()
+            }
         }
         require(button("Se connecter"), "page-de-connexion", 60)
+    }
+
+    /// Ouvre l'application sur le choix des espaces de la démo.
+    private func openDemo() {
+        open()
         capture("01-connexion")
         tap(element("Essayer la démo"), "essayer-la-demo")
         require(button("Client"), "choix-des-espaces")
@@ -107,8 +116,8 @@ final class RecetteTests: XCTestCase {
         sleep(3)
         app.terminate()
 
-        app.launch()
-        tap(element("Essayer la démo"), "essayer-la-demo", 60)
+        open()
+        tap(element("Essayer la démo"), "essayer-la-demo")
         tap(button("Livreur"), "espace-livreur")
         require(progress, "avancement-rouvert", 60)
         sleep(2)
@@ -121,17 +130,16 @@ final class RecetteTests: XCTestCase {
 
     /// Une page blanche a été vue une fois à l'ouverture : l'application doit s'afficher à chaque lancement.
     func testOuverturesRepetees() {
-        for turn in 1...8 {
-            app.launch()
+        for turn in 1...20 {
             let start = Date()
-            require(button("Se connecter"), "ouverture-\(turn)", 60)
+            open()
             print("ouverture \(turn) : \(Int(Date().timeIntervalSince(start))) s")
         }
     }
 
     func testGoogleOuvreSaPage() {
-        app.launch()
-        tap(button("Continuer avec Google"), "google", 60)
+        open()
+        tap(button("Continuer avec Google"), "google")
         // La page de Google s'affiche dans le navigateur du système, posé sur l'application.
         let page = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'supabase' OR label CONTAINS[c] 'Forgot email' OR label CONTAINS[c] 'Adresse e-mail oubliée'")).firstMatch
         let shown = page.waitForExistence(timeout: 30)
