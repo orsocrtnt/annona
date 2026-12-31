@@ -150,6 +150,7 @@ Règles :
 - **Cadre de facturation (BT-23)** : `B1` (vente de biens), `B2` quand la facture est entièrement réglée.
 - **Jamais deux fois** : une réponse perdue pendant le dépôt donne « incertain ». La reprise cherche d'abord le dépôt par l'identifiant Annona (`external_id`) et n'envoie que s'il n'existe pas.
 - **Compte du fournisseur** : chaque fournisseur autorise Annona sur son propre compte Super PDP (OAuth « authorization code »). D'après leur guide « Mandat de facturation », un logiciel de facturation n'a pas besoin de mandat signé. Le jeton de renouvellement change à chaque usage : il faudra l'enregistrer chiffré, avec une réclamation contre les usages simultanés.
+- **Union européenne seulement** : Super PDP refuse un dépôt venant d'une adresse IP hors de l'Union européenne (constaté le 30 décembre 2026 depuis les États-Unis). Tout envoi part donc du serveur (`cdg1`, Paris) : ne pas changer la région dans `vercel.json`, et lancer `npm run superpdp:essai` depuis l'Union européenne.
 - **Statuts** : lecture régulière de `invoice_events` à partir du dernier identifiant connu.
 
 Reste à faire : voir FACTELEC-1 dans `TODO.md`.
