@@ -9,9 +9,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { DeliveryDayPicker, parisDateKey } from "@/components/shared/delivery-day-picker";
+import { WholeNumberInput } from "@/components/shared/whole-number-input";
 import type { PreparationLine, PreparationSheet, ProductionDay, ProductionShop, ProductionTotalProduct } from "@/domains/production/production.types";
 import { useProductionDay, useSetPrepared } from "@/features/production/hooks";
 import { PrintArea, type PrintKind } from "@/features/production/print-area";
@@ -368,13 +368,10 @@ function Sheets({
                   <div className="flex flex-wrap items-center gap-3">
                     <label className="flex items-center gap-2 text-sm">
                       {t.packages}
-                      <Input
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
+                      <WholeNumberInput
                         max={50}
                         value={packages[sheet.orderId] ?? 1}
-                        onChange={(event) => onPackages(sheet.orderId, Math.min(50, Math.max(1, Number(event.target.value) || 1)))}
+                        onChange={(value) => onPackages(sheet.orderId, value)}
                         aria-label={t.packagesOf(sheet.merchant.name)}
                         className="h-11 w-20 text-center text-base tabular-nums"
                       />
