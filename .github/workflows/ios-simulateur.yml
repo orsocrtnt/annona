@@ -71,7 +71,9 @@ jobs:
         run: |
           brew install --quiet xcodegen
           (cd ios/recette && xcodegen --quiet)
-          xcodebuild test -project ios/recette/Recette.xcodeproj -scheme Recette -destination "id=$SIM" -derivedDataPath build-recette -resultBundlePath recette.xcresult 2>&1 | grep -E "Test Case|error:|XCTAssert|introuvable|TEST (SUCCEEDED|FAILED)|Executed"
+          mkdir -p captures
+          (xcrun simctl spawn "$SIM" log stream --style compact --predicate 'process == "App" OR process BEGINSWITH "com.apple.WebKit"' > journal-brut.txt 2>&1 &)
+          xcodebuild test -project ios/recette/Recette.xcodeproj -scheme Recette -destination "id=$SIM" -derivedDataPath build-recette -resultBundlePath recette.xcresult 2>&1 | grep -E "Test Case|error:|XCTAssert|introuvable|ouverture [0-9]|avancement :|TEST (SUCCEEDED|FAILED)|Executed"
 
       # Site injoignable : la page « Pas de connexion » embarquée doit s'afficher.
       - name: Ouvrir sans réseau
@@ -94,6 +96,7 @@ jobs:
           mkdir -p captures
           [ -d recette.xcresult ] && xcrun xcresulttool export attachments --path recette.xcresult --output-path captures
           rm -f captures/*-*-*-*-*.txt
+          grep -iE "error|fail|terminat|crash|didStartProvisional|didFinish|didCommit|suspend" journal-brut.txt | tail -n 20000 > captures/journal.txt || true
           ls captures
       - uses: actions/upload-artifact@v4
         if: always()

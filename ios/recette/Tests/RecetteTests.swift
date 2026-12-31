@@ -49,23 +49,13 @@ final class RecetteTests: XCTestCase {
         capture("02-choix-des-espaces")
     }
 
-    func testClientSessionGardee() {
+    func testClient() {
         openDemo()
 
         tap(button("Client"), "espace-client")
         require(element("Commander"), "client-commander", 90)
         sleep(3)
         capture("03-client")
-
-        // Fermée puis rouverte juste après la connexion : la session doit être gardée. Comme un utilisateur :
-        // on ne peut fermer une application iPhone qu'en la quittant de l'écran d'abord.
-        XCUIDevice.shared.press(.home)
-        sleep(3)
-        app.terminate()
-        app.launch()
-        require(element("Commander"), "session-gardee", 60)
-        sleep(2)
-        capture("04-client-rouvert")
 
         tap(button("Quitter"), "quitter-la-demo")
         require(button("Client"), "demo-rendue")
@@ -98,6 +88,45 @@ final class RecetteTests: XCTestCase {
         if close.waitForExistence(timeout: 5) { close.tap() }
         tap(button("Quitter"), "quitter-la-demo")
         require(button("Client"), "demo-rendue")
+    }
+
+    /// Fermée puis rouverte juste après la connexion, comme un utilisateur : l'écran d'accueil d'abord, puis la fermeture.
+    /// `/login` reste affiché pendant une démo (VITRINE-2) ; la preuve est donc la démo retrouvée telle quelle :
+    /// une démo neuve repartirait avec une livraison de moins.
+    func testSessionGardee() {
+        openDemo()
+        tap(button("Livreur"), "espace-livreur")
+        require(element("Ma tournée"), "livreur-ma-tournee", 60)
+        let progress = app.webViews.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+ / [0-9]+ livrés?")).firstMatch
+        require(progress, "avancement")
+        let before = progress.label
+        tap(app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Marquer ' AND label ENDSWITH 'livré'")).firstMatch, "livre")
+        require(button("Plus tard"), "livraison-enregistree")
+        sleep(3)
+        XCUIDevice.shared.press(.home)
+        sleep(3)
+        app.terminate()
+
+        app.launch()
+        tap(element("Essayer la démo"), "essayer-la-demo", 60)
+        tap(button("Livreur"), "espace-livreur")
+        require(progress, "avancement-rouvert", 60)
+        sleep(2)
+        capture("04-livreur-rouvert")
+        print("avancement : \(before) puis \(progress.label)")
+        XCTAssertNotEqual(progress.label, before, "démo neuve : la session a été perdue à la fermeture")
+        tap(button("Quitter"), "quitter-la-demo")
+        require(button("Client"), "demo-rendue")
+    }
+
+    /// Une page blanche a été vue une fois à l'ouverture : l'application doit s'afficher à chaque lancement.
+    func testOuverturesRepetees() {
+        for turn in 1...8 {
+            app.launch()
+            let start = Date()
+            require(button("Se connecter"), "ouverture-\(turn)", 60)
+            print("ouverture \(turn) : \(Int(Date().timeIntervalSince(start))) s")
+        }
     }
 
     func testGoogleOuvreSaPage() {
