@@ -28,9 +28,13 @@ final class RecetteTests: XCTestCase {
         }
     }
 
-    private func tap(_ item: XCUIElement, _ label: String, _ seconds: TimeInterval = 40) {
+    private func tap(_ item: XCUIElement, _ label: String, _ seconds: TimeInterval = 40, scroll: Bool = false) {
         require(item, label, seconds)
-        for _ in 0..<6 where !item.isHittable { app.swipeUp(velocity: .slow) }
+        // En bas d'écran, la pastille de démo et la barre du livreur recouvrent les boutons : remonter la page avant d'appuyer.
+        // Pas pour les boutons de la pastille ni des fenêtres, déjà en place.
+        if scroll {
+            for _ in 0..<8 where !item.isHittable || item.frame.midY > app.frame.height * 0.7 { app.swipeUp(velocity: .slow) }
+        }
         item.tap()
     }
 
@@ -80,7 +84,7 @@ final class RecetteTests: XCTestCase {
         let start = button("Démarrer la tournée")
         if start.exists { tap(start, "demarrer"); sleep(4) }
         let delivered = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Marquer ' AND label ENDSWITH 'livré'")).firstMatch
-        tap(delivered, "livre")
+        tap(delivered, "livre", scroll: true)
         require(button("Aller à l'arrêt suivant"), "arret-suivant")
         capture("06-livre")
         tap(button("Aller à l'arrêt suivant"), "aller-a-l-arret-suivant")
@@ -109,7 +113,7 @@ final class RecetteTests: XCTestCase {
         let progress = app.webViews.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+ / [0-9]+ livrés?")).firstMatch
         require(progress, "avancement")
         let before = progress.label
-        tap(app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Marquer ' AND label ENDSWITH 'livré'")).firstMatch, "livre")
+        tap(app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Marquer ' AND label ENDSWITH 'livré'")).firstMatch, "livre", scroll: true)
         require(button("Plus tard"), "livraison-enregistree")
         sleep(3)
         XCUIDevice.shared.press(.home)
