@@ -19,6 +19,9 @@ jobs:
     name: Fabriquer et essayer
     runs-on: macos-26
     timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash # avec `pipefail` : un échec suivi de `| grep` reste un échec
     env:
       CAPACITOR_SERVER_URL: https://annona.pro
       APP: ${{ github.workspace }}/build/Build/Products/Debug-iphonesimulator/App.app
@@ -52,6 +55,23 @@ jobs:
           xcrun simctl privacy "$SIM" grant location fr.annona.app
           xcrun simctl location "$SIM" set 48.8566,2.3522
 
+      - name: Vérifier que l'application reste ouverte
+        run: |
+          mkdir -p captures
+          (xcrun simctl launch --console-pty "$SIM" fr.annona.app > captures/console.txt 2>&1 &)
+          sleep 15
+          xcrun simctl io "$SIM" screenshot captures/00-ouverture.png
+          if ! xcrun simctl spawn "$SIM" launchctl list | grep -q "fr.annona.app"; then
+            echo "::error::l'application s'est fermée toute seule"
+            head -c 4000 captures/console.txt
+            sleep 10
+            for f in ~/Library/Logs/DiagnosticReports/App-*.ips; do
+              tail -n +2 "$f" | jq '{exception, termination, asi, lastExceptionBacktrace: [.lastExceptionBacktrace[]?.symbol][:14], fil: ([.threads[] | select(.triggered)][0].frames | [.[].symbol][:18])}'
+              break
+            done
+            exit 1
+          fi
+
       - name: Jouer le parcours
         run: |
           brew install --quiet xcodegen
@@ -78,6 +98,7 @@ jobs:
         run: |
           mkdir -p captures
           [ -d recette.xcresult ] && xcrun xcresulttool export attachments --path recette.xcresult --output-path captures
+          rm -f captures/*-*-*-*-*.txt
           ls captures
       - uses: actions/upload-artifact@v4
         if: always()
