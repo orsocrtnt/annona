@@ -54,7 +54,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 **Théo**
 - STRIPE-1 (avant le 22 janvier environ) : avec Orso, côte à côte, relier le site à Stripe sur Vercel ; dire si `test-theo-stripe` est à garder.
 - MOBILE-1 : essayer `outputs/annona-android.apk` sur un vrai téléphone Android.
-- COLIS-2 : dire à Claude quand commencer (l'autre session de Théo, MOBILE-1, doit avoir fini) ; un livreur peut-il livrer une commande pas encore marquée préparée ?
+- COLIS-2 : dire à Claude quand commencer (l'autre session de Théo, MOBILE-1, doit avoir fini).
 - FACTELEC-1 : quelles plateformes de facturation les boulangeries utilisent déjà, et l'option à 59 € par mois est-elle acceptable ?
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
@@ -101,9 +101,9 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
   - **Décisions de Théo (31 décembre 2026, suite)** :
     1. Commande partagée : chaque espace saisit son nombre, le livreur voit le total et le détail. Exemple : « 8 colis », dont Production 6 et Atelier 2 (noms d'espaces choisis par le gérant).
     2. Nombre obligatoire : un espace ne peut pas marquer sa commande préparée sans avoir saisi son nombre de colis. Le champ part donc vide, plus à 1, et le refus se fait aussi côté serveur (`setOrderPrepared`), pas seulement à l'écran.
-    3. Toute commande doit être marquée préparée par la Production ou l'Atelier.
+    3. C'est cette obligation, au moment de marquer la commande préparée, qui évite les oublis : pas d'autre blocage à ajouter.
   - **Cas à traiter dans le code** : un seul espace concerné, ou l'autre sans compte actif (celui qui prépare tout saisit un seul nombre) ; commande décochée puis recochée ; ligne ajoutée ou retirée par le gérant après préparation (`admin-order.service.ts` peut passer la commande en préparée) ; étiquettes imprimées avant la saisie ; commandes déjà préparées sans nombre et données de démo (garder le calcul actuel pour elles).
-  - **Question ouverte pour Théo** : aujourd'hui, un livreur peut démarrer sa tournée et livrer une commande jamais marquée préparée (`round-driver.service.ts` ne le vérifie pas). Faut-il l'en empêcher ? Avis de Claude : afficher « Pas encore préparée » sans bloquer, pour qu'un oubli en production n'arrête pas une livraison.
+  - **Hors périmètre (précisé par Théo)** : la règle porte seulement sur « Marquer préparée ». Le livreur peut toujours livrer une commande non marquée préparée, comme aujourd'hui.
   - **Réussi quand** : 6 colis saisis en Production et 2 à l'Atelier (comptes de démo) pour un même client restent après rechargement, donnent 6 et 2 étiquettes et s'affichent « 8 colis » avec le détail chez le livreur et le gérant ; « Marquer préparée » est refusé sans nombre, à l'écran et par l'API ; même essai avec un seul espace ; une autre entreprise ne peut ni lire ni modifier ces nombres ; tests, `npm run check` et clic réel dans le navigateur.
   - **Rien n'est codé.** Constat fait par lecture du code, écran du livreur non ouvert.
 
