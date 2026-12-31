@@ -57,6 +57,7 @@ jobs:
           xcrun simctl bootstatus "$SIM" -b
           xcrun simctl install "$SIM" "$APP"
           xcrun simctl privacy "$SIM" grant location fr.annona.app
+          xcrun simctl privacy "$SIM" grant location com.apple.Maps
           xcrun simctl location "$SIM" set 48.8566,2.3522
 
       - name: Vérifier que l'application reste ouverte
