@@ -25,7 +25,7 @@
 - CGU-1 — Conditions générales et mentions légales du site (confirmer avec un avocat en immigration le droit d'exercer depuis les États-Unis ; plus tard, ligne téléphonique propre à Annona)
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - SEP-1 — Séparer complètement Annona de TutelLiv sur GitHub (offre Pro avant les vrais clients (site sur `annona.pro` en place et vérifié le 29 décembre))
-- MOBILE-1 — Applications iOS et Android (Capacitor) (comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — essai iOS sur un Mac de GitHub, le Mac d'Orso étant trop juste ; Firebase plus tard)
+- MOBILE-1 — Applications iOS et Android (Capacitor) (comptes Apple Developer et Google Play (décidé le 16 novembre) ; Théo — relire et fusionner la PR de l'application iPhone, essayer sur de vrais téléphones ; Firebase plus tard)
 
 **À faire par Théo**
 
@@ -52,7 +52,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 
 **Théo**
 - STRIPE-1 (avant le 22 janvier environ) : avec Orso, côte à côte, relier le site à Stripe sur Vercel ; dire si `test-theo-stripe` est à garder.
-- MOBILE-1 : essayer `outputs/annona-android.apk` sur un vrai téléphone Android.
+- MOBILE-1 : relire et fusionner la PR de l'application iPhone (`theo/mobile-ios-github`) ; essayer `outputs/annona-android.apk` sur un vrai téléphone Android.
 - FACTELEC-1 : quelles plateformes de facturation les boulangeries utilisent déjà, et l'option à 59 € par mois est-elle acceptable ?
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
@@ -65,7 +65,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - FACTELEC-1 : une fois l'accord donné pour la migration, connexion du compte, envoi automatique et statuts.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
-- MOBILE-1 : fabriquer et ouvrir l'application iPhone sur un Mac de GitHub (le Mac d'Orso est trop juste), avec le feu vert de Théo ; Android est branché sur annona.pro et recetté.
+- MOBILE-1 : une fois les comptes Apple et Google ouverts, signature, notifications et mode hors réseau de l'iPhone ; Android et iPhone sont branchés sur annona.pro et recettés sur téléphones virtuels.
 
 **Attente extérieure**
 - MOBILE-1 : ouverture des comptes Apple Developer et Google Play, Firebase plus tard, vrais téléphones et tablettes (y compris les écrans du lot 2).
@@ -329,7 +329,14 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **MOBILE-1 — Applications iOS et Android (Capacitor).**
 
-  **Qui : Orso — comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — essai iOS sur un Mac de GitHub, le Mac d'Orso étant trop juste ; Firebase plus tard.**
+  **Qui : Orso — comptes Apple Developer et Google Play (décidé le 16 novembre) ; Théo — relire et fusionner la PR de l'application iPhone, essayer sur de vrais téléphones ; Firebase plus tard.**
+
+  - **31 décembre 2026 (Claude de Théo, branche `theo/mobile-ios-github`) : application iPhone ouverte et essayée pour la première fois**, sur un iPhone 17 virtuel (iOS 26) d'un Mac de GitHub, branchée sur https://annona.pro. Workflow `.github/workflows/ios-simulateur.yml`, parcours `ios/recette/Tests/RecetteTests.swift`, mode d'emploi dans `docs/MOBILE.md`.
+    - Trois défauts trouvés et corrigés : (1) l'application se fermait dès l'ouverture (Capacitor iOS exige un fichier pour `appStartPath` : `capacitor.config.ts` écrit aussi `mobile/www/login/`, test ajouté) ; (2) l'heure recouvrait l'en-tête de chaque écran (`AnnonaViewController`, `SceneDelegate.swift`) ; (3) écran blanc de 60 s quand le site ne répond pas à l'ouverture : « Pas de connexion / Réessayer » après 15 s.
+    - Vérifié (essai 52887099661, réussi) : client (« Commander »), livreur (position envoyée, « Livré », arrêt suivant, Plans au premier plan), session gardée après fermeture (3 / 5 puis 4 / 5 livrés), page de Google ouverte, 20 ouvertures de suite sur 20, page « Pas de connexion » hors réseau et face à un serveur muet (affichée en 14 s).
+    - Écran blanc : vu deux fois, à l'ouverture (essais 52877545155 et 52880113789). Pour le second, journal : connexion sécurisée restée inachevée 60 s, la demande n'est jamais partie. Pas revu ensuite sur les deux essais suivants (site joint par le Mac 291 fois sur 291 pendant ceux-ci). Origine exacte non prouvée (iPhone virtuel probable) : à surveiller sur un vrai iPhone.
+    - Non vérifié : vrai iPhone, connexion Google jusqu'au bout, notifications, photo d'un problème, « Livré » hors réseau sur iPhone (critère 8 ; copie hors réseau à activer, voir « Reste à faire » de `docs/MOBILE.md`), iPad. APK Android non refabriqué : seule une copie de la page de repli s'y ajoute.
+    - Constat laissé, zone DA-1 d'Orso : page « Pas de connexion » encore à l'ancien « A » et verte.
 
   - **30 décembre 2026 (Claude de Théo, branche `theo/mobile-android-annona-pro`) : application Android branchée sur https://annona.pro et recettée**, sur un téléphone virtuel Pixel 7, Android 16 (`annona-recette`). APK d'essai : `outputs/annona-android.apk` (poste de Théo, hors Git, non signé pour Google Play).
     - Trois défauts trouvés et corrigés : (1) ouverte sans réseau, l'application affichait « Pas de connexion », puis ouvrait Chrome sur `https://localhost` au retour du réseau ; l'adresse est maintenant dans la page (`mobile/fallback.html`) ; (2) session perdue si l'application était fermée dans les 30 s après la connexion (`MainActivity.java`) ; (3) heure et batterie parfois en blanc sur blanc (thème clair forcé).

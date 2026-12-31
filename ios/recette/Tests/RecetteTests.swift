@@ -93,6 +93,7 @@ final class RecetteTests: XCTestCase {
         tap(element("Ouvrir dans Plans"), "ouvrir-plans")
         let maps = XCUIApplication(bundleIdentifier: "com.apple.Maps")
         let opened = maps.wait(for: .runningForeground, timeout: 25)
+        sleep(12) // le temps que Plans dessine l'itinéraire
         capture("08-plans")
         XCTAssertTrue(opened, "Plans ne s'est pas ouvert")
 
