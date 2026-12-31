@@ -17,7 +17,7 @@ Revenir à deux applications reste simple : un second `capacitor.config` avec un
 **Application hébergée.** L'application Next.js a du rendu serveur et des routes API : pas d'export statique. L'application native charge le site Annona (`server.url`) dans sa vue web, à partir de `/login` (`server.appStartPath`). Les mises à jour du site arrivent donc sans nouvelle version des applications ; une nouvelle version n'est nécessaire que pour un changement natif (module Capacitor, autorisation, icône).
 
 - `capacitor.config.ts` : identifiant, nom, adresse du site, page de repli. Les réglages purs sont dans `src/lib/native/app-config.ts` (testés).
-- `mobile/www/` : `webDir` minimal, la seule page embarquée : « Pas de connexion / Réessayer » (`server.errorPath`), affichée quand le site ne répond pas. `app-config.js` (adresse à réessayer) y est réécrit à chaque commande `cap` (non versionné).
+- `mobile/fallback.html` : modèle de la seule page embarquée, « Pas de connexion / Réessayer » (`server.errorPath`), affichée quand le site ne répond pas. `mobile/www/index.html` (non versionné) en est tiré à chaque commande `cap`, avec l'adresse à réessayer écrite dedans : hors réseau, Android ne sert aucun autre fichier que cette page.
 - `mobile/assets/` : sources des icônes et écrans de lancement (tirées de `public/brand/`), à régénérer avec `npm run mobile:assets`.
 - `ios/` (Swift Package Manager, pas de CocoaPods) et `android/` : projets natifs générés par `cap add`, puis modifiés à la main (voir plus bas). Ne pas les régénérer sans reporter ces modifications.
 
@@ -87,6 +87,8 @@ adb reverse tcp:3000 tcp:3000                          # le localhost du télép
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+Application branchée sur le site en ligne (30 décembre 2026) : `CAPACITOR_SERVER_URL=https://annona.pro npx cap sync android`, puis `./gradlew assembleDebug` ; ni `adb reverse` ni serveur local. Recette : `ANNONA_RECETTE_URL=https://annona.pro npm run mobile:recette` (tant que le site utilise `annona-dev`). Téléphone virtuel réservé aux essais sur le poste de Théo : `annona-recette` (sans code ; `annona-pixel` a un schéma de déverrouillage).
+
 La vue web d'une application de debug se pilote depuis le poste : `adb forward tcp:9333 localabstract:webview_devtools_remote_<pid>`, puis le protocole Chrome DevTools (Playwright `connectOverCDP` n'est pas pris en charge par la vue web Android).
 
 ## Modifications faites à la main dans les projets natifs
@@ -96,6 +98,7 @@ La vue web d'une application de debug se pilote depuis le poste : `adb forward t
 - Android `AndroidManifest.xml` : lien de l'application `fr.annona.app://auth/…` (retour de Google, `intent-filter` `VIEW` + `BROWSABLE` sur `MainActivity`).
 - iOS, **à faire sur le Mac** : déclarer le schéma `fr.annona.app` dans `Info.plist` (`CFBundleURLTypes` › `CFBundleURLSchemes`), sinon le retour de Google ne rouvre pas l'application iPhone.
 - Supabase, **à faire une fois** : ajouter `fr.annona.app://auth/callback**` aux Redirect URLs (Authentication › URL Configuration) ; sans lui, Supabase renvoie vers la Site URL au lieu de l'application.
+- Android `MainActivity.java` : cookies écrits dès le passage en arrière-plan (`onPause`), sinon fermer l'application dans les 30 s après la connexion perd la session. `styles.xml` : thème clair forcé, avec `SystemBars` et `StatusBar` en `LIGHT` (`capacitor.config.ts`), pour que l'heure et la batterie restent lisibles.
 - Android `AndroidManifest.xml` : réseau, position fine et approximative (premier plan), appareil photo (facultatif), `POST_NOTIFICATIONS`. Android n'a pas de texte d'usage déclaratif : l'application explique chaque demande à l'écran.
 
 ## État des vérifications (6 novembre 2026)

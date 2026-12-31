@@ -4,11 +4,13 @@
  * Prérequis : application de debug installée (`docs/MOBILE.md`, adresse http://localhost:3000), serveur Annona
  * sur le port 3000 (build de production conseillé), base `annona-dev`.
  *   npx dotenv -e .env.local -- npx tsx scripts/mobile/android-recette.mts
+ * Application branchée sur le site en ligne : ANNONA_RECETTE_URL=https://annona.pro (aucun serveur local ; le site
+ * doit utiliser la même base que `.env.local`).
  *
  * Données : une entreprise d'essai « E2E-AND Boulangerie » (3 clients, la commande de la semaine dernière du
  * client A, une tournée attribuée au livreur pour aujourd'hui), supprimée à la fin même en cas d'échec. Rien
  * n'est écrit dans l'entreprise de démo. L'écran est piloté par le protocole Chrome DevTools de la vue web
- * (Playwright ne pilote pas la vue web Android) ; « hors réseau » = mode avion + lien adb vers le poste coupé.
+ * (Playwright ne pilote pas la vue web Android) ; « hors réseau » = mode avion, et lien adb vers le poste coupé en local.
  * Rapport et captures : outputs/mobile1-android/recette/.
  */
 import { execFileSync } from "node:child_process";
@@ -20,7 +22,8 @@ import { createClient } from "@supabase/supabase-js";
 const TAG = "E2E-AND";
 const COMPANY_NAME = `${TAG} Boulangerie`;
 const DEMO_COMPANY = "demo_company_boulangerie";
-const BASE = "http://localhost:3000";
+const BASE = (process.env.ANNONA_RECETTE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+const LOCAL = BASE.startsWith("http://localhost");
 const PORT = 3000;
 const OUT = "outputs/mobile1-android/recette";
 const PASSWORD = `E2e-${randomBytes(9).toString("base64url")}`;
@@ -223,6 +226,7 @@ const stopStatus = async (index: number) => {
 
 async function setOffline(offline: boolean) {
   adb("shell", "cmd", "connectivity", "airplane-mode", offline ? "enable" : "disable");
+  if (!LOCAL) return;
   if (offline) { try { adb("reverse", "--remove", `tcp:${PORT}`); } catch { /* déjà coupé */ } }
   else adb("reverse", `tcp:${PORT}`, `tcp:${PORT}`);
 }
@@ -230,7 +234,8 @@ async function setOffline(offline: boolean) {
 // --- Recette -------------------------------------------------------------------------------------------------
 async function main() {
   mkdirSync(OUT, { recursive: true });
-  adb("reverse", `tcp:${PORT}`, `tcp:${PORT}`);
+  if (LOCAL) adb("reverse", `tcp:${PORT}`, `tcp:${PORT}`);
+  report.base = BASE;
   for (const permission of ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"]) { try { adb("shell", "pm", "grant", APP, `android.permission.${permission}`); } catch { /* déjà accordée */ } }
   try { adb("emu", "geo", "fix", "2.378", "48.858"); } catch { /* téléphone réel : position réelle */ }
   report.leftovers = await cleanup();
@@ -257,7 +262,7 @@ async function main() {
   report.critere1 = { elapsedMs: elapsed1, underOneMinute: elapsed1 < 60_000, status: copied?.status, lines: copied?.lines.map((line) => line.quantityOrdered) };
   console.log(`critère 1 : recopie validée en ${(elapsed1 / 1000).toFixed(1)} s (${copied?.status}, quantités ${copied?.lines.map((line) => line.quantityOrdered).join(" + ")})`);
 
-  // Critère 7 : démarrer, « Livré », arrêt suivant dans Plans en deux appuis.
+  // Critère 7 : démarrer, « Livré », arrêt suivant dans Google Maps en deux appuis.
   await view.login(USERS.driver.email, "/driver");
   await view.until(`!!document.querySelector("[data-testid=driver-start]")`, "tournée attribuée");
   shot("04-livreur-tournee");
@@ -278,15 +283,15 @@ async function main() {
   shot("05-livreur-arret-suivant");
   let taps = 0;
   await view.click(`document.querySelector("[data-testid=driver-go-next]")`); taps += 1;
-  await view.until(`!!document.querySelector("[data-testid=driver-nav-menu]")`, "menu Plans / Waze");
-  shot("06-livreur-plans-waze");
-  const plansHref = await view.eval<string | null>(`document.querySelector("[data-testid=driver-open-plans]")?.getAttribute("href") ?? null`);
+  await view.until(`!!document.querySelector("[data-testid=driver-nav-menu]")`, "menu Google Maps / Waze");
+  shot("06-livreur-maps-waze");
+  const mapsHref = await view.eval<string | null>(`document.querySelector("[data-testid=driver-open-google-maps]")?.getAttribute("href") ?? null`);
   const before = focused();
   adb("logcat", "-c");
-  await view.click(`document.querySelector("[data-testid=driver-open-plans]")`); taps += 1;
+  await view.click(`document.querySelector("[data-testid=driver-open-google-maps]")`); taps += 1;
   await sleep(4000);
   const after = focused();
-  shot("07-plans-ouvert");
+  shot("07-maps-ouvert");
   const launches = adb("logcat", "-d").split("\n").filter((line) => /START u0|ActivityNotFound|No Activity found/.test(line)).map((line) => line.replace(/^.*?(START u0|ActivityNotFound|No Activity found)/, "$1").slice(0, 220));
   const leftApp = !after.includes(APP) && after.includes("/");
   adb("shell", "am", "start", "-n", `${APP}/.MainActivity`);
@@ -294,8 +299,8 @@ async function main() {
   await view.until(`!!document.querySelector("[data-testid=driver-round-summary]")`, "retour dans l'application", 30_000);
   await view.eval(`(() => { const close = [...document.querySelectorAll("[data-testid=driver-next-dialog] button")].find((b) => b.textContent.trim() === "Fermer"); if (close) close.click(); return true; })()`);
   report.location ??= { received: false };
-  report.critere7 = { taps, plansHref, leftApp, launches, focusBefore: before.trim(), focusAfter: after.trim(), firstDelivered: firstName, firstStopStatus: await stopStatus(0) };
-  console.log(`critère 7 : ${taps} appuis, Plans ${leftApp ? "ouvert hors de l'application" : "NON ouvert"} (${plansHref}), premier arrêt ${await stopStatus(0)}`);
+  report.critere7 = { taps, mapsHref, leftApp, launches, focusBefore: before.trim(), focusAfter: after.trim(), firstDelivered: firstName, firstStopStatus: await stopStatus(0) };
+  console.log(`critère 7 : ${taps} appuis, Google Maps ${leftApp ? "ouvert hors de l'application" : "NON ouvert"} (${mapsHref}), premier arrêt ${await stopStatus(0)}`);
 
   // Critère 8 et N2 : « Livré » hors réseau, rechargement hors réseau, retour du réseau.
   await sleep(1500);

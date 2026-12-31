@@ -1,8 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CapacitorConfig } from "@capacitor/cli";
 // Chemin relatif : la CLI Capacitor ne connaît pas l'alias `@/`.
-import { MOBILE_APP_ID, MOBILE_APP_NAME, MOBILE_START_PATH, resolveMobileServer } from "./src/lib/native/app-config";
+import { MOBILE_APP_ID, MOBILE_APP_NAME, MOBILE_START_PATH, mobileFallbackPage, resolveMobileServer } from "./src/lib/native/app-config";
 
 /**
  * MOBILE-1 — application hébergée : l'application charge le site Annona (`CAPACITOR_SERVER_URL`,
@@ -12,12 +12,9 @@ import { MOBILE_APP_ID, MOBILE_APP_NAME, MOBILE_START_PATH, resolveMobileServer 
 const server = resolveMobileServer(process.env.CAPACITOR_SERVER_URL);
 const webDir = "mobile/www";
 
-// La page de repli doit connaître l'adresse à réessayer : écrite ici pour suivre chaque `cap sync`.
-const fallbackConfig = join(__dirname, webDir, "app-config.js");
-const fallbackContent = `window.ANNONA_SERVER_URL = ${JSON.stringify(server.url + MOBILE_START_PATH)};\n`;
-if (!existsSync(fallbackConfig) || readFileSync(fallbackConfig, "utf8") !== fallbackContent) {
-  writeFileSync(fallbackConfig, fallbackContent);
-}
+// La page de repli doit connaître l'adresse à réessayer : écrite dedans, pour suivre chaque `cap sync`.
+mkdirSync(join(__dirname, webDir), { recursive: true });
+writeFileSync(join(__dirname, webDir, "index.html"), mobileFallbackPage(readFileSync(join(__dirname, "mobile/fallback.html"), "utf8"), server));
 
 const config: CapacitorConfig = {
   appId: MOBILE_APP_ID,
@@ -36,6 +33,9 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
   },
   plugins: {
+    // Heure et batterie en foncé : l'application reste claire, même sur un téléphone en sombre (thème clair forcé dans styles.xml).
+    SystemBars: { style: "LIGHT" },
+    StatusBar: { style: "LIGHT" },
     PushNotifications: {
       presentationOptions: ["badge", "sound", "alert"],
     },
