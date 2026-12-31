@@ -26,7 +26,7 @@
 - CGU-1 — Conditions générales et mentions légales du site (confirmer avec un avocat en immigration le droit d'exercer depuis les États-Unis ; plus tard, ligne téléphonique propre à Annona)
 - AUDIT-MVP — Revue complète du MVP avant un vrai client (30 novembre 2026) (poser le secret `PREPROD_CRON_SECRET` (valeur de `CRON_SECRET` du projet Vercel Annona, à demander à Théo si besoin) dans l'environnement GitHub `preproduction` ; Claude — ensuite réactiver les trois `cron-*.yml` et vérifier un HTTP 200 chacun)
 - SEP-1 — Séparer complètement Annona de TutelLiv sur GitHub (offre Pro avant les vrais clients (site sur `annona.pro` en place et vérifié le 29 décembre))
-- MOBILE-1 — Applications iOS et Android (Capacitor) (comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — essai iOS sur un Mac de GitHub, le Mac d'Orso étant trop juste ; Firebase plus tard)
+- MOBILE-1 — Applications iOS et Android (Capacitor) (comptes Apple Developer et Google Play (décidé le 16 novembre) ; Théo — essayer sur de vrais téléphones ; Firebase plus tard)
 
 **À faire par Théo**
 
@@ -68,7 +68,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - FACTELEC-1 : une fois l'accord donné pour la migration, connexion du compte, envoi automatique et statuts.
 - AUDIT-MVP : réactiver les trois crons dès que le secret est posé.
-- MOBILE-1 : fabriquer et ouvrir l'application iPhone sur un Mac de GitHub (le Mac d'Orso est trop juste), avec le feu vert de Théo ; Android est branché sur annona.pro et recetté.
+- MOBILE-1 : une fois les comptes Apple et Google ouverts, signature, notifications et mode hors réseau de l'iPhone ; Android et iPhone sont branchés sur annona.pro et recettés sur téléphones virtuels.
 
 **Attente extérieure**
 - MOBILE-1 : ouverture des comptes Apple Developer et Google Play, Firebase plus tard, vrais téléphones et tablettes (y compris les écrans du lot 2).
@@ -348,7 +348,16 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 
 - [ ] **MOBILE-1 — Applications iOS et Android (Capacitor).**
 
-  **Qui : Orso — comptes Apple Developer et Google Play (décidé le 16 novembre) ; Claude — essai iOS sur un Mac de GitHub, le Mac d'Orso étant trop juste ; Firebase plus tard.**
+  **Qui : Orso — comptes Apple Developer et Google Play (décidé le 16 novembre) ; Théo — essayer sur de vrais téléphones ; Firebase plus tard.**
+
+  - **31 décembre 2026 : PR 185 (application iPhone) fusionnée dans `base` à la demande de Théo.** Contrôles GitHub verts avant la fusion ; mise en ligne Vercel réussie, https://annona.pro et `/login` répondent (200). Suite : comptes Apple et Google (Orso), vrais téléphones (Théo).
+  - **31 décembre 2026 (Claude de Théo, branche `theo/mobile-ios-github`) : application iPhone ouverte et essayée pour la première fois**, sur un iPhone 17 virtuel (iOS 26) d'un Mac de GitHub, branchée sur https://annona.pro. Workflow `.github/workflows/ios-simulateur.yml`, parcours `ios/recette/Tests/RecetteTests.swift`, mode d'emploi dans `docs/MOBILE.md`.
+    - Trois défauts trouvés et corrigés : (1) l'application se fermait dès l'ouverture (Capacitor iOS exige un fichier pour `appStartPath` : `capacitor.config.ts` écrit aussi `mobile/www/login/`, test ajouté) ; (2) l'heure recouvrait l'en-tête de chaque écran (`AnnonaViewController`, `SceneDelegate.swift`) ; (3) écran blanc de 60 s quand le site ne répond pas à l'ouverture : « Pas de connexion / Réessayer » après 15 s.
+    - Vérifié (essais 52887099661, 52889933350 et 52895025365, réussis) : client (« Commander »), livreur (position envoyée, « Livré », arrêt suivant, Plans au premier plan), session gardée après fermeture (3 / 5 puis 4 / 5 livrés), page de Google ouverte, 20 ouvertures de suite sur 20, page « Pas de connexion » hors réseau et face à un serveur muet (affichée en 14 s).
+    - Écran blanc : vu deux fois, à l'ouverture (essais 52877545155 et 52880113789). Pour le second, journal : connexion sécurisée restée inachevée 60 s, la demande n'est jamais partie. Pas revu ensuite sur les deux essais suivants (site joint par le Mac 291 fois sur 291 pendant ceux-ci). Indice : au passage 52892178554, le vérificateur de certificats de l'iPhone virtuel (`trustd`) a lui-même attendu 60 s une réponse réseau. Origine exacte non prouvée : à surveiller sur un vrai iPhone.
+    - Deux passages en échec dus à l'essai, pas à l'application : appui automatique tombé sur la pastille de démo (52883254773), puis sur « J'ai déjà un compte », juste sous « Livreur » (52892178554) ; l'essai attend maintenant la fin du défilement. GitHub peut aussi manquer de Mac (échec après 15 min sans étape : relancer).
+    - Non vérifié : adresse affichée dans Plans (écrans d'accueil d'Apple par-dessus à la première ouverture), vrai iPhone, connexion Google jusqu'au bout, notifications, photo d'un problème, « Livré » hors réseau sur iPhone (critère 8 ; copie hors réseau à activer, voir « Reste à faire » de `docs/MOBILE.md`), iPad. APK Android non refabriqué : seule une copie de la page de repli s'y ajoute.
+    - Constat laissé, zone DA-1 d'Orso : page « Pas de connexion » encore à l'ancien « A » et verte.
 
   - **30 décembre 2026 (Claude de Théo, branche `theo/mobile-android-annona-pro`) : application Android branchée sur https://annona.pro et recettée**, sur un téléphone virtuel Pixel 7, Android 16 (`annona-recette`). APK d'essai : `outputs/annona-android.apk` (poste de Théo, hors Git, non signé pour Google Play).
     - Trois défauts trouvés et corrigés : (1) ouverte sans réseau, l'application affichait « Pas de connexion », puis ouvrait Chrome sur `https://localhost` au retour du réseau ; l'adresse est maintenant dans la page (`mobile/fallback.html`) ; (2) session perdue si l'application était fermée dans les 30 s après la connexion (`MainActivity.java`) ; (3) heure et batterie parfois en blanc sur blanc (thème clair forcé).

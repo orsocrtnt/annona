@@ -58,6 +58,7 @@ next-env.d.ts
 # MOBILE-1 : applications Capacitor (artefacts de compilation, fichiers générés, configuration Firebase)
 /mobile/www/app-config.js
 /mobile/www/index.html
+/mobile/www/login/
 /ios/App/Pods
 /ios/App/build
 /ios/DerivedData
@@ -68,3 +69,6 @@ DerivedData/
 /android/local.properties
 /android/app/google-services.json
 /ios/App/App/GoogleService-Info.plist
+
+# Projet de recette iPhone généré par xcodegen
+/ios/recette/*.xcodeproj
