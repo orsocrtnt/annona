@@ -4,6 +4,27 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
 
 ## Tâches closes
 
+- [x] **COLIS-2 — Le livreur voit le nombre de colis saisi par la production (BOU-04, LIV-01).**
+
+  **Fait par : Théo.**
+
+  - **Décision de Théo (31 décembre 2026)** : la boulangerie ou la pâtisserie emballe la commande comme elle veut, pas forcément un sac par article. La production saisit donc le nombre de colis de chaque client, et le livreur voit ce nombre-là.
+  - **Aujourd'hui** : la saisie existe (bons de préparation, Production et Atelier), mais elle ne sert qu'aux étiquettes et revient à 1 au rechargement. Le livreur voit un colis par ligne de commande (`stopPackages`, `src/domains/round/round-rules.ts`). Exemple : 5 produits emballés en 8 colis donnent 8 étiquettes, mais « 5 colis » chez le livreur.
+  - **À faire** : enregistrer le nombre saisi (changement de schéma sur `annona-dev`, un seul développeur à la fois, à annoncer ici) ; le relire dans les bons et les étiquettes ; l'afficher au livreur (arrêts, liste de chargement, arrêt suivant) et au gérant (tournées).
+  - **Décisions de Théo (31 décembre 2026, suite)** :
+    1. Commande partagée : chaque espace saisit son nombre, le livreur voit le total et le détail. Exemple : « 8 colis », dont Production 6 et Atelier 2 (noms d'espaces choisis par le gérant).
+    2. Nombre obligatoire : un espace ne peut pas marquer sa commande préparée sans avoir saisi son nombre de colis. Le champ part donc vide, plus à 1, et le refus se fait aussi côté serveur (`setOrderPrepared`), pas seulement à l'écran.
+    3. C'est cette obligation, au moment de marquer la commande préparée, qui évite les oublis : pas d'autre blocage à ajouter.
+  - **Cas à traiter dans le code** : un seul espace concerné, ou l'autre sans compte actif (celui qui prépare tout saisit un seul nombre) ; commande décochée puis recochée ; ligne ajoutée ou retirée par le gérant après préparation (`admin-order.service.ts` peut passer la commande en préparée) ; étiquettes imprimées avant la saisie ; commandes déjà préparées sans nombre et données de démo (garder le calcul actuel pour elles).
+  - **Hors périmètre (précisé par Théo)** : la règle porte seulement sur « Marquer préparée ». Le livreur peut toujours livrer une commande non marquée préparée, comme aujourd'hui.
+  - **Réussi quand** : 6 colis saisis en Production et 2 à l'Atelier (comptes de démo) pour un même client restent après rechargement, donnent 6 et 2 étiquettes et s'affichent « 8 colis » avec le détail chez le livreur et le gérant ; « Marquer préparée » est refusé sans nombre, à l'écran et par l'API ; même essai avec un seul espace ; une autre entreprise ne peut ni lire ni modifier ces nombres ; tests, `npm run check` et clic réel dans le navigateur.
+  - **Fait le 31 décembre 2026 (Claude de Théo, branche `theo/colis-livreur`)** : migration `20261231100000_colis2_packages_by_space` (deux colonnes vides sur `orders`) appliquée sur `annona-dev` par le pooler, port 5432, seule en attente ; schéma identique ensuite (`migrate diff` vide). Orso prévenu par Théo avant.
+  - **Comportement** : champ vide au départ ; « Marquer préparée » refusé sans nombre de 1 à 50, à l'écran et par l'API (`PACKAGES_REQUIRED`) ; une fois préparée, le nombre est enregistré et figé, décocher permet de le corriger. Livreur et gérant : « 8 colis (Laboratoire boulanger 6 + Laboratoire de pâtisserie 2) », « 6 colis (…), préparation en cours » ou « Colis pas encore comptés ». Étiquettes : une par colis saisi, avec le nom de l'espace ; une commande sans nombre n'en a pas, et l'écran le dit. Journal de la commande : nombre de colis ajouté.
+  - **Choix faits par Claude** : une commande préparée avant cette règle garde l'estimation (un colis par produit) ; un espace seul, ou dont l'autre n'a pas de compte actif, donne le seul nombre ; si le gérant retire tous les produits d'un espace, ses colis ne comptent plus ; données de démo complétées.
+  - **Vérifié** : `tests/colis2-nombre-de-colis.test.ts`, un test ajouté dans `lock1-order-lock`, `npm run check` et `npm run build` verts. Chrome, serveur local, démo jetable rendue ensuite : 21/21 (refus, rechargement, étiquettes, espace seul, total et détail chez le livreur à 390 px et chez le gérant, correction de 2 à 3 colis, console propre).
+  - **Non vérifié** : vraie tablette et vrai téléphone ; les deux recettes E2E adaptées (`fact1-recette`, `lock1-bou1-recette`) non relancées.
+  - **À savoir** : un nombre tapé mais pas encore validé par « Marquer préparée » est perdu si la page est rechargée. Une tablette restée ouverte sur l'ancienne version doit recharger la page.
+
 - [x] **COLIS-1 — Nombre de colis impossible à corriger dans l'espace de production (BOU-04).**
 
   **Fait par : Théo.**

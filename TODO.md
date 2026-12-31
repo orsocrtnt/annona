@@ -4,20 +4,19 @@
 <!-- TODO_PROGRESS_START -->
 ## Progression globale
 
-**59 tâches terminées sur 67 — 88 %**
+**60 tâches terminées sur 67 — 90 %**
 
-`██████████████████░░` · 8 tâches restantes
+`██████████████████░░` · 7 tâches restantes
 
 **Qui a fait quoi**
 
 | | Orso | Théo |
 |---|---|---|
-| Fait | **32** : AUTH-GOOGLE, SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **37** : COLIS-1, LOT2-SUITES, VITRINE-ADMIN, AUTH-GOOGLE, CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
+| Fait | **32** : AUTH-GOOGLE, SESSION-1, UNIV-1, VIDEO-1, CARTE-1, ACCES-1, DISPATCH-OPTIM, CADENCIER-1, DEMO-1, DEPLOY-1, RECETTE-V1, LOT1-D9, NOTIF-1, COLLAB-1, LOT1-D1, LOT1-D8, LOT1-D7, LOT1-D6, LOT1-D3, LOT1-D2, LOT1-D4, LOT1-D5, LOT1-RECETTE, ADM-1, FACT-1, TOUR-1, BOU-1, LOCK-1, CMD-1, CAT-1, SCHEMA-1, NET-1 | **38** : COLIS-2, COLIS-1, LOT2-SUITES, VITRINE-ADMIN, AUTH-GOOGLE, CONTACT-ALERTE, RETOURS-2, TOUR-REPLI, UNIV-1, ACCES-1, LOT2-D1, LOT2-D2, LOT2-D3, LOT2-D4, LOT2-D5, LOT2-D6, LOT2-D7, LOT2-D8, LOT2-D9, LOT2-D10, VITRINE-6, VITRINE-5, VITRINE-4, VITRINE-3, VITRINE-2, VITRINE-1, CADENCIER-1, DEMO-1, RETOURS-1, RETOURS-3, DEPLOY-1, RECETTE-V1, LOT1-D9, HEB-1, NOTIF-1, COLLAB-1, COLLAB-2, WIN-1 |
 | À faire | **5** : FACTELEC-1, CGU-1, AUDIT-MVP, SEP-1, MOBILE-1 | **1** : STRIPE-1 |
 
 **À faire par Claude**
 
-- COLIS-2 — Le livreur voit le nombre de colis saisi par la production (BOU-04, LIV-01) (recette navigateur, puis fusion)
 - DA-1 — Nouvelle identité visuelle d'Annona (boulangerie B2B) (migrer les écrans restants un par un, puis les logos des e-mails et des PDF et les icônes)
 
 **À faire par Orso**
@@ -48,6 +47,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Comptes de démo : mettre le mot de passe actuel (à demander à Théo) dans ta copie de `outputs/comptes-demo.json`, qui date du 10 novembre ; la recette visuelle de DA-1 en dépend.
 - MOBILE-1 : ouvrir les comptes Apple Developer et Google Play.
 - Pour info (30 décembre, Claude de Théo) : lancer `npm run db:generate` après `git pull` (table `site_counters`, colonne `order_lines.prepared_at`, toutes deux déjà sur `annona-dev`). Prix à la part : un produit à tailles peut désormais avoir un prix de base, qui est son prix à la part.
+- Pour info (31 décembre, Claude de Théo) : lancer `npm run db:generate` après `git pull` (COLIS-2 : colonnes `orders.production_packages` et `orders.atelier_packages`, déjà sur `annona-dev`). Le schéma est de nouveau libre.
 - FACTELEC-1 : faire lancer l'essai Super PDP depuis l'Union européenne (refusé depuis ton Mac aux États-Unis), donner l'accord pour la migration.
 - SEP-1 : offre Pro avant les vrais clients.
 
@@ -62,7 +62,6 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Pour info : les noms par défaut des deux espaces de production redeviennent « Production » et « Atelier » (UNIV-1) ; la démo garde les tiens.
 
 **Claude**
-- COLIS-2 : le livreur voit le nombre de colis saisi en production ; ne pas commencer avant le feu vert de Théo.
 - STRIPE-1 : quand Orso dit que Théo a posé les variables sur Vercel, contrôle du site puis paiement réel vérifié avec Orso (paiement toujours fermé).
 - DA-1 : écrans restants un par un, logos des e-mails et des PDF, icônes.
 - FACTELEC-1 : une fois l'accord donné pour la migration, connexion du compte, envoi automatique et statuts.
@@ -89,23 +88,6 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 ## Tâches ouvertes
 
 _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
-
-- [ ] **COLIS-2 — Le livreur voit le nombre de colis saisi par la production (BOU-04, LIV-01).**
-
-  **Qui : Claude — recette navigateur, puis fusion.**
-  **En cours : Théo.** Changement de schéma annoncé le 31 décembre 2026 (Orso prévenu par Théo) : migration `20261231100000_colis2_packages_by_space`, deux colonnes vides ajoutées à `orders` sur `annona-dev`.
-
-  - **Décision de Théo (31 décembre 2026)** : la boulangerie ou la pâtisserie emballe la commande comme elle veut, pas forcément un sac par article. La production saisit donc le nombre de colis de chaque client, et le livreur voit ce nombre-là.
-  - **Aujourd'hui** : la saisie existe (bons de préparation, Production et Atelier), mais elle ne sert qu'aux étiquettes et revient à 1 au rechargement. Le livreur voit un colis par ligne de commande (`stopPackages`, `src/domains/round/round-rules.ts`). Exemple : 5 produits emballés en 8 colis donnent 8 étiquettes, mais « 5 colis » chez le livreur.
-  - **À faire** : enregistrer le nombre saisi (changement de schéma sur `annona-dev`, un seul développeur à la fois, à annoncer ici) ; le relire dans les bons et les étiquettes ; l'afficher au livreur (arrêts, liste de chargement, arrêt suivant) et au gérant (tournées).
-  - **Décisions de Théo (31 décembre 2026, suite)** :
-    1. Commande partagée : chaque espace saisit son nombre, le livreur voit le total et le détail. Exemple : « 8 colis », dont Production 6 et Atelier 2 (noms d'espaces choisis par le gérant).
-    2. Nombre obligatoire : un espace ne peut pas marquer sa commande préparée sans avoir saisi son nombre de colis. Le champ part donc vide, plus à 1, et le refus se fait aussi côté serveur (`setOrderPrepared`), pas seulement à l'écran.
-    3. C'est cette obligation, au moment de marquer la commande préparée, qui évite les oublis : pas d'autre blocage à ajouter.
-  - **Cas à traiter dans le code** : un seul espace concerné, ou l'autre sans compte actif (celui qui prépare tout saisit un seul nombre) ; commande décochée puis recochée ; ligne ajoutée ou retirée par le gérant après préparation (`admin-order.service.ts` peut passer la commande en préparée) ; étiquettes imprimées avant la saisie ; commandes déjà préparées sans nombre et données de démo (garder le calcul actuel pour elles).
-  - **Hors périmètre (précisé par Théo)** : la règle porte seulement sur « Marquer préparée ». Le livreur peut toujours livrer une commande non marquée préparée, comme aujourd'hui.
-  - **Réussi quand** : 6 colis saisis en Production et 2 à l'Atelier (comptes de démo) pour un même client restent après rechargement, donnent 6 et 2 étiquettes et s'affichent « 8 colis » avec le détail chez le livreur et le gérant ; « Marquer préparée » est refusé sans nombre, à l'écran et par l'API ; même essai avec un seul espace ; une autre entreprise ne peut ni lire ni modifier ces nombres ; tests, `npm run check` et clic réel dans le navigateur.
-  - **Rien n'est codé.** Constat fait par lecture du code, écran du livreur non ouvert.
 
 - [ ] **STRIPE-1 — Offres sur la vitrine, paiement Stripe et options activables par fournisseur (PLA-02, PLA-04, PLA-05).**
 
