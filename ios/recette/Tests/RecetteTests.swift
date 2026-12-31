@@ -31,9 +31,11 @@ final class RecetteTests: XCTestCase {
     private func tap(_ item: XCUIElement, _ label: String, _ seconds: TimeInterval = 40, scroll: Bool = false) {
         require(item, label, seconds)
         // En bas d'écran, la pastille de démo et la barre du livreur recouvrent les boutons : remonter la page avant d'appuyer.
+        // « Livreur » est le dernier de la liste, juste au-dessus de « J'ai déjà un compte ».
         // Pas pour les boutons de la pastille ni des fenêtres, déjà en place.
         if scroll {
             for _ in 0..<8 where !item.isHittable || item.frame.midY > app.frame.height * 0.7 { app.swipeUp(velocity: .slow) }
+            sleep(1) // défilement terminé, sinon l'appui tombe sur le bouton voisin
         }
         item.tap()
     }
@@ -76,7 +78,7 @@ final class RecetteTests: XCTestCase {
 
     func testLivreurEtPlans() {
         openDemo()
-        tap(button("Livreur"), "espace-livreur")
+        tap(button("Livreur"), "espace-livreur", scroll: true)
         require(element("Ma tournée"), "livreur-ma-tournee", 60)
         sleep(3)
         capture("05-livreur")
@@ -109,7 +111,7 @@ final class RecetteTests: XCTestCase {
     /// une démo neuve repartirait avec une livraison de moins.
     func testSessionGardee() {
         openDemo()
-        tap(button("Livreur"), "espace-livreur")
+        tap(button("Livreur"), "espace-livreur", scroll: true)
         require(element("Ma tournée"), "livreur-ma-tournee", 60)
         let progress = app.webViews.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+ / [0-9]+ livrés?")).firstMatch
         require(progress, "avancement")
@@ -123,7 +125,7 @@ final class RecetteTests: XCTestCase {
 
         open()
         tap(element("Essayer la démo"), "essayer-la-demo")
-        tap(button("Livreur"), "espace-livreur")
+        tap(button("Livreur"), "espace-livreur", scroll: true)
         require(progress, "avancement-rouvert", 60)
         sleep(2)
         capture("04-livreur-rouvert")
