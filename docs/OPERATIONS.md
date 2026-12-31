@@ -198,12 +198,14 @@ where settings->'plan'->'billing'->>'source' = 'stripe'
 La liste doit être vide, ou ne contenir que des entreprises à garder ouvertes volontairement.
 
 
+À faire côte à côte : Orso a le compte Stripe, Théo l'accès à Vercel. La clé et le secret ne passent jamais par un message.
+
 Environnement **Production** seulement, type « Sensitive » :
 
 | Variable | Valeur |
 |---|---|
 | `STRIPE_SECRET_KEY` | la clé restreinte de l'étape 4 |
-| `STRIPE_WEBHOOK_SECRET` | le secret de l'étape 5 |
+| `STRIPE_WEBHOOK_SECRET` | le secret de l'étape 5, lu sur la page du webhook « Site Annona » du compte réel ; pas celui de `stripe listen` ni de l'ancien webhook de test (erreur du 22 décembre : tous les envois de Stripe refusés) |
 | `STRIPE_CHECKOUT` | `off` |
 
 Remettre le site en ligne (une variable ne compte qu'après un nouveau déploiement). Dans Paramètres › Abonnement, l'écran doit dire « Le paiement en ligne n'est pas encore ouvert ». Une clé réelle posée ailleurs qu'en Production est refusée par le code.
