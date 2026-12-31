@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { generateKeyPairSync, verify } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import type { Prisma } from "@prisma/client";
@@ -86,6 +86,15 @@ test("page « Pas de connexion » : l'adresse du site est dans la page, sans aut
   assert.match(page, /var target = "https:\/\/annona\.pro\/login";/);
   assert.doesNotMatch(page, /__ANNONA_SERVER_URL__|<script src=/);
   assert.throws(() => mobileFallbackPage("<html></html>", resolveMobileServer(undefined)), /modèle/);
+});
+
+test("iPhone : la page de départ existe dans le dossier embarqué, sinon Capacitor ferme l'application à l'ouverture", async () => {
+  rmSync("mobile/www/login", { recursive: true, force: true });
+  const { default: config } = await import("../capacitor.config");
+  const start = `${config.webDir}${config.server?.appStartPath}`;
+  assert.equal(start, "mobile/www/login");
+  assert.equal(existsSync(start), true, "CAPBridgeViewController : fatalLoadError() si ce chemin manque");
+  assert.equal(existsSync(`${config.webDir}/${config.server?.errorPath}`), true, "page « Pas de connexion »");
 });
 
 // --- Plans et Waze (LIV-04, critère 7) ----------------------------------------------------------
