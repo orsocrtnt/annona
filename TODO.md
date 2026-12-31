@@ -54,6 +54,9 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 **Théo**
 - STRIPE-1 (avant le 22 janvier environ) : avec Orso, côte à côte, relier le site à Stripe sur Vercel ; dire si `test-theo-stripe` est à garder.
 - MOBILE-1 : essayer `outputs/annona-android.apk` sur un vrai téléphone Android.
+- COLIS-1 et COLIS-2 (en ligne depuis le 31 décembre) : essayer sur une vraie tablette et un vrai téléphone, page rechargée d'abord. Même client : 6 colis en boulangerie, 2 en pâtisserie ; le livreur doit voir « 8 colis » et le détail.
+- Dossier principal du PC de Théo : `git pull`, puis `npm run db:generate`, avant de reprendre le travail (en retard sur `base` le 31 décembre).
+- Facultatif, à supprimer sur accord de Théo : cinq anciennes branches `theo/audit-todo`, `theo/audit-todo-2`, `theo/mdp-comptes-demo`, `theo/stripe-vercel-cles` et `theo/vercel-sep1`. Regardées le 31 décembre : seulement d'anciennes notes de suivi, aucun code, PR fermées sans fusion.
 - FACTELEC-1 : quelles plateformes de facturation les boulangeries utilisent déjà, et l'option à 59 € par mois est-elle acceptable ?
 - **E-mails** : en route ; invitation d'un accès Vente et « Mot de passe oublié » reçus (RETOURS-2 close le 30 décembre). Reste avant le premier client : passer `EMAIL_DELIVERY_MODE` de `test` à `live` sur Vercel (les e-mails de l'application vont encore vers l'adresse de test).
   - Site sur `https://annona.pro` depuis le 29 décembre (SEP-1) : Supabase réglé, modèles recollés, connexion Google vérifiée. `annona-gray.vercel.app` reste en service (webhook Stripe, crons).
