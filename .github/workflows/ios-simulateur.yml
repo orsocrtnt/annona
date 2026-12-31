@@ -61,14 +61,9 @@ jobs:
           (xcrun simctl launch --console-pty "$SIM" fr.annona.app > captures/console.txt 2>&1 &)
           sleep 15
           xcrun simctl io "$SIM" screenshot captures/00-ouverture.png
-          if ! xcrun simctl spawn "$SIM" launchctl list | grep -q "fr.annona.app"; then
+          if ! xcrun simctl spawn "$SIM" launchctl list | grep "fr.annona.app" > /dev/null; then
             echo "::error::l'application s'est fermée toute seule"
             head -c 4000 captures/console.txt
-            sleep 10
-            for f in ~/Library/Logs/DiagnosticReports/App-*.ips; do
-              tail -n +2 "$f" | jq '{exception, termination, asi, lastExceptionBacktrace: [.lastExceptionBacktrace[]?.symbol][:14], fil: ([.threads[] | select(.triggered)][0].frames | [.[].symbol][:18])}'
-              break
-            done
             exit 1
           fi
 

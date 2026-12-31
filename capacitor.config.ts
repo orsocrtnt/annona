@@ -13,8 +13,13 @@ const server = resolveMobileServer(process.env.CAPACITOR_SERVER_URL);
 const webDir = "mobile/www";
 
 // La page de repli doit connaître l'adresse à réessayer : écrite dedans, pour suivre chaque `cap sync`.
-mkdirSync(join(__dirname, webDir), { recursive: true });
-writeFileSync(join(__dirname, webDir, "index.html"), mobileFallbackPage(readFileSync(join(__dirname, "mobile/fallback.html"), "utf8"), server));
+// Aussi sous le nom de la page de départ : sur iPhone, Capacitor ferme l'application au démarrage si `appStartPath`
+// n'existe pas dans `webDir`, même quand la page vient du site.
+const fallbackPage = mobileFallbackPage(readFileSync(join(__dirname, "mobile/fallback.html"), "utf8"), server);
+for (const folder of ["", MOBILE_START_PATH]) {
+  mkdirSync(join(__dirname, webDir, folder), { recursive: true });
+  writeFileSync(join(__dirname, webDir, folder, "index.html"), fallbackPage);
+}
 
 const config: CapacitorConfig = {
   appId: MOBILE_APP_ID,
