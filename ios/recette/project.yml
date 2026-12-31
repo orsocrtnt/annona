@@ -1,0 +1,33 @@
+# MOBILE-1 : projet Xcode de la recette iPhone, généré par `xcodegen` (jamais versionné). Séparé de l'application :
+# il pilote `fr.annona.app` déjà installée sur le simulateur.
+name: Recette
+options:
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  GENERATE_INFOPLIST_FILE: YES
+  CODE_SIGNING_ALLOWED: NO
+  SWIFT_VERSION: "5.0"
+targets:
+  Hote:
+    type: application
+    platform: iOS
+    sources: [Hote]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: fr.annona.recette.hote
+  RecetteUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Hote
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: fr.annona.recette.tests
+schemes:
+  Recette:
+    build:
+      targets:
+        Hote: all
+        RecetteUITests: [test]
+    test:
+      targets: [RecetteUITests]

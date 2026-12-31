@@ -68,3 +68,6 @@ DerivedData/
 /android/local.properties
 /android/app/google-services.json
 /ios/App/App/GoogleService-Info.plist
+
+# Projet de recette iPhone généré par xcodegen
+/ios/recette/*.xcodeproj

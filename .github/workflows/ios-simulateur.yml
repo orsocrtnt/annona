@@ -1,0 +1,87 @@
+# MOBILE-1 : fabrique l'application iPhone et l'essaie sur un simulateur, sur un Mac de GitHub (gratuit tant que le
+# dépôt est public). Aucun secret : l'essai passe par la démo publique. Rien n'est signé ni publié.
+name: Application iPhone (simulateur)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["*/mobile-ios-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-simulateur
+  cancel-in-progress: true
+
+jobs:
+  simulateur:
+    name: Fabriquer et essayer
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      CAPACITOR_SERVER_URL: https://annona.pro
+      APP: ${{ github.workspace }}/build/Build/Products/Debug-iphonesimulator/App.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18.0"
+          cache: npm
+      - name: Installer les dépendances
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Démarrer l'iPhone virtuel
+        run: |
+          xcodebuild -version
+          SIM=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-26")) | .value[] | select(.name | test("^iPhone 1[67]$"))] | last | .udid')
+          echo "SIM=$SIM" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$SIM"
+          xcrun simctl boot "$SIM"
+
+      - name: Fabriquer l'application
+        run: |
+          npx cap sync ios
+          git diff --stat -- ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+
+      - name: Installer l'application
+        run: |
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl install "$SIM" "$APP"
+          xcrun simctl privacy "$SIM" grant location fr.annona.app
+          xcrun simctl location "$SIM" set 48.8566,2.3522
+
+      - name: Jouer le parcours
+        run: |
+          brew install --quiet xcodegen
+          (cd ios/recette && xcodegen --quiet)
+          xcodebuild test -project ios/recette/Recette.xcodeproj -scheme Recette -destination "id=$SIM" -derivedDataPath build-recette -resultBundlePath recette.xcresult 2>&1 | grep -E "Test Case|error:|XCTAssert|introuvable|TEST (SUCCEEDED|FAILED)|Executed"
+
+      # Site injoignable : la page « Pas de connexion » embarquée doit s'afficher.
+      - name: Ouvrir sans réseau
+        if: always()
+        env:
+          CAPACITOR_SERVER_URL: https://hors-reseau.invalid
+        run: |
+          mkdir -p captures
+          npx cap sync ios > /dev/null
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+          xcrun simctl terminate "$SIM" fr.annona.app || true
+          xcrun simctl install "$SIM" "$APP"
+          xcrun simctl launch "$SIM" fr.annona.app
+          sleep 12
+          xcrun simctl io "$SIM" screenshot captures/10-sans-reseau.png
+
+      - name: Rassembler les captures
+        if: always()
+        run: |
+          mkdir -p captures
+          [ -d recette.xcresult ] && xcrun xcresulttool export attachments --path recette.xcresult --output-path captures
+          ls captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-iphone
+          path: captures
+          retention-days: 7
