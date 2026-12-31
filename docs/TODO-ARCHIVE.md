@@ -4,6 +4,17 @@ Tâches closes et journal du nouveau produit. L'archive de l'ancien produit (cou
 
 ## Tâches closes
 
+- [x] **COLIS-1 — Nombre de colis impossible à corriger dans l'espace de production (BOU-04).**
+
+  **Fait par : Théo.**
+
+  - **Signalé par Théo (31 décembre 2026)** : dans les bons de préparation, le « 1 » du champ « Colis » ne s'effaçait pas ; 10 à 19 possibles, mais pas 6 ni 8.
+  - **Cause** : chaque frappe était ramenée à 1 au minimum, donc un champ vidé redevenait « 1 » aussitôt.
+  - **Corrigé (branche `theo/production-nombre-colis`)** : `src/features/production/package-count-input.tsx` et `package-count.ts`. Le champ peut être vide pendant la saisie, son contenu est sélectionné au clic, un champ laissé vide ou à 0 reprend le dernier nombre valable, maximum 50 inchangé. Vaut pour Production et Atelier (même composant).
+  - **Vérifié** : types et lint verts, 1 208 tests (0 échec, 7 ignorés, 1 « todo » déjà là), dont `tests/bou-nombre-colis.test.ts`. Chrome, compte boulanger, serveur local sur `annona-dev`, 1 024 px : 14/14 (effacer puis 8, clic puis 6, vide, 0, 12, 99 → 50, flèches, autre commande inchangée, 28 étiquettes pour 8 + 20 commandes à 1, aucune écriture en base, console propre).
+  - **Non vérifié** : vraie tablette tactile ; écran Atelier non cliqué ; `npm run build` non lancé en local.
+  - **Constaté, non modifié** : le nombre de colis sert seulement aux étiquettes, n'est pas enregistré (retour à 1 au rechargement) et n'arrive pas au livreur, qui voit un colis par ligne de commande (`stopPackages`). Décision notée dans `TODO.md`.
+
 - [x] **LOT2-SUITES — Petits restes du lot 2 (points de vente, atelier, stock).**
 
   **Fait par : Théo.**
