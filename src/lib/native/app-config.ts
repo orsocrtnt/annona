@@ -47,3 +47,9 @@ export function resolveMobileServer(raw: string | undefined): MobileServerSettin
   }
   return { url: parsed.origin, hostname: parsed.hostname, cleartext: parsed.protocol === "http:" };
 }
+/** Page « Pas de connexion » avec l'adresse à réessayer écrite dedans (modèle : `mobile/fallback.html`). */
+export function mobileFallbackPage(template: string, server: Pick<MobileServerSettings, "url">): string {
+  const mark = '"__ANNONA_SERVER_URL__"';
+  if (!template.includes(mark)) throw new Error("mobile/fallback.html : modèle sans adresse à remplacer.");
+  return template.replace(mark, JSON.stringify(server.url + MOBILE_START_PATH));
+}

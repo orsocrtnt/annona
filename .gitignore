@@ -57,6 +57,7 @@ next-env.d.ts
 
 # MOBILE-1 : applications Capacitor (artefacts de compilation, fichiers générés, configuration Firebase)
 /mobile/www/app-config.js
+/mobile/www/index.html
 /ios/App/Pods
 /ios/App/build
 /ios/DerivedData
