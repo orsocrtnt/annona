@@ -50,6 +50,7 @@ _Lire ce bloc en premier. Tout le reste du fichier est le détail. Un agent le m
 - Pour info (31 décembre, Claude de Théo) : lancer `npm run db:generate` après `git pull` (COLIS-2 : colonnes `orders.production_packages` et `orders.atelier_packages`, déjà sur `annona-dev`). Cette commande met seulement ton ordinateur à jour, elle ne touche pas à la base ; une seule fois suffit pour ce point et le précédent. Le schéma est de nouveau libre.
 - FACTELEC-1 : faire lancer l'essai Super PDP depuis l'Union européenne (refusé depuis ton Mac aux États-Unis), donner l'accord pour la migration.
 - SEP-1 : offre Pro avant les vrais clients.
+- SEP-1 : dire si Claude détache le projet Google « Annona - connexion Google » du compte de facturation d'Atelia (coût 0 €) ; avant les vrais clients, publier l'application Google (encore en mode Test : seuls les comptes testeurs déclarés peuvent se connecter avec Google).
 
 **Théo**
 - STRIPE-1 (avant le 22 janvier environ) : avec Orso, côte à côte, relier le site à Stripe sur Vercel ; dire si `test-theo-stripe` est à garder.
@@ -308,6 +309,12 @@ _Tâches closes et journal : `docs/TODO-ARCHIVE.md`._
 - [ ] **SEP-1 — Séparer complètement Annona de TutelLiv sur GitHub.**
 
   **Qui : Orso — offre Pro avant les vrais clients (site sur `annona.pro` en place et vérifié le 29 décembre).**
+
+  - **2 janvier 2027 (Claude d'Orso) : noms clarifiés dans Google Cloud.** Google annonçait « Votre projet Annona risque d'être suspendu » : carte refusée sur le compte de facturation commun, alors qu'Annona n'y coûte rien (0 € sur 90 jours, tout vient d'Atelia). Annona ne se sert de Google que pour « Continuer avec Google » (projet `annona-514617`) ; le site est chez Vercel.
+    - Renommés (affichage seulement, identifiants inchangés) : projet « Annona » → « Annona - connexion Google » ; compte « My Billing Account » → « Atelia - paiement Google Cloud ». Les deux projets et le plafond d'Atelia ont aussi reçu un nom clair.
+    - Vérifié dans la console : noms relus dans la liste des projets ; écran de connexion Google toujours au nom « Annona », application encore en mode Test.
+    - Non vérifié : connexion Google réelle après le renommage. Aucun code modifié, donc pas de tests lancés.
+    - Suite : détacher `annona-514617` de la facturation si Orso est d'accord ; publier l'application Google avant les vrais clients.
 
   - **29 décembre (Claude de Théo) : site sur `annona.pro`.** Domaine rattaché au projet Vercel `annona` (`annona.pro` ; `www.annona.pro` en redirection 308) ; `https://annona.pro` répond 200. Vercel : `NEXT_PUBLIC_APP_URL` = `https://annona.pro` (production) ; `NEXT_PUBLIC_SUPPORT_EMAIL` = `contact@annona.pro` (production et préversion), affiché dans la section Contact de la vitrine. `annona-gray.vercel.app` reste en service, sans redirection : le webhook Stripe `we_1UpDm7…`, les crons GitHub et le `SITE_URL` de l'action de mise en ligne l'appellent. Code (branche `theo/site-annona-pro`) : logo des e-mails de l'application sur `https://annona.pro`, logo des modèles Supabase sur `{{ .SiteURL }}` (suit la Site URL sans recollage). La vérification d'origine accepte l'adresse appelée et `NEXT_PUBLIC_APP_URL` : les deux adresses marchent. Supabase (Théo) : Site URL `https://annona.pro` (sans barre finale), `https://annona.pro/**` dans les Redirect URLs, trois modèles recollés (logo sur `{{ .SiteURL }}`). **Vérifié par Théo le 29 décembre : connexion Google sur `https://annona.pro` réussie**, retour sur `annona.pro`.
 
